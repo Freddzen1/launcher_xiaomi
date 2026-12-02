@@ -1,0 +1,64 @@
+name: Lawnchair POCO
+
+# Baja Lawnchair (versión fija), le aplica el «modo encima de POCO» de
+# overlay/ y arma el APK. El repo es público: los builds no gastan minutos.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: apk
+  cancel-in-progress: true
+
+env:
+  # La versión de Lawnchair sobre la que va el modo (16-dev).
+  UPSTREAM_REF: 8e36c0ab27e75c94dd4eb6603d2219af06aa3055
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: ours
+
+      - name: Bajar Lawnchair
+        run: |
+          git init lawnchair
+          cd lawnchair
+          git remote add origin https://github.com/LawnchairLauncher/lawnchair
+          git fetch --depth 1 origin "$UPSTREAM_REF"
+          git checkout FETCH_HEAD
+          git submodule update --init --depth 1
+
+      - name: Liberar espacio en disco
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /opt/hostedtoolcache/CodeQL
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: 21
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Aplicar el modo encima de POCO
+        run: python3 ours/apply.py lawnchair
+
+      # Siempre la misma firma: así cada APK nuevo se instala encima del anterior.
+      - name: Firma fija
+        run: |
+          mkdir -p ~/.android
+          cp ours/signing/debug.keystore ~/.android/debug.keystore
+
+      - name: Armar el APK
+        working-directory: lawnchair
+        run: ./gradlew assembleLawnWithQuickstepGithubDebug --no-daemon
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lawnchair-poco
+          path: lawnchair/build/outputs/apk/**/*.apk
+          retention-days: 14

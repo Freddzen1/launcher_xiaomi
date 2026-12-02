@@ -2,7 +2,7 @@
 <resources>
     <string name="poco_overlay_label" translatable="false">Lawnchair encima de POCO</string>
     <string name="poco_overlay_title" translatable="false">Lawnchair encima de POCO</string>
-    <string name="poco_overlay_description" translatable="false">Deja el launcher de POCO como predeterminado (para que los gestos de pantalla completa funcionen) y abre Lawnchair encima cada vez que vas al inicio. Solo mira qué app está en pantalla; no lee su contenido.</string>
-    <string name="poco_overlay_help" translatable="false">1. Deja el launcher de POCO como launcher predeterminado y activa los gestos de pantalla completa.\n2. Activa este servicio en Accesibilidad.\n3. Ve al inicio: debería abrirse Lawnchair.\n\nSi Recientes salta a Lawnchair o algo no cuadra, mira abajo la «Última ventana vista» y mándasela a Kimi.</string>
+    <string name="poco_overlay_description" translatable="false">Deja el launcher de POCO como predeterminado (para que los gestos de pantalla completa funcionen) y abre Lawnchair encima cada vez que vas al inicio. Solo mira qué app está en pantalla y, en el launcher de POCO, si lo que se ve son Recientes (por los nombres de sus vistas, sin leer textos).</string>
+    <string name="poco_overlay_help" translatable="false">1. Deja el launcher de POCO como launcher predeterminado y activa los gestos de pantalla completa.\n2. Activa este servicio en Accesibilidad.\n3. Ve al inicio: debería abrirse Lawnchair.\n\nSi Recientes salta a Lawnchair o algo no cuadra, mira abajo las «Últimas ventanas vistas» y mándasela a Kimi.</string>
     <string name="poco_overlay_open_a11y" translatable="false">Abrir ajustes de Accesibilidad</string>
 </resources>

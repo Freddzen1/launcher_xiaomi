@@ -58,8 +58,10 @@ class PocoSettingsActivity : Activity() {
             append(if (on) "✅ Activo" else "⭕ Apagado")
             append("\n\nLauncher del sistema:\n")
             append(PocoPrefs.systemHome(this@PocoSettingsActivity))
-            append("\n\nÚltima ventana vista:\n")
+            append("\n\nÚltimas ventanas vistas:\n")
             append(PocoPrefs.lastSeen(this@PocoSettingsActivity))
+            append("\n\nVistas de POCO la última vez:\n")
+            append(PocoPrefs.ids(this@PocoSettingsActivity))
         }
     }
 

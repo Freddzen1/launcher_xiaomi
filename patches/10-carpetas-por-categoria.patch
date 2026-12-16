@@ -1,0 +1,189 @@
+diff --git a/lawnchair/res/values/nova_strings.xml b/lawnchair/res/values/nova_strings.xml
+index 79e5edd..10a098a 100644
+--- a/lawnchair/res/values/nova_strings.xml
++++ b/lawnchair/res/values/nova_strings.xml
+@@ -40,4 +40,39 @@
+     <string name="nova_bar_widget_put">Poner un widget</string>
+     <string name="nova_bar_widget_change">Cambiar widget</string>
+     <string name="nova_bar_widget_remove">Volver a la barra</string>
++    <string name="nova_auto_folders">Carpetas por categoría</string>
++    <string name="nova_auto_folders_summary">Agrupa las apps en carpetas (Juegos, Redes sociales, Herramientas…) arriba de «Todas». Las que no entran siguen en la lista.</string>
++    <string name="nova_category_system">Sistema</string>
++    <string name="category_art_and_design">Arte y diseño</string>
++    <string name="category_auto_and_vehicles">Autos</string>
++    <string name="category_beauty">Belleza</string>
++    <string name="category_books_and_reference">Libros</string>
++    <string name="category_business">Negocios</string>
++    <string name="category_comics">Cómics</string>
++    <string name="category_communication">Comunicación</string>
++    <string name="category_dating">Citas</string>
++    <string name="category_education">Educación</string>
++    <string name="category_entertainment">Entretenimiento</string>
++    <string name="category_events">Eventos</string>
++    <string name="category_finance">Finanzas</string>
++    <string name="category_food_and_drink">Comida</string>
++    <string name="category_game">Juegos</string>
++    <string name="category_health_and_fitness">Salud</string>
++    <string name="category_house_and_home">Hogar</string>
++    <string name="category_libraries_and_demo">Bibliotecas</string>
++    <string name="category_lifestyle">Estilo de vida</string>
++    <string name="category_maps_and_navigation">Mapas</string>
++    <string name="category_medical">Medicina</string>
++    <string name="category_music">Música</string>
++    <string name="category_news">Noticias</string>
++    <string name="category_parenting">Familia</string>
++    <string name="category_personalization">Personalización</string>
++    <string name="category_photography">Fotos</string>
++    <string name="category_productivity">Productividad</string>
++    <string name="category_shopping">Compras</string>
++    <string name="category_social">Redes sociales</string>
++    <string name="category_sports">Deportes</string>
++    <string name="category_tools">Herramientas</string>
++    <string name="category_video">Video</string>
++    <string name="category_weather">Clima</string>
+ </resources>
+diff --git a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+index 324cc50..403460e 100644
+--- a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
++++ b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+@@ -45,6 +45,8 @@ class LawnchairAlphabeticalAppsList<T>(
+     private var tabApps: Set<String>? = null
+     // Pestaña «Ocultas» abierta con la huella: se ven solo las apps ocultas.
+     private var showHidden = false
++    // Carpetas automáticas por categoría (launcher_xiaomi).
++    private var autoFolders = false
+     private val prefs2 = PreferenceManager2.getInstance(context)
+     private val prefs = PreferenceManager.getInstance(context)
+ 
+@@ -84,6 +86,14 @@ class LawnchairAlphabeticalAppsList<T>(
+                 }
+             }
+         }
++        context.launcher.lifecycleScope.launch {
++            tabs.autoFolders.collect { enabled ->
++                if (enabled != autoFolders) {
++                    autoFolders = enabled
++                    onAppsUpdated()
++                }
++            }
++        }
+         // La pestaña «Ocultas» se cierra al salir del cajón.
+         context.launcher.stateManager.addStateListener(
+             object : com.android.launcher3.statemanager.StateManager.StateListener<com.android.launcher3.LauncherState> {
+@@ -178,7 +188,25 @@ class LawnchairAlphabeticalAppsList<T>(
+                     }
+                 }
+             }
+-            val remainingApps = appList.filterNot { app -> filteredList.contains(app) && prefs.folderApps.get() }
++            var remainingApps = appList.filterNot { app -> filteredList.contains(app) && prefs.folderApps.get() }
++            if (autoFolders) {
++                // Carpetas por categoría arriba; lo que no entra en ninguna queda en la lista.
++                val inFolders = folderList.flatMap { it.itemComponentKeys }.toSet()
++                val candidates = remainingApps.filterNotNull()
++                    .filter { it.toComponentKey().toString() !in inFolders }
++                val inAuto = HashSet<AppInfo>()
++                app.lawnchair.nova.DrawerTabs.autoCategories(context, candidates)
++                    .forEach { (title, apps) ->
++                        val folderInfo = FolderInfo().apply {
++                            this.title = title
++                            apps.sortedBy { it.title?.toString()?.lowercase() }.forEach { add(it) }
++                        }
++                        mAdapterItems.add(AdapterItem.asFolder(folderInfo))
++                        position++
++                        inAuto.addAll(apps)
++                    }
++                remainingApps = remainingApps.filterNot { it in inAuto }
++            }
+             position = super.addAppsWithSections(remainingApps, position)
+         }
+ 
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt b/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
+index 303954f..b032cd6 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
+@@ -236,6 +236,13 @@ fun DrawerGroupsPreference(modifier: Modifier = Modifier) {
+             heading = stringResource(R.string.nova_drawer_folders),
+             description = if (drawerList) null else stringResource(R.string.nova_drawer_folders_need_default),
+         ) {
++            val autoFolders by store.autoFolders.collectAsStateWithLifecycle()
++            SwitchPreference(
++                checked = autoFolders,
++                onCheckedChange = { DrawerTabs.setAutoFolders(it) },
++                label = stringResource(R.string.nova_auto_folders),
++                description = stringResource(R.string.nova_auto_folders_summary),
++            )
+             NavigationActionPreference(
+                 label = stringResource(R.string.app_drawer_folder),
+                 destination = AppDrawerFolder,
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+index 71f4ed8..3c8d0c2 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+@@ -32,6 +32,7 @@ object DrawerTabs {
+     private const val FILE = "launcher_xiaomi_drawer"
+     private const val KEY_TABS = "tabs"
+     private const val KEY_ALL_TITLE = "all_title"
++    private const val KEY_AUTO_FOLDERS = "auto_folders"
+ 
+     private var loaded = false
+     private lateinit var appContext: Context
+@@ -54,11 +55,21 @@ object DrawerTabs {
+             val prefs = appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+             _tabs.value = parse(prefs.getString(KEY_TABS, null))
+             _allTitle.value = prefs.getString(KEY_ALL_TITLE, null).orEmpty()
++            _autoFolders.value = prefs.getBoolean(KEY_AUTO_FOLDERS, false)
+             loaded = true
+         }
+         return this
+     }
+ 
++    private val _autoFolders = MutableStateFlow(false)
++    /** Carpetas automáticas por categoría en «Todas», arriba de la lista. */
++    val autoFolders: StateFlow<Boolean> = _autoFolders.asStateFlow()
++
++    fun setAutoFolders(value: Boolean) {
++        _autoFolders.value = value
++        prefs().edit().putBoolean(KEY_AUTO_FOLDERS, value).apply()
++    }
++
+     private val _hasHidden = MutableStateFlow(false)
+     /** true si hay apps ocultas: solo entonces se ve la pestaña «Ocultas». */
+     val hasHidden: StateFlow<Boolean> = _hasHidden.asStateFlow()
+@@ -117,6 +128,37 @@ object DrawerTabs {
+         ids.mapNotNull { byId[it] } + tabs.filterNot { it.id in ids }
+     }
+ 
++    /**
++     * Carpetas automáticas: primero por categoría (Juegos, Redes sociales…); lo que
++     * no tiene categoría va a «Google» o «Sistema» si es de ahí. Solo carpetas de
++     * dos apps o más, ordenadas por nombre.
++     */
++    fun autoCategories(
++        context: Context,
++        apps: List<com.android.launcher3.model.data.AppInfo>,
++    ): List<Pair<String, List<com.android.launcher3.model.data.AppInfo>>> {
++        val byCategory = app.lawnchair.flowerpot.Flowerpot.Manager.getInstance(context).categorizeApps(apps)
++        val groups = byCategory.filterKeys { it != "Other" }.toMutableMap()
++        val google = mutableListOf<com.android.launcher3.model.data.AppInfo>()
++        val system = mutableListOf<com.android.launcher3.model.data.AppInfo>()
++        byCategory["Other"].orEmpty().forEach { info ->
++            val pkg = info.targetPackage ?: return@forEach
++            val intent = info.intent
++            when {
++                pkg.startsWith("com.google.") -> google += info
++                intent != null && runCatching {
++                    com.android.launcher3.util.ApplicationInfoWrapper(context, intent).isSystem()
++                }.getOrDefault(false) -> system += info
++            }
++        }
++        if (google.isNotEmpty()) groups["Google"] = google
++        if (system.isNotEmpty()) groups[context.getString(com.android.launcher3.R.string.nova_category_system)] = system
++        return groups
++            .filterValues { it.size > 1 }
++            .map { (title, list) -> title to list }
++            .sortedBy { it.first.lowercase() }
++    }
++
+     private fun prefs() = appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+ 
+     @Synchronized

@@ -1,0 +1,86 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+index dd508ac..b53335d 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+@@ -148,6 +148,22 @@ object DrawerTabsStrip {
+      * Deslizar en el cajón: Personal → pestañas propias → Trabajo y de vuelta.
+      * Devuelve true si se quedó en la página de Personal cambiando de pestaña.
+      */
++    /** true si deslizar desde aquí solo cambia de pestaña, sin pasar a Trabajo. */
++    @JvmStatic
++    fun willSwitchTab(currentPage: Int, towardNext: Boolean): Boolean = try {
++        val tabs = DrawerTabs.tabs.value
++        if (tabs.isEmpty() || currentPage == PAGE_WORK) {
++            false
++        } else {
++            val order = listOf(DrawerTabs.ALL) + tabs.map { it.id }
++            val current = order.indexOf(DrawerTabs.selected.value).coerceAtLeast(0)
++            val target = if (towardNext) current + 1 else current - 1
++            target >= 0 && target < order.size
++        }
++    } catch (t: Throwable) {
++        false
++    }
++
+     @JvmStatic
+     fun onSwipe(pager: AllAppsPagedView, currentPage: Int, towardNext: Boolean): Boolean {
+         val tabs = DrawerTabs.tabs.value
+diff --git a/src/com/android/launcher3/DeviceProfile.java b/src/com/android/launcher3/DeviceProfile.java
+index bda853f..1372b35 100644
+--- a/src/com/android/launcher3/DeviceProfile.java
++++ b/src/com/android/launcher3/DeviceProfile.java
+@@ -904,6 +904,8 @@ public class DeviceProfile {
+         hotseatCellHeightPx = app.lawnchair.util.DockCellSize.calculate(
+                 hotseatIconSizePx, iconTextHeight, isLabelInDock, pxFromDp(48, mMetrics));
+         hotseatQsbSpace = mHotseatQsbSpaceBase;
++        // launcher_xiaomi: dock más cerca de la barra de abajo.
++        hotseatQsbSpace = Math.max(0, hotseatQsbSpace - pxFromDp(16, mMetrics));
+         hotseatQsbSpace += isQsbEnable && isLabelInDock ? (iconTextHeight / 2) : 0;
+         
+         int space = Math.abs(hotseatCellHeightPx / 2) - 16;
+diff --git a/src/com/android/launcher3/PagedView.java b/src/com/android/launcher3/PagedView.java
+index c711a60..1f84333 100644
+--- a/src/com/android/launcher3/PagedView.java
++++ b/src/com/android/launcher3/PagedView.java
+@@ -1362,6 +1362,13 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
+                 // scrolled position (which is discrete).
+                 mLastMotion = direction;
+ 
++                // launcher_xiaomi: la subclase puede pedir que la página no siga al dedo
++                // (por ejemplo, cuando el deslizamiento solo cambia de pestaña propia).
++                float novaTotal = direction - mDownMotionPrimary;
++                if (novaTotal != 0 && !followDrag(mIsRtl ? novaTotal > 0 : novaTotal < 0)) {
++                    delta = 0;
++                }
++
+                 if (delta != 0) {
+                     mOrientationHandler.setPrimary(this, VIEW_SCROLL_BY, delta);
+ 
+@@ -1838,6 +1845,10 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
+      * launcher_xiaomi: al soltar un deslizamiento hacia la página siguiente
+      * ({@code towardNext}) o la anterior. Devuelve true si la subclase lo resolvió.
+      */
++    protected boolean followDrag(boolean towardNext) {
++        return true;
++    }
++
+     protected boolean onSwipeReleased(boolean towardNext) {
+         return false;
+     }
+diff --git a/src/com/android/launcher3/allapps/AllAppsPagedView.java b/src/com/android/launcher3/allapps/AllAppsPagedView.java
+index 1c6091d..0a90695 100644
+--- a/src/com/android/launcher3/allapps/AllAppsPagedView.java
++++ b/src/com/android/launcher3/allapps/AllAppsPagedView.java
+@@ -49,6 +49,12 @@ public class AllAppsPagedView extends PersonalWorkPagedView {
+         return app.lawnchair.nova.DrawerTabsStrip.onSwipe(this, mCurrentPage, towardNext);
+     }
+ 
++    // Si el deslizamiento solo cambia de pestaña propia, la página no se mueve hacia Trabajo.
++    @Override
++    protected boolean followDrag(boolean towardNext) {
++        return !app.lawnchair.nova.DrawerTabsStrip.willSwitchTab(mCurrentPage, towardNext);
++    }
++
+     @Override
+     protected boolean snapToPageWithVelocity(int whichPage, int velocity) {
+         boolean resp = super.snapToPageWithVelocity(whichPage, velocity);

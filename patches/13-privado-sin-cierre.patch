@@ -1,0 +1,39 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/PrivateSection.kt b/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
+index 163a93a..81adee2 100644
+--- a/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
++++ b/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
+@@ -24,11 +24,9 @@ object PrivateSection {
+     @JvmStatic
+     fun createView(inflater: LayoutInflater, parent: ViewGroup, apps: AlphabeticalAppsList<*>): View {
+         val view = inflater.inflate(R.layout.private_space_header, parent, false)
+-        if (parent is RecyclerView &&
+-            (0 until parent.itemDecorationCount).none { parent.getItemDecorationAt(it) is Decoration }
+-        ) {
+-            parent.addItemDecoration(Decoration(parent.context, apps))
+-        }
++        // RecyclerView no deja añadir un decorador mientras desliza o acomoda la lista
++        // (y la cabecera se crea justo ahí): se añade en el siguiente ciclo.
++        if (parent is RecyclerView) parent.post { addDecoration(parent, apps) }
+         view.findViewById<View>(R.id.ps_settings_button)?.visibility = View.GONE
+         view.findViewById<View>(R.id.ps_transition_image)?.visibility = View.GONE
+         view.findViewById<TextView>(R.id.ps_container_header)?.setText(R.string.nova_private_title)
+@@ -61,6 +59,19 @@ object PrivateSection {
+         view.setOnClickListener(click)
+     }
+ 
++    private fun addDecoration(rv: RecyclerView, apps: AlphabeticalAppsList<*>) {
++        try {
++            if ((0 until rv.itemDecorationCount).any { rv.getItemDecorationAt(it) is Decoration }) return
++            if (rv.isComputingLayout) {
++                rv.post { addDecoration(rv, apps) }
++                return
++            }
++            rv.addItemDecoration(Decoration(rv.context, apps))
++        } catch (t: Throwable) {
++            android.util.Log.e("launcher_xiaomi", "recuadro de Privado", t)
++        }
++    }
++
+     private fun scrollToEnd(rv: RecyclerView) {
+         rv.postDelayed({
+             val count = rv.adapter?.itemCount ?: 0

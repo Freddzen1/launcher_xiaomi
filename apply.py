@@ -9,11 +9,26 @@ servicios (ver patch_feed).
 """
 import os
 import shutil
+import subprocess
 import sys
 
 root = sys.argv[1]
 here = os.path.dirname(os.path.abspath(__file__))
 overlay = os.path.join(here, "overlay")
+
+# ── Parches de patches/ (en orden por nombre) ────────────────────────────
+# Cambios hechos directo sobre Lawnchair (versión fija del workflow), como
+# diffs de git. Van primero, sobre el código sin tocar.
+patches = os.path.join(here, "patches")
+if os.path.isdir(patches):
+    for name in sorted(os.listdir(patches)):
+        if name.endswith(".patch"):
+            subprocess.run(
+                ["git", "apply", "--whitespace=nowarn", os.path.join(patches, name)],
+                cwd=root,
+                check=True,
+            )
+            print("parche:", name)
 
 for base, _, files in os.walk(overlay):
     for name in files:

@@ -5,7 +5,7 @@ name: Lawnchair POCO
 
 on:
   push:
-    branches: [main]
+    branches: [main, 'claude/**']
   workflow_dispatch:
 
 concurrency:

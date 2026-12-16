@@ -1,0 +1,85 @@
+diff --git a/lawnchair/AndroidManifest.xml b/lawnchair/AndroidManifest.xml
+index be6d5d9..59bc712 100644
+--- a/lawnchair/AndroidManifest.xml
++++ b/lawnchair/AndroidManifest.xml
+@@ -57,6 +57,10 @@
+         tools:node="remove" />
+ 
+     <application>
++        <!-- Recorte de la cámara en MIUI/HyperOS (launcher_xiaomi) -->
++        <meta-data
++            android:name="notch.config"
++            android:value="portrait|landscape" />
+         <meta-data
+             android:name="preloaded_fonts"
+             android:resource="@array/preloaded_fonts" />
+diff --git a/lawnchair/src/app/lawnchair/LawnchairLauncher.kt b/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
+index eb3e381..f842c23 100644
+--- a/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
++++ b/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
+@@ -159,6 +159,7 @@ class LawnchairLauncher : QuickstepLauncher() {
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+         layoutInflater.factory2 = LawnchairLayoutFactory(this)
++        app.lawnchair.nova.CutoutFix.apply(this)
+         super.onCreate(savedInstanceState)
+ 
+         prefs.launcherTheme.subscribeChanges(this, ::updateTheme)
+diff --git a/lawnchair/src/app/lawnchair/nova/CutoutFix.kt b/lawnchair/src/app/lawnchair/nova/CutoutFix.kt
+new file mode 100644
+index 0000000..5c0a847
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/CutoutFix.kt
+@@ -0,0 +1,52 @@
++package app.lawnchair.nova
++
++import android.app.Activity
++import android.os.Build
++import android.view.Window
++import android.view.WindowManager
++import androidx.core.view.WindowCompat
++
++/**
++ * Que el launcher dibuje también detrás del recorte de la cámara (launcher_xiaomi).
++ *
++ * El tema ya pide `windowLayoutInDisplayCutoutMode`, pero algunas capas (HyperOS/MIUI)
++ * lo ignoran según el ajuste de pantalla completa de cada app y dejan una franja negra
++ * arriba. Aquí se pide lo mismo desde el código, para la ventana ya creada, y además
++ * con la API propia de Xiaomi. En otras ROM (LineageOS) lo de Xiaomi no hace nada.
++ */
++object CutoutFix {
++
++    // Banderas de la API de recorte de MIUI (android.view.Window#addExtraFlags).
++    private const val MIUI_FLAG_NOTCH_IMMERSIVE = 0x00000100
++    private const val MIUI_FLAG_NOTCH_PORTRAIT = 0x00000200
++    private const val MIUI_FLAG_NOTCH_LANDSCAPE = 0x00000400
++
++    fun apply(activity: Activity) {
++        val window = activity.window ?: return
++        WindowCompat.setDecorFitsSystemWindows(window, false)
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
++            val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
++                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
++            } else {
++                WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
++            }
++            val attrs = window.attributes
++            if (attrs.layoutInDisplayCutoutMode != mode) {
++                attrs.layoutInDisplayCutoutMode = mode
++                window.attributes = attrs
++            }
++        }
++        addMiuiNotchFlags(window)
++    }
++
++    private fun addMiuiNotchFlags(window: Window) {
++        runCatching {
++            Window::class.java
++                .getMethod("addExtraFlags", Int::class.javaPrimitiveType)
++                .invoke(
++                    window,
++                    MIUI_FLAG_NOTCH_IMMERSIVE or MIUI_FLAG_NOTCH_PORTRAIT or MIUI_FLAG_NOTCH_LANDSCAPE,
++                )
++        }
++    }
++}

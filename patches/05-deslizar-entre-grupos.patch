@@ -1,0 +1,89 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+index 380f069..3708e98 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+@@ -136,6 +136,31 @@ object DrawerTabsStrip {
+         header?.reset(false)
+     }
+ 
++    /**
++     * Deslizar en el cajón: Personal → pestañas propias → Trabajo y de vuelta.
++     * Devuelve true si se quedó en la página de Personal cambiando de pestaña.
++     */
++    @JvmStatic
++    fun onSwipe(pager: AllAppsPagedView, currentPage: Int, towardNext: Boolean): Boolean {
++        val tabs = DrawerTabs.tabs.value
++        if (tabs.isEmpty()) return false
++        // Posiciones: 0 = Personal (todo), 1..n = propias, n + 1 = Trabajo.
++        val work = tabs.size + 1
++        val current = if (currentPage == PAGE_WORK) {
++            work
++        } else {
++            tabs.indexOfFirst { it.id == DrawerTabs.selected.value } + 1
++        }
++        val target = if (towardNext) current + 1 else current - 1
++        if (target < 0 || target >= work) return false
++        DrawerTabs.select(if (target == 0) DrawerTabs.ALL else tabs[target - 1].id)
++        // Desde Trabajo, el paso normal ya vuelve a la página de Personal.
++        if (currentPage == PAGE_WORK) return false
++        pager.snapToPage(PAGE_MAIN)
++        (pager.parent as? View)?.findViewById<FloatingHeaderView>(R.id.all_apps_header)?.reset(false)
++        return true
++    }
++
+     /** Al tocar «Personal» se vuelve a ver todo. */
+     @JvmStatic
+     fun onPersonalClick() {
+diff --git a/src/com/android/launcher3/PagedView.java b/src/com/android/launcher3/PagedView.java
+index a4833b4..c711a60 100644
+--- a/src/com/android/launcher3/PagedView.java
++++ b/src/com/android/launcher3/PagedView.java
+@@ -1428,7 +1428,15 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
+                             + " threshold=" + mEasyFlingThresholdVelocity);
+                 }
+ 
+-                if (!mFreeScroll) {
++                // launcher_xiaomi: las subclases pueden decidir a dónde va el deslizamiento.
++                boolean towardNext = isFling ? isVelocityLeft : isDeltaLeft;
++                boolean decided = isFling || isSignificantMove;
++                boolean opposite = Math.abs(delta) > pageOrientedSize
++                        * RETURN_TO_ORIGINAL_PAGE_THRESHOLD
++                        && Math.signum(velocity) != Math.signum(delta) && isFling;
++                if (decided && !opposite && onSwipeReleased(towardNext)) {
++                    // Ya lo resolvió la subclase.
++                } else if (!mFreeScroll) {
+                     // In the case that the page is moved far to one direction and then is flung
+                     // in the opposite direction, we use a threshold to determine whether we should
+                     // just return to the starting page, or if we should skip one further.
+@@ -1826,6 +1834,14 @@ public abstract class PagedView<T extends View & PageIndicator> extends ViewGrou
+         return Math.round(end - progress * (mMaxScroll - mMinScroll));
+     }
+ 
++    /**
++     * launcher_xiaomi: al soltar un deslizamiento hacia la página siguiente
++     * ({@code towardNext}) o la anterior. Devuelve true si la subclase lo resolvió.
++     */
++    protected boolean onSwipeReleased(boolean towardNext) {
++        return false;
++    }
++
+     protected boolean snapToPageWithVelocity(int whichPage, int velocity) {
+         whichPage = validateNewPage(whichPage);
+ 
+diff --git a/src/com/android/launcher3/allapps/AllAppsPagedView.java b/src/com/android/launcher3/allapps/AllAppsPagedView.java
+index 872503a..1c6091d 100644
+--- a/src/com/android/launcher3/allapps/AllAppsPagedView.java
++++ b/src/com/android/launcher3/allapps/AllAppsPagedView.java
+@@ -43,6 +43,12 @@ public class AllAppsPagedView extends PersonalWorkPagedView {
+         super(context, attrs, defStyle);
+     }
+ 
++    // launcher_xiaomi: deslizar también pasa por las pestañas propias.
++    @Override
++    protected boolean onSwipeReleased(boolean towardNext) {
++        return app.lawnchair.nova.DrawerTabsStrip.onSwipe(this, mCurrentPage, towardNext);
++    }
++
+     @Override
+     protected boolean snapToPageWithVelocity(int whichPage, int velocity) {
+         boolean resp = super.snapToPageWithVelocity(whichPage, velocity);

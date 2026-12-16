@@ -1,0 +1,35 @@
+diff --git a/lawnchair/res/values/dimens.xml b/lawnchair/res/values/dimens.xml
+index 6ecef0a..0cd5f2e 100644
+--- a/lawnchair/res/values/dimens.xml
++++ b/lawnchair/res/values/dimens.xml
+@@ -41,11 +41,11 @@
+     <dimen name="qsb_margin_top_adjusting">20dp</dimen>
+     <dimen name="qsb_min_width_with_mic">124dp</dimen>
+     <dimen name="qsb_shadow_margin">6dp</dimen>
+-    <dimen name="qsb_widget_height">64dp</dimen>
++    <dimen name="qsb_widget_height">80dp</dimen>
+     <dimen name="qsb_icon_width">56dp</dimen>
+     <dimen name="search_widget_top_shift">16dp</dimen>
+     <dimen name="search_widget_hotseat_height">56dp</dimen>
+-    <dimen name="qsb_widget_vertical_padding">6dp</dimen>
++    <dimen name="qsb_widget_vertical_padding">14dp</dimen>
+ 
+     <!-- search -->
+     <dimen name="search_box_container_height">60dp</dimen>
+diff --git a/lawnchair/src/app/lawnchair/nova/PrivateSection.kt b/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
+index 81adee2..c0453c0 100644
+--- a/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
++++ b/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
+@@ -27,6 +27,12 @@ object PrivateSection {
+         // RecyclerView no deja añadir un decorador mientras desliza o acomoda la lista
+         // (y la cabecera se crea justo ahí): se añade en el siguiente ciclo.
+         if (parent is RecyclerView) parent.post { addDecoration(parent, apps) }
++        // Más alto y separado de las etiquetas de la última fila de apps.
++        val density = view.resources.displayMetrics.density
++        (view.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
++            height = (80 * density).toInt()
++            topMargin = (24 * density).toInt()
++        }
+         view.findViewById<View>(R.id.ps_settings_button)?.visibility = View.GONE
+         view.findViewById<View>(R.id.ps_transition_image)?.visibility = View.GONE
+         view.findViewById<TextView>(R.id.ps_container_header)?.setText(R.string.nova_private_title)

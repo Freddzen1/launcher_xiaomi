@@ -1,0 +1,213 @@
+diff --git a/lawnchair/res/values/nova_strings.xml b/lawnchair/res/values/nova_strings.xml
+index d505e88..02b20ae 100644
+--- a/lawnchair/res/values/nova_strings.xml
++++ b/lawnchair/res/values/nova_strings.xml
+@@ -35,6 +35,8 @@
+     <string name="nova_private_title">Privado</string>
+     <string name="nova_private_lock">Bloquear</string>
+     <string name="nova_private_unlock">Abrir con la huella</string>
++    <string name="nova_private_move">Mover a Privado</string>
++    <string name="nova_private_remove">Quitar de Privado</string>
+     <string name="nova_hidden_tab_unsupported">Este teléfono no puede pedir la huella aquí</string>
+     <string name="nova_bar_widgets">Widgets en las barras</string>
+     <string name="nova_bar_widget_dock">Widget en la barra de abajo</string>
+diff --git a/lawnchair/src/app/lawnchair/LawnchairLauncher.kt b/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
+index f842c23..6a6be28 100644
+--- a/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
++++ b/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
+@@ -286,7 +286,7 @@ class LawnchairLauncher : QuickstepLauncher() {
+         super.getSupportedShortcuts(container),
+         Stream.concat(
+             Stream.of(LawnchairShortcut.UNINSTALL, LawnchairShortcut.CUSTOMIZE, LawnchairShortcut.OPEN_IN_STORE),
+-            Stream.of(LawnchairShortcut.PAUSE_APPS),
++            Stream.of(LawnchairShortcut.PAUSE_APPS, app.lawnchair.nova.PrivateShortcut.FACTORY),
+         ),
+     )
+ 
+diff --git a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+index 0b36414..56467e5 100644
+--- a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
++++ b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+@@ -40,6 +40,8 @@ class LawnchairAlphabeticalAppsList<T>(
+     where T : Context, T : ActivityContext {
+ 
+     private var hiddenApps: Set<String> = setOf()
++    // Apps que el usuario movió a «Privado» (launcher_xiaomi).
++    private var privateApps: Set<String> = setOf()
+ 
+     // Apps de la pestaña propia elegida en el cajón; null = «Todas» (launcher_xiaomi).
+     private var tabApps: Set<String>? = null
+@@ -64,7 +66,6 @@ class LawnchairAlphabeticalAppsList<T>(
+         try {
+             prefs2.hiddenApps.onEach(launchIn = context.launcher.lifecycleScope) {
+                 hiddenApps = it
+-                app.lawnchair.nova.DrawerTabs.setHasHidden(it.isNotEmpty())
+                 onAppsUpdated()
+             }
+         } catch (t: Throwable) {
+@@ -87,6 +88,14 @@ class LawnchairAlphabeticalAppsList<T>(
+                 }
+             }
+         }
++        context.launcher.lifecycleScope.launch {
++            tabs.privateApps.collect { apps ->
++                if (apps != privateApps) {
++                    privateApps = apps
++                    onAppsUpdated()
++                }
++            }
++        }
+         context.launcher.lifecycleScope.launch {
+             tabs.hiddenUnlocked.collect { unlocked ->
+                 if (unlocked != hiddenUnlocked) {
+@@ -140,6 +149,7 @@ class LawnchairAlphabeticalAppsList<T>(
+             val componentKey = info.toComponentKey().toString()
+             (itemFilter?.test(info) != false) &&
+                 !hiddenApps.contains(componentKey) &&
++                !privateApps.contains(componentKey) &&
+                 tabApps.let { it == null || info.user != android.os.Process.myUserHandle() || it.contains(componentKey) }
+         }
+         onAppsUpdated()
+@@ -223,10 +233,10 @@ class LawnchairAlphabeticalAppsList<T>(
+ 
+     // Sección «Privado» al final, como el Espacio privado de Android (launcher_xiaomi).
+     override fun getNovaPrivateApps(): List<AppInfo>? = try {
+-        if (!isMainList || tabApps != null || hiddenApps.isEmpty()) {
++        if (!isMainList || tabApps != null || privateApps.isEmpty()) {
+             null
+         } else {
+-            val apps = appsStore.apps.filter { hiddenApps.contains(it.toComponentKey().toString()) }
++            val apps = appsStore.apps.filter { privateApps.contains(it.toComponentKey().toString()) }
+             when {
+                 apps.isEmpty() -> null
+                 !hiddenUnlocked -> emptyList()
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+index f9303dd..c538b69 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+@@ -31,6 +31,7 @@ object DrawerTabs {
+     private const val KEY_TABS = "tabs"
+     private const val KEY_ALL_TITLE = "all_title"
+     private const val KEY_AUTO_FOLDERS = "auto_folders"
++    private const val KEY_PRIVATE = "private_apps"
+ 
+     private var loaded = false
+     private lateinit var appContext: Context
+@@ -54,6 +55,7 @@ object DrawerTabs {
+             _tabs.value = parse(prefs.getString(KEY_TABS, null))
+             _allTitle.value = prefs.getString(KEY_ALL_TITLE, null).orEmpty()
+             _autoFolders.value = prefs.getBoolean(KEY_AUTO_FOLDERS, false)
++            setPrivateApps(prefs.getStringSet(KEY_PRIVATE, null)?.toSet().orEmpty(), save = false)
+             loaded = true
+         }
+         return this
+@@ -69,9 +71,25 @@ object DrawerTabs {
+     }
+ 
+     private val _hasHidden = MutableStateFlow(false)
+-    /** true si hay apps ocultas: solo entonces se ve la sección «Privado». */
++    /** true si hay apps en «Privado»: solo entonces se ve la sección. */
+     val hasHidden: StateFlow<Boolean> = _hasHidden.asStateFlow()
+ 
++    private val _privateApps = MutableStateFlow<Set<String>>(emptySet())
++    /** Apps que el usuario movió a «Privado» (claves de componente). */
++    val privateApps: StateFlow<Set<String>> = _privateApps.asStateFlow()
++
++    /** Mueve una app a «Privado» o la saca de ahí. */
++    fun setPrivate(key: String, value: Boolean) {
++        val now = _privateApps.value
++        setPrivateApps(if (value) now + key else now - key, save = true)
++    }
++
++    private fun setPrivateApps(apps: Set<String>, save: Boolean) {
++        _privateApps.value = apps
++        setHasHidden(apps.isNotEmpty())
++        if (save) prefs().edit().putStringSet(KEY_PRIVATE, HashSet(apps)).apply()
++    }
++
+     private val _hiddenUnlocked = MutableStateFlow(false)
+     /** true mientras la sección «Privado» del final del cajón está abierta con la huella. */
+     val hiddenUnlocked: StateFlow<Boolean> = _hiddenUnlocked.asStateFlow()
+diff --git a/lawnchair/src/app/lawnchair/nova/PrivateShortcut.kt b/lawnchair/src/app/lawnchair/nova/PrivateShortcut.kt
+new file mode 100644
+index 0000000..5d6b25f
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/PrivateShortcut.kt
+@@ -0,0 +1,55 @@
++package app.lawnchair.nova
++
++import android.view.View
++import com.android.launcher3.LauncherSettings.Favorites.ITEM_TYPE_APPLICATION
++import com.android.launcher3.R
++import com.android.launcher3.model.data.ItemInfo
++import com.android.launcher3.popup.SystemShortcut
++import com.android.launcher3.util.ComponentKey
++import com.android.launcher3.views.ActivityContext
++
++/**
++ * «Mover a Privado» / «Quitar de Privado» al mantener pulsada una app (launcher_xiaomi).
++ * «Quitar» solo sale con la sección abierta con la huella.
++ */
++class PrivateShortcut(
++    target: ActivityContext,
++    itemInfo: ItemInfo,
++    originalView: View,
++    private val key: String,
++    private val toPrivate: Boolean,
++) : SystemShortcut<ActivityContext>(
++    R.drawable.nova_lock,
++    if (toPrivate) R.string.nova_private_move else R.string.nova_private_remove,
++    target,
++    itemInfo,
++    originalView,
++) {
++    override fun onClick(v: View) {
++        dismissTaskMenuView()
++        try {
++            DrawerTabs.setPrivate(key, toPrivate)
++        } catch (t: Throwable) {
++            android.util.Log.e("launcher_xiaomi", "Privado", t)
++        }
++    }
++
++    companion object {
++        @JvmField
++        val FACTORY = SystemShortcut.Factory<ActivityContext> { activity, itemInfo, view ->
++            try {
++                if (itemInfo.itemType != ITEM_TYPE_APPLICATION) return@Factory null
++                val component = itemInfo.targetComponent ?: return@Factory null
++                val key = ComponentKey(component, itemInfo.user).toString()
++                val isPrivate = key in DrawerTabs.privateApps.value
++                when {
++                    !isPrivate -> PrivateShortcut(activity, itemInfo, view, key, true)
++                    DrawerTabs.hiddenUnlocked.value -> PrivateShortcut(activity, itemInfo, view, key, false)
++                    else -> null
++                }
++            } catch (t: Throwable) {
++                null
++            }
++        }
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/search/algorithms/SearchUtils.kt b/lawnchair/src/app/lawnchair/search/algorithms/SearchUtils.kt
+index 8e6231a..aee1479 100644
+--- a/lawnchair/src/app/lawnchair/search/algorithms/SearchUtils.kt
++++ b/lawnchair/src/app/lawnchair/search/algorithms/SearchUtils.kt
+@@ -54,6 +54,17 @@ fun Sequence<AppInfo>.filterHiddenApps(
+     query: String,
+     hiddenApps: Set<String>,
+     hiddenAppsInSearch: String,
++): Sequence<AppInfo> {
++    // Las apps de «Privado» nunca salen en la búsqueda (launcher_xiaomi).
++    val privateApps = app.lawnchair.nova.DrawerTabs.privateApps.value
++    val visible = if (privateApps.isEmpty()) this else filter { it.toComponentKey().toString() !in privateApps }
++    return visible.filterHiddenAppsOnly(query, hiddenApps, hiddenAppsInSearch)
++}
++
++private fun Sequence<AppInfo>.filterHiddenAppsOnly(
++    query: String,
++    hiddenApps: Set<String>,
++    hiddenAppsInSearch: String,
+ ): Sequence<AppInfo> {
+     return when (hiddenAppsInSearch) {
+         HiddenAppsInSearch.ALWAYS -> {

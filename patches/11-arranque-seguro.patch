@@ -1,0 +1,159 @@
+diff --git a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+index a076b4c..b565bdd 100644
+--- a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
++++ b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+@@ -137,18 +137,22 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
+ 
+         // Un widget puede ir en lugar de la barra del cajón (launcher_xiaomi).
+-        addView(
+-            app.lawnchair.nova.BarWidgetFrame(
+-                context,
+-                app.lawnchair.nova.BarWidgets.DRAWER,
+-                listOf(qsbShell, ViewCompat.requireViewById(this, R.id.search_wrapper)),
+-            ),
+-            LayoutParams(
+-                LayoutParams.MATCH_PARENT,
+-                resources.getDimensionPixelSize(R.dimen.search_box_height),
+-                android.view.Gravity.CENTER,
+-            ),
+-        )
++        try {
++            addView(
++                app.lawnchair.nova.BarWidgetFrame(
++                    context,
++                    app.lawnchair.nova.BarWidgets.DRAWER,
++                    listOf(qsbShell, ViewCompat.requireViewById(this, R.id.search_wrapper)),
++                ),
++                LayoutParams(
++                    LayoutParams.MATCH_PARENT,
++                    resources.getDimensionPixelSize(R.dimen.search_box_height),
++                    android.view.Gravity.CENTER,
++                ),
++            )
++        } catch (t: Throwable) {
++            android.util.Log.e("launcher_xiaomi", "widget de la barra del cajón", t)
++        }
+ 
+         qsbShell.apply {
+             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+diff --git a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+index 403460e..6606b7b 100644
+--- a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
++++ b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+@@ -95,7 +95,7 @@ class LawnchairAlphabeticalAppsList<T>(
+             }
+         }
+         // La pestaña «Ocultas» se cierra al salir del cajón.
+-        context.launcher.stateManager.addStateListener(
++        runCatching { context.launcher.stateManager }.getOrNull()?.addStateListener(
+             object : com.android.launcher3.statemanager.StateManager.StateListener<com.android.launcher3.LauncherState> {
+                 override fun onStateTransitionComplete(finalState: com.android.launcher3.LauncherState) {
+                     if (finalState != com.android.launcher3.LauncherState.ALL_APPS) {
+@@ -189,7 +189,7 @@ class LawnchairAlphabeticalAppsList<T>(
+                 }
+             }
+             var remainingApps = appList.filterNot { app -> filteredList.contains(app) && prefs.folderApps.get() }
+-            if (autoFolders) {
++            if (autoFolders) try {
+                 // Carpetas por categoría arriba; lo que no entra en ninguna queda en la lista.
+                 val inFolders = folderList.flatMap { it.itemComponentKeys }.toSet()
+                 val candidates = remainingApps.filterNotNull()
+@@ -206,6 +206,8 @@ class LawnchairAlphabeticalAppsList<T>(
+                         inAuto.addAll(apps)
+                     }
+                 remainingApps = remainingApps.filterNot { it in inAuto }
++            } catch (t: Throwable) {
++                Log.e(TAG, "carpetas por categoría", t)
+             }
+             position = super.addAppsWithSections(remainingApps, position)
+         }
+diff --git a/lawnchair/src/app/lawnchair/nova/BarWidgets.kt b/lawnchair/src/app/lawnchair/nova/BarWidgets.kt
+index a208b29..3aef200 100644
+--- a/lawnchair/src/app/lawnchair/nova/BarWidgets.kt
++++ b/lawnchair/src/app/lawnchair/nova/BarWidgets.kt
+@@ -156,7 +156,7 @@ class BarWidgetFrame(
+     }
+ 
+     init {
+-        BarWidgets.init(context)
++        runCatching { BarWidgets.init(context) }
+         visibility = GONE
+     }
+ 
+@@ -168,7 +168,13 @@ class BarWidgetFrame(
+         BarWidgets.startListening()
+         val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+         scope = newScope
+-        BarWidgets.widgetId(slot).onEach { show(it) }.launchIn(newScope)
++        BarWidgets.widgetId(slot).onEach {
++            try {
++                show(it)
++            } catch (t: Throwable) {
++                android.util.Log.e("launcher_xiaomi", "widget en la barra", t)
++            }
++        }.launchIn(newScope)
+     }
+ 
+     override fun onDetachedFromWindow() {
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
+index 4b20526..aed898d 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
+@@ -61,7 +61,13 @@ class DrawerTabsRow @JvmOverloads constructor(
+         scope = newScope
+         combine(DrawerTabs.tabs, DrawerTabs.selected, DrawerTabs.allTitle, DrawerTabs.hasHidden) { tabs, selected, allTitle, hasHidden ->
+             Bound(tabs, selected, allTitle, hasHidden)
+-        }.onEach { bind(it.tabs, it.selected, it.allTitle, it.hasHidden) }
++        }.onEach {
++            try {
++                bind(it.tabs, it.selected, it.allTitle, it.hasHidden)
++            } catch (t: Throwable) {
++                android.util.Log.e("launcher_xiaomi", "fila de pestañas", t)
++            }
++        }
+             .launchIn(newScope)
+     }
+ 
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+index 7af3970..4c67c77 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+@@ -58,8 +58,12 @@ object DrawerTabsStrip {
+                     tabs to hasHidden
+                 }
+                     .onEach { (tabs, hasHidden) ->
+-                        rebuild(state, tabs, hasHidden)
+-                        applySelection(state)
++                        try {
++                            rebuild(state, tabs, hasHidden)
++                            applySelection(state)
++                        } catch (t: Throwable) {
++                            android.util.Log.e("launcher_xiaomi", "pestañas del cajón", t)
++                        }
+                     }
+                     .launchIn(scope)
+             }
+diff --git a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
+index 328daab..44b48a5 100644
+--- a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
++++ b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
+@@ -155,10 +155,14 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
+             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
+         )
+         // Un widget puede ir en lugar de la barra (launcher_xiaomi).
+-        addView(
+-            app.lawnchair.nova.BarWidgetFrame(context, app.lawnchair.nova.BarWidgets.DOCK, listOf(composeView)),
+-            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
+-        )
++        try {
++            addView(
++                app.lawnchair.nova.BarWidgetFrame(context, app.lawnchair.nova.BarWidgets.DOCK, listOf(composeView)),
++                LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
++            )
++        } catch (t: Throwable) {
++            android.util.Log.e("launcher_xiaomi", "widget de la barra de abajo", t)
++        }
+ 
+         if (searchProvider == Google) {
+             repeatOnAttached {

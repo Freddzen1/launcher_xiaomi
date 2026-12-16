@@ -1,0 +1,430 @@
+diff --git a/lawnchair/AndroidManifest.xml b/lawnchair/AndroidManifest.xml
+index 59bc712..54ff659 100644
+--- a/lawnchair/AndroidManifest.xml
++++ b/lawnchair/AndroidManifest.xml
+@@ -39,6 +39,7 @@
+     <uses-permission android:name="android.permission.STATUS_BAR_SERVICE" tools:ignore="ProtectedPermissions"/>
+     <uses-permission android:name="android.permission.SUSPEND_APPS" tools:ignore="ProtectedPermissions" />
+     <uses-permission android:name="android.permission.FLASHLIGHT" />
++    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
+ 
+     <!-- Support non-cellular enabled devices -->
+     <uses-feature android:name="android.hardware.telephony" android:required="false" />
+diff --git a/lawnchair/res/drawable/nova_lock.xml b/lawnchair/res/drawable/nova_lock.xml
+new file mode 100644
+index 0000000..f9d8db1
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_lock.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="16dp"
++    android:height="16dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM12,17c-1.1,0 -2,-0.9 -2,-2s0.9,-2 2,-2 2,0.9 2,2 -0.9,2 -2,2zM15.1,8H8.9V6c0,-1.71 1.39,-3.1 3.1,-3.1 1.71,0 3.1,1.39 3.1,3.1v2z" />
++</vector>
+diff --git a/lawnchair/res/values/nova_strings.xml b/lawnchair/res/values/nova_strings.xml
+index 013099e..8fa2ea2 100644
+--- a/lawnchair/res/values/nova_strings.xml
++++ b/lawnchair/res/values/nova_strings.xml
+@@ -29,4 +29,8 @@
+     <string name="nova_widget_replace">Reemplazar</string>
+     <string name="nova_widget_replace_title">Reemplazar widget</string>
+     <string name="nova_widget_replace_none">No hay otros widgets que quepan en este espacio</string>
++    <string name="nova_hidden_tab">Ocultas</string>
++    <string name="nova_hidden_tab_prompt_title">Apps ocultas</string>
++    <string name="nova_hidden_tab_prompt_subtitle">Usa tu huella para verlas</string>
++    <string name="nova_hidden_tab_unsupported">Este teléfono no puede pedir la huella aquí</string>
+ </resources>
+diff --git a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+index 1f3cd4d..324cc50 100644
+--- a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
++++ b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+@@ -43,6 +43,8 @@ class LawnchairAlphabeticalAppsList<T>(
+ 
+     // Apps de la pestaña propia elegida en el cajón; null = «Todas» (launcher_xiaomi).
+     private var tabApps: Set<String>? = null
++    // Pestaña «Ocultas» abierta con la huella: se ven solo las apps ocultas.
++    private var showHidden = false
+     private val prefs2 = PreferenceManager2.getInstance(context)
+     private val prefs = PreferenceManager.getInstance(context)
+ 
+@@ -58,6 +60,7 @@ class LawnchairAlphabeticalAppsList<T>(
+         try {
+             prefs2.hiddenApps.onEach(launchIn = context.launcher.lifecycleScope) {
+                 hiddenApps = it
++                app.lawnchair.nova.DrawerTabs.setHasHidden(it.isNotEmpty())
+                 onAppsUpdated()
+             }
+         } catch (t: Throwable) {
+@@ -69,15 +72,33 @@ class LawnchairAlphabeticalAppsList<T>(
+ 
+     private fun observeDrawerTabs() {
+         val tabs = app.lawnchair.nova.DrawerTabs.init(context)
+-        val flow = kotlinx.coroutines.flow.combine(tabs.tabs, tabs.selected) { _, _ -> tabs.selectedApps() }
++        val flow = kotlinx.coroutines.flow.combine(tabs.tabs, tabs.selected) { _, selected ->
++            (selected == app.lawnchair.nova.DrawerTabs.HIDDEN) to tabs.selectedApps()
++        }
+         context.launcher.lifecycleScope.launch {
+-            flow.collect { apps ->
+-                if (apps != tabApps) {
++            flow.collect { (hidden, apps) ->
++                if (apps != tabApps || hidden != showHidden) {
+                     tabApps = apps
++                    showHidden = hidden
+                     onAppsUpdated()
+                 }
+             }
+         }
++        // La pestaña «Ocultas» se cierra al salir del cajón.
++        context.launcher.stateManager.addStateListener(
++            object : com.android.launcher3.statemanager.StateManager.StateListener<com.android.launcher3.LauncherState> {
++                override fun onStateTransitionComplete(finalState: com.android.launcher3.LauncherState) {
++                    if (finalState != com.android.launcher3.LauncherState.ALL_APPS) {
++                        app.lawnchair.nova.DrawerTabs.lockHidden()
++                    }
++                }
++            },
++        )
++    }
++
++    override fun onStop(owner: LifecycleOwner) {
++        // Al abrir una app o apagar la pantalla, las ocultas vuelven a cerrarse.
++        app.lawnchair.nova.DrawerTabs.lockHidden()
+     }
+ 
+     override fun onDestroy(owner: LifecycleOwner) {
+@@ -98,8 +119,12 @@ class LawnchairAlphabeticalAppsList<T>(
+         mItemFilter = Predicate { info ->
+             require(info is AppInfo) { "`info` must be an instance of `AppInfo`." }
+             val componentKey = info.toComponentKey().toString()
+-            (itemFilter?.test(info) != false) && !hiddenApps.contains(componentKey) &&
+-                tabApps.let { it == null || info.user != android.os.Process.myUserHandle() || it.contains(componentKey) }
++            (itemFilter?.test(info) != false) && if (showHidden) {
++                hiddenApps.contains(componentKey)
++            } else {
++                !hiddenApps.contains(componentKey) &&
++                    tabApps.let { it == null || info.user != android.os.Process.myUserHandle() || it.contains(componentKey) }
++            }
+         }
+         onAppsUpdated()
+     }
+@@ -114,7 +139,7 @@ class LawnchairAlphabeticalAppsList<T>(
+         if (isWorkOrPrivateSpace(appList)) return super.addAppsWithSections(appList, position)
+ 
+         // En una pestaña propia, solo sus apps en orden alfabético, sin carpetas.
+-        if (tabApps != null) return super.addAppsWithSections(appList, position)
++        if (tabApps != null || showHidden) return super.addAppsWithSections(appList, position)
+ 
+         if (!drawerListDefault) {
+             val validApps = appList.mapNotNull { it }
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+index 1956a48..71f4ed8 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+@@ -26,6 +26,9 @@ object DrawerTabs {
+     /** Id de la pestaña «Todas». */
+     const val ALL = 0
+ 
++    /** Id de la pestaña de apps ocultas, que se abre con la huella. */
++    const val HIDDEN = -1
++
+     private const val FILE = "launcher_xiaomi_drawer"
+     private const val KEY_TABS = "tabs"
+     private const val KEY_ALL_TITLE = "all_title"
+@@ -56,10 +59,29 @@ object DrawerTabs {
+         return this
+     }
+ 
+-    /** Apps de la pestaña elegida, o null si es «Todas» (sin filtro). */
++    private val _hasHidden = MutableStateFlow(false)
++    /** true si hay apps ocultas: solo entonces se ve la pestaña «Ocultas». */
++    val hasHidden: StateFlow<Boolean> = _hasHidden.asStateFlow()
++
++    fun setHasHidden(value: Boolean) {
++        _hasHidden.value = value
++        if (!value) lockHidden()
++    }
++
++    /** Solo después de la huella (HiddenTab). */
++    internal fun unlockHidden() {
++        if (_hasHidden.value) _selected.value = HIDDEN
++    }
++
++    /** Vuelve a cerrar la pestaña de ocultas, si estaba abierta. */
++    fun lockHidden() {
++        if (_selected.value == HIDDEN) _selected.value = ALL
++    }
++
++    /** Apps de la pestaña elegida, o null si es «Todas» u «Ocultas» (sin lista propia). */
+     fun selectedApps(): Set<String>? {
+         val id = _selected.value
+-        if (id == ALL) return null
++        if (id == ALL || id == HIDDEN) return null
+         return _tabs.value.firstOrNull { it.id == id }?.apps?.toSet()
+     }
+ 
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
+index 1c2e01f..4b20526 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
+@@ -59,9 +59,9 @@ class DrawerTabsRow @JvmOverloads constructor(
+         super.onAttachedToWindow()
+         val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+         scope = newScope
+-        combine(DrawerTabs.tabs, DrawerTabs.selected, DrawerTabs.allTitle) { tabs, selected, allTitle ->
+-            Triple(tabs, selected, allTitle)
+-        }.onEach { (tabs, selected, allTitle) -> bind(tabs, selected, allTitle) }
++        combine(DrawerTabs.tabs, DrawerTabs.selected, DrawerTabs.allTitle, DrawerTabs.hasHidden) { tabs, selected, allTitle, hasHidden ->
++            Bound(tabs, selected, allTitle, hasHidden)
++        }.onEach { bind(it.tabs, it.selected, it.allTitle, it.hasHidden) }
+             .launchIn(newScope)
+     }
+ 
+@@ -71,13 +71,18 @@ class DrawerTabsRow @JvmOverloads constructor(
+         super.onDetachedFromWindow()
+     }
+ 
+-    private fun bind(tabs: List<DrawerTab>, selected: Int, allTitle: String) {
++    private data class Bound(val tabs: List<DrawerTab>, val selected: Int, val allTitle: String, val hasHidden: Boolean)
++
++    private fun bind(tabs: List<DrawerTab>, selected: Int, allTitle: String, hasHidden: Boolean) {
+         chips.removeAllViews()
+         val allLabel = allTitle.ifEmpty { context.getString(R.string.nova_drawer_tab_all) }
+         addChip(DrawerTabs.ALL, allLabel, selected == DrawerTabs.ALL)
+         tabs.forEach { addChip(it.id, it.title, it.id == selected) }
++        if (hasHidden) {
++            addChip(DrawerTabs.HIDDEN, context.getString(R.string.nova_hidden_tab), selected == DrawerTabs.HIDDEN)
++        }
+ 
+-        val nowHasTabs = tabs.isNotEmpty()
++        val nowHasTabs = tabs.isNotEmpty() || hasHidden
+         if (nowHasTabs != hasTabs) {
+             hasTabs = nowHasTabs
+             if (updateVisibility()) parentHeader?.onHeightUpdated()
+@@ -105,9 +110,16 @@ class DrawerTabsRow @JvmOverloads constructor(
+             setBackgroundResource(R.drawable.all_apps_tabs_background)
+             setTextColor(context.getColorStateList(R.color.all_apps_tab_text))
+             this.isSelected = isSelected
+-            setOnClickListener {
+-                DrawerTabs.select(id)
+-                parentHeader?.reset(false)
++            if (id == DrawerTabs.HIDDEN) {
++                setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.nova_lock, 0, 0, 0)
++                compoundDrawablePadding = dp(4)
++                compoundDrawableTintList = textColors
++                setOnClickListener { HiddenTab.open(context) { parentHeader?.reset(false) } }
++            } else {
++                setOnClickListener {
++                    DrawerTabs.select(id)
++                    parentHeader?.reset(false)
++                }
+             }
+             setOnLongClickListener {
+                 openSettings()
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+index 3708e98..7af3970 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+@@ -54,9 +54,11 @@ object DrawerTabsStrip {
+                 if (!state.active) return
+                 val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+                 state.scope = scope
+-                combine(DrawerTabs.tabs, DrawerTabs.selected) { tabs, selected -> tabs to selected }
+-                    .onEach { (tabs, _) ->
+-                        rebuild(state, tabs)
++                combine(DrawerTabs.tabs, DrawerTabs.selected, DrawerTabs.hasHidden) { tabs, _, hasHidden ->
++                    tabs to hasHidden
++                }
++                    .onEach { (tabs, hasHidden) ->
++                        rebuild(state, tabs, hasHidden)
+                         applySelection(state)
+                     }
+                     .launchIn(scope)
+@@ -78,6 +80,8 @@ object DrawerTabsStrip {
+             return
+         }
+         state.page = page
++        // Al pasar a Trabajo, la pestaña «Ocultas» se cierra.
++        if (page == PAGE_WORK) DrawerTabs.lockHidden()
+         applySelection(state)
+     }
+ 
+@@ -91,9 +95,11 @@ object DrawerTabsStrip {
+         state.custom.forEach { (id, button) -> button.isSelected = onMain && id == selected }
+     }
+ 
+-    private fun rebuild(state: State, tabs: List<DrawerTab>) {
++    private fun rebuild(state: State, tabs: List<DrawerTab>, hasHidden: Boolean) {
+         val strip = state.strip
+-        val ids = tabs.map { it.id to it.title }
++        val hiddenTitle = strip.context.getString(R.string.nova_hidden_tab)
++        val ids = tabs.map { it.id to it.title } +
++            if (hasHidden) listOf(DrawerTabs.HIDDEN to hiddenTitle) else emptyList()
+         if (state.custom.map { it.first to it.second.text.toString() } == ids) return
+ 
+         state.custom.forEach { strip.removeView(it.second) }
+@@ -101,9 +107,9 @@ object DrawerTabsStrip {
+         val work = strip.findViewById<View>(R.id.tab_work) ?: return
+         val context = strip.context
+         val gap = context.resources.getDimensionPixelSize(R.dimen.all_apps_tabs_button_horizontal_padding)
+-        tabs.forEach { tab ->
++        ids.forEach { (tabId, title) ->
+             val button = Button(context, null, 0, R.style.AllAppsPersonalWorkTabStyle).apply {
+-                text = tab.title
++                text = title
+                 isAllCaps = false
+                 isSingleLine = true
+                 ellipsize = android.text.TextUtils.TruncateAt.END
+@@ -111,7 +117,14 @@ object DrawerTabsStrip {
+                 background = DrawableTokens.AllAppsTabsBackground.resolve(context)
+                 setTextColor(ColorStateListTokens.AllAppsTabText.resolve(context))
+                 FontManager.INSTANCE.get(context).setCustomFont(this, R.id.font_body_medium)
+-                setOnClickListener { onCustomClick(strip, tab.id) }
++                if (tabId == DrawerTabs.HIDDEN) {
++                    setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.nova_lock, 0, 0, 0)
++                    compoundDrawablePadding = (4 * resources.displayMetrics.density).toInt()
++                    compoundDrawableTintList = textColors
++                    setOnClickListener { HiddenTab.open(context) { showMainPage(strip) } }
++                } else {
++                    setOnClickListener { onCustomClick(strip, tabId) }
++                }
+                 setOnLongClickListener {
+                     openSettings(strip)
+                     true
+@@ -122,13 +135,17 @@ object DrawerTabsStrip {
+                 marginEnd = gap
+             }
+             strip.addView(button, strip.indexOfChild(work), lp)
+-            state.custom += tab.id to button
++            state.custom += tabId to button
+         }
+         strip.requestLayout()
+     }
+ 
+     private fun onCustomClick(strip: PersonalWorkSlidingTabStrip, id: Int) {
+         DrawerTabs.select(id)
++        showMainPage(strip)
++    }
++
++    private fun showMainPage(strip: PersonalWorkSlidingTabStrip) {
+         val header = strip.parent as? FloatingHeaderView
+         val container = header?.parent as? View
+         val pager = container?.findViewById<View>(R.id.all_apps_tabs_view_pager) as? AllAppsPagedView
+@@ -143,17 +160,22 @@ object DrawerTabsStrip {
+     @JvmStatic
+     fun onSwipe(pager: AllAppsPagedView, currentPage: Int, towardNext: Boolean): Boolean {
+         val tabs = DrawerTabs.tabs.value
+-        if (tabs.isEmpty()) return false
+-        // Posiciones: 0 = Personal (todo), 1..n = propias, n + 1 = Trabajo.
+-        val work = tabs.size + 1
+-        val current = if (currentPage == PAGE_WORK) {
+-            work
+-        } else {
+-            tabs.indexOfFirst { it.id == DrawerTabs.selected.value } + 1
+-        }
++        val selected = DrawerTabs.selected.value
++        val hiddenOpen = selected == DrawerTabs.HIDDEN
++        if (tabs.isEmpty() && !hiddenOpen) return false
++        // Posiciones: Personal (todo), las propias, «Ocultas» si está abierta, Trabajo.
++        // Deslizando no se entra a «Ocultas»: eso pide la huella con un toque.
++        val order = listOf(DrawerTabs.ALL) + tabs.map { it.id } +
++            (if (hiddenOpen) listOf(DrawerTabs.HIDDEN) else emptyList())
++        val work = order.size
++        val current = if (currentPage == PAGE_WORK) work else order.indexOf(selected).coerceAtLeast(0)
+         val target = if (towardNext) current + 1 else current - 1
+-        if (target < 0 || target >= work) return false
+-        DrawerTabs.select(if (target == 0) DrawerTabs.ALL else tabs[target - 1].id)
++        if (target < 0) return false
++        if (target >= work) {
++            DrawerTabs.lockHidden()
++            return false
++        }
++        DrawerTabs.select(order[target])
+         // Desde Trabajo, el paso normal ya vuelve a la página de Personal.
+         if (currentPage == PAGE_WORK) return false
+         pager.snapToPage(PAGE_MAIN)
+diff --git a/lawnchair/src/app/lawnchair/nova/HiddenTab.kt b/lawnchair/src/app/lawnchair/nova/HiddenTab.kt
+new file mode 100644
+index 0000000..57878dd
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/HiddenTab.kt
+@@ -0,0 +1,75 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import android.hardware.biometrics.BiometricManager
++import android.hardware.biometrics.BiometricPrompt
++import android.os.Build
++import android.os.CancellationSignal
++import android.widget.Toast
++import com.android.launcher3.R
++
++/**
++ * Pestaña «Ocultas» del cajón (launcher_xiaomi): muestra las apps ocultas de
++ * Lawnchair solo después de la huella (o el PIN del teléfono si la huella falla).
++ * Se vuelve a cerrar al salir del cajón, al abrir una app o al cambiar de pestaña.
++ */
++object HiddenTab {
++
++    private var pending = false
++
++    /** Pide la huella y, si sale bien, abre la pestaña y llama a [onOpened]. */
++    @JvmStatic
++    fun open(context: Context, onOpened: () -> Unit) {
++        if (DrawerTabs.selected.value == DrawerTabs.HIDDEN) {
++            onOpened()
++            return
++        }
++        if (pending) return
++        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
++            Toast.makeText(context, R.string.nova_hidden_tab_unsupported, Toast.LENGTH_SHORT).show()
++            return
++        }
++        val builder = BiometricPrompt.Builder(context)
++            .setTitle(context.getString(R.string.nova_hidden_tab_prompt_title))
++            .setSubtitle(context.getString(R.string.nova_hidden_tab_prompt_subtitle))
++        when {
++            Build.VERSION.SDK_INT >= Build.VERSION_CODES.R -> builder.setAllowedAuthenticators(
++                BiometricManager.Authenticators.BIOMETRIC_WEAK or
++                    BiometricManager.Authenticators.DEVICE_CREDENTIAL,
++            )
++            Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q -> {
++                @Suppress("DEPRECATION")
++                builder.setDeviceCredentialAllowed(true)
++            }
++            else -> builder.setNegativeButton(
++                context.getString(android.R.string.cancel),
++                context.mainExecutor,
++            ) { _, _ -> pending = false }
++        }
++        val prompt = runCatching { builder.build() }.getOrElse {
++            Toast.makeText(context, R.string.nova_hidden_tab_unsupported, Toast.LENGTH_SHORT).show()
++            return
++        }
++        pending = true
++        prompt.authenticate(
++            CancellationSignal(),
++            context.mainExecutor,
++            object : BiometricPrompt.AuthenticationCallback() {
++                override fun onAuthenticationSucceeded(result: BiometricPrompt.AuthenticationResult) {
++                    pending = false
++                    DrawerTabs.unlockHidden()
++                    if (DrawerTabs.selected.value == DrawerTabs.HIDDEN) onOpened()
++                }
++
++                override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
++                    pending = false
++                    if (errorCode != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED &&
++                        errorCode != BiometricPrompt.BIOMETRIC_ERROR_CANCELED
++                    ) {
++                        Toast.makeText(context, errString, Toast.LENGTH_SHORT).show()
++                    }
++                }
++            },
++        )
++    }
++}

@@ -1,0 +1,641 @@
+diff --git a/lawnchair/AndroidManifest.xml b/lawnchair/AndroidManifest.xml
+index 54ff659..e5c4440 100644
+--- a/lawnchair/AndroidManifest.xml
++++ b/lawnchair/AndroidManifest.xml
+@@ -62,6 +62,13 @@
+         <meta-data
+             android:name="notch.config"
+             android:value="portrait|landscape" />
++        <!-- Widgets en lugar de las barras de búsqueda (launcher_xiaomi) -->
++        <activity
++            android:name="app.lawnchair.nova.BarWidgetActivity"
++            android:excludeFromRecents="true"
++            android:exported="false"
++            android:noHistory="false"
++            android:theme="@android:style/Theme.Translucent.NoTitleBar" />
+         <meta-data
+             android:name="preloaded_fonts"
+             android:resource="@array/preloaded_fonts" />
+diff --git a/lawnchair/res/values/nova_strings.xml b/lawnchair/res/values/nova_strings.xml
+index 8fa2ea2..79e5edd 100644
+--- a/lawnchair/res/values/nova_strings.xml
++++ b/lawnchair/res/values/nova_strings.xml
+@@ -33,4 +33,11 @@
+     <string name="nova_hidden_tab_prompt_title">Apps ocultas</string>
+     <string name="nova_hidden_tab_prompt_subtitle">Usa tu huella para verlas</string>
+     <string name="nova_hidden_tab_unsupported">Este teléfono no puede pedir la huella aquí</string>
++    <string name="nova_bar_widgets">Widgets en las barras</string>
++    <string name="nova_bar_widget_dock">Widget en la barra de abajo</string>
++    <string name="nova_bar_widget_drawer">Widget en la barra del cajón</string>
++    <string name="nova_bar_widget_bar">Barra de búsqueda</string>
++    <string name="nova_bar_widget_put">Poner un widget</string>
++    <string name="nova_bar_widget_change">Cambiar widget</string>
++    <string name="nova_bar_widget_remove">Volver a la barra</string>
+ </resources>
+diff --git a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+index a6f26b5..a076b4c 100644
+--- a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
++++ b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+@@ -136,6 +136,20 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+ 
+         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
+ 
++        // Un widget puede ir en lugar de la barra del cajón (launcher_xiaomi).
++        addView(
++            app.lawnchair.nova.BarWidgetFrame(
++                context,
++                app.lawnchair.nova.BarWidgets.DRAWER,
++                listOf(qsbShell, ViewCompat.requireViewById(this, R.id.search_wrapper)),
++            ),
++            LayoutParams(
++                LayoutParams.MATCH_PARENT,
++                resources.getDimensionPixelSize(R.dimen.search_box_height),
++                android.view.Gravity.CENTER,
++            ),
++        )
++
+         qsbShell.apply {
+             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
+ 
+diff --git a/lawnchair/src/app/lawnchair/nova/BarWidgets.kt b/lawnchair/src/app/lawnchair/nova/BarWidgets.kt
+new file mode 100644
+index 0000000..a208b29
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/BarWidgets.kt
+@@ -0,0 +1,366 @@
++package app.lawnchair.nova
++
++import android.app.Activity
++import android.appwidget.AppWidgetHost
++import android.appwidget.AppWidgetHostView
++import android.appwidget.AppWidgetManager
++import android.content.ComponentName
++import android.content.Context
++import android.content.Intent
++import android.graphics.Rect
++import android.graphics.RectF
++import android.os.Bundle
++import android.os.Process
++import android.os.UserHandle
++import android.view.MotionEvent
++import android.view.View
++import android.view.ViewGroup
++import android.widget.FrameLayout
++import app.lawnchair.LawnchairLauncher
++import app.lawnchair.launcherNullable
++import com.android.launcher3.CheckLongPressHelper
++import com.android.launcher3.R
++import com.android.launcher3.logging.StatsLogManager
++import com.android.launcher3.views.OptionsPopupView
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.cancel
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import kotlinx.coroutines.flow.launchIn
++import kotlinx.coroutines.flow.onEach
++
++/**
++ * Widgets en lugar de las barras de búsqueda (launcher_xiaomi): la de abajo en la
++ * pantalla de inicio y la de arriba en el cajón. Usan su propio «host» de widgets,
++ * aparte del de la pantalla de inicio, para que Lawnchair no los borre.
++ */
++object BarWidgets {
++
++    const val DOCK = "dock"
++    const val DRAWER = "drawer"
++
++    private const val HOST_ID = 0x4E6F7661
++    private const val FILE = "launcher_xiaomi_bar_widgets"
++
++    private var loaded = false
++    private lateinit var appContext: Context
++    private var listeners = 0
++
++    val host: AppWidgetHost by lazy { AppWidgetHost(appContext, HOST_ID) }
++
++    private val slots = mapOf(
++        DOCK to MutableStateFlow(AppWidgetManager.INVALID_APPWIDGET_ID),
++        DRAWER to MutableStateFlow(AppWidgetManager.INVALID_APPWIDGET_ID),
++    )
++
++    @Synchronized
++    fun init(context: Context): BarWidgets {
++        if (!loaded) {
++            appContext = context.applicationContext
++            val prefs = prefs()
++            slots.forEach { (slot, flow) -> flow.value = prefs.getInt(slot, AppWidgetManager.INVALID_APPWIDGET_ID) }
++            loaded = true
++            // Borra los ids que quedaron de una elección a medias.
++            val kept = slots.values.map { it.value }.toSet()
++            runCatching { host.appWidgetIds }.getOrNull()?.forEach { id ->
++                if (id !in kept) runCatching { host.deleteAppWidgetId(id) }
++            }
++        }
++        return this
++    }
++
++    fun widgetId(slot: String): StateFlow<Int> = slots.getValue(slot).asStateFlow()
++
++    /** Nombre del widget puesto en [slot], o null si está la barra de siempre. */
++    fun label(context: Context, slot: String): String? {
++        init(context)
++        val id = slots.getValue(slot).value
++        if (id == AppWidgetManager.INVALID_APPWIDGET_ID) return null
++        val info = AppWidgetManager.getInstance(context).getAppWidgetInfo(id) ?: return null
++        return runCatching { info.loadLabel(context.packageManager) }.getOrNull()
++    }
++
++    internal fun set(slot: String, id: Int) {
++        val flow = slots.getValue(slot)
++        val old = flow.value
++        flow.value = id
++        prefs().edit().putInt(slot, id).apply()
++        if (old != AppWidgetManager.INVALID_APPWIDGET_ID && old != id) {
++            runCatching { host.deleteAppWidgetId(old) }
++        }
++    }
++
++    /** Vuelve a poner la barra de búsqueda. */
++    fun clear(context: Context, slot: String) {
++        init(context)
++        set(slot, AppWidgetManager.INVALID_APPWIDGET_ID)
++    }
++
++    /** Muestra la lista de widgets y pone el elegido en [slot]. */
++    fun choose(context: Context, slot: String) {
++        init(context)
++        WidgetReplacer.showPicker(
++            context,
++            if (slot == DOCK) R.string.nova_bar_widget_dock else R.string.nova_bar_widget_drawer,
++            WidgetReplacer.allProviders(context).filter { !it.isCustomWidget }.toList(),
++            first = { fitsOneRow(it) },
++        ) { info ->
++            context.startActivity(
++                Intent(context, BarWidgetActivity::class.java)
++                    .putExtra(BarWidgetActivity.EXTRA_SLOT, slot)
++                    .putExtra(BarWidgetActivity.EXTRA_PROVIDER, info.provider)
++                    .putExtra(BarWidgetActivity.EXTRA_USER, info.profile)
++                    .apply { if (context !is Activity) addFlags(Intent.FLAG_ACTIVITY_NEW_TASK) },
++            )
++        }
++    }
++
++    /** Widgets de una fila de alto, que son los que mejor caben en una barra. */
++    private fun fitsOneRow(info: com.android.launcher3.widget.LauncherAppWidgetProviderInfo): Boolean =
++        info.spanY <= 1 || (info.resizeMode and android.appwidget.AppWidgetProviderInfo.RESIZE_VERTICAL != 0 && info.minSpanY <= 1)
++
++    @Synchronized
++    internal fun startListening() {
++        if (listeners++ == 0) runCatching { host.startListening() }
++    }
++
++    @Synchronized
++    internal fun stopListening() {
++        if (listeners > 0 && --listeners == 0) runCatching { host.stopListening() }
++    }
++
++    private fun prefs() = appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
++}
++
++/**
++ * Lugar donde va el widget de una barra. Si hay un widget elegido, oculta las
++ * vistas de la barra ([hideWhenShown]) y muestra el widget. Mantener presionado
++ * abre «Cambiar widget» y «Volver a la barra».
++ */
++class BarWidgetFrame(
++    context: Context,
++    private val slot: String,
++    private val hideWhenShown: List<View>,
++) : FrameLayout(context) {
++
++    private var scope: CoroutineScope? = null
++    private var hostView: AppWidgetHostView? = null
++    private var shownId = AppWidgetManager.INVALID_APPWIDGET_ID
++    private val savedVisibility = HashMap<View, Int>()
++    private val longPress = CheckLongPressHelper(this) {
++        showMenu()
++        true
++    }
++
++    init {
++        BarWidgets.init(context)
++        visibility = GONE
++    }
++
++    /** true si ahora se ve un widget en lugar de la barra. */
++    val isShowingWidget: Boolean get() = hostView != null
++
++    override fun onAttachedToWindow() {
++        super.onAttachedToWindow()
++        BarWidgets.startListening()
++        val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
++        scope = newScope
++        BarWidgets.widgetId(slot).onEach { show(it) }.launchIn(newScope)
++    }
++
++    override fun onDetachedFromWindow() {
++        scope?.cancel()
++        scope = null
++        BarWidgets.stopListening()
++        super.onDetachedFromWindow()
++    }
++
++    private fun show(id: Int) {
++        if (id == shownId && (hostView != null || id == AppWidgetManager.INVALID_APPWIDGET_ID)) return
++        hostView?.let { removeView(it) }
++        hostView = null
++        shownId = id
++        val info = if (id == AppWidgetManager.INVALID_APPWIDGET_ID) {
++            null
++        } else {
++            AppWidgetManager.getInstance(context).getAppWidgetInfo(id)
++        }
++        if (info == null) {
++            visibility = GONE
++            savedVisibility.forEach { (view, vis) -> view.visibility = vis }
++            savedVisibility.clear()
++            return
++        }
++        val view = BarWidgets.host.createView(context, id, info)
++        hostView = view
++        addView(view, LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
++        hideWhenShown.forEach { v ->
++            if (!savedVisibility.containsKey(v)) savedVisibility[v] = v.visibility
++            v.visibility = GONE
++        }
++        visibility = VISIBLE
++        updateSize()
++    }
++
++    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
++        super.onSizeChanged(w, h, oldw, oldh)
++        updateSize()
++    }
++
++    private fun updateSize() {
++        val view = hostView ?: return
++        if (width == 0 || height == 0) return
++        val density = resources.displayMetrics.density
++        val w = (width / density).toInt()
++        val h = (height / density).toInt()
++        @Suppress("DEPRECATION")
++        runCatching { view.updateAppWidgetSize(Bundle(), w, h, w, h) }
++    }
++
++    override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
++        longPress.onTouchEvent(ev)
++        return longPress.hasPerformedLongPress()
++    }
++
++    override fun onTouchEvent(ev: MotionEvent): Boolean {
++        longPress.onTouchEvent(ev)
++        return true
++    }
++
++    private fun showMenu() {
++        val launcher = context.launcherNullable ?: return
++        val pos = Rect()
++        launcher.dragLayer.getDescendantRectRelativeToSelf(this, pos)
++        OptionsPopupView.show<LawnchairLauncher>(
++            launcher,
++            RectF(pos),
++            listOf(
++                OptionsPopupView.OptionItem(
++                    context,
++                    R.string.nova_bar_widget_change,
++                    R.drawable.ic_widget,
++                    StatsLogManager.LauncherEvent.IGNORE,
++                ) {
++                    BarWidgets.choose(launcher, slot)
++                    true
++                },
++                OptionsPopupView.OptionItem(
++                    context,
++                    R.string.nova_bar_widget_remove,
++                    R.drawable.ic_remove_no_shadow,
++                    StatsLogManager.LauncherEvent.IGNORE,
++                ) {
++                    BarWidgets.clear(launcher, slot)
++                    true
++                },
++            ),
++            true,
++        )
++    }
++}
++
++/**
++ * Pantalla invisible que pide permiso para el widget y abre su configuración, si
++ * la tiene. Al terminar bien, el widget queda en la barra.
++ */
++class BarWidgetActivity : Activity() {
++
++    private var slot: String = ""
++    private var widgetId = AppWidgetManager.INVALID_APPWIDGET_ID
++
++    override fun onCreate(savedInstanceState: Bundle?) {
++        super.onCreate(savedInstanceState)
++        BarWidgets.init(this)
++        slot = intent.getStringExtra(EXTRA_SLOT).orEmpty()
++        if (slot != BarWidgets.DOCK && slot != BarWidgets.DRAWER) {
++            finish()
++            return
++        }
++        if (savedInstanceState != null) {
++            widgetId = savedInstanceState.getInt(KEY_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
++            return
++        }
++        @Suppress("DEPRECATION")
++        val provider = intent.getParcelableExtra<ComponentName>(EXTRA_PROVIDER)
++        @Suppress("DEPRECATION")
++        val user = intent.getParcelableExtra<UserHandle>(EXTRA_USER) ?: Process.myUserHandle()
++        if (provider == null) {
++            finish()
++            return
++        }
++        widgetId = runCatching { BarWidgets.host.allocateAppWidgetId() }
++            .getOrDefault(AppWidgetManager.INVALID_APPWIDGET_ID)
++        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
++            finish()
++            return
++        }
++        val bound = runCatching {
++            AppWidgetManager.getInstance(this).bindAppWidgetIdIfAllowed(widgetId, user, provider, null)
++        }.getOrDefault(false)
++        if (bound) {
++            configure()
++        } else {
++            runCatching {
++                startActivityForResult(
++                    Intent(AppWidgetManager.ACTION_APPWIDGET_BIND)
++                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId)
++                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER, provider)
++                        .putExtra(AppWidgetManager.EXTRA_APPWIDGET_PROVIDER_PROFILE, user),
++                    REQUEST_BIND,
++                )
++            }.onFailure { fail() }
++        }
++    }
++
++    override fun onSaveInstanceState(outState: Bundle) {
++        super.onSaveInstanceState(outState)
++        outState.putInt(KEY_ID, widgetId)
++    }
++
++    private fun configure() {
++        val info = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)
++        if (info == null) {
++            fail()
++            return
++        }
++        if (info.configure == null) {
++            done()
++            return
++        }
++        runCatching {
++            BarWidgets.host.startAppWidgetConfigureActivityForResult(this, widgetId, 0, REQUEST_CONFIGURE, null)
++        }.onFailure { fail() }
++    }
++
++    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
++        super.onActivityResult(requestCode, resultCode, data)
++        when (requestCode) {
++            REQUEST_BIND -> if (resultCode == RESULT_OK) configure() else fail()
++            REQUEST_CONFIGURE -> if (resultCode == RESULT_OK) done() else fail()
++        }
++    }
++
++    private fun done() {
++        BarWidgets.set(slot, widgetId)
++        finish()
++    }
++
++    private fun fail() {
++        if (widgetId != AppWidgetManager.INVALID_APPWIDGET_ID) {
++            runCatching { BarWidgets.host.deleteAppWidgetId(widgetId) }
++        }
++        finish()
++    }
++
++    companion object {
++        const val EXTRA_SLOT = "slot"
++        const val EXTRA_PROVIDER = "provider"
++        const val EXTRA_USER = "user"
++        private const val KEY_ID = "widget_id"
++        private const val REQUEST_BIND = 1
++        private const val REQUEST_CONFIGURE = 2
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt b/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
+index 55a8479..303954f 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
+@@ -79,6 +79,46 @@ fun NovaDrawerPreferenceItems(modifier: Modifier = Modifier) {
+     }
+ }
+ 
++/** «Widgets en las barras»: un widget en lugar de la barra de abajo o la del cajón. */
++@Composable
++fun NovaBarWidgetItems(modifier: Modifier = Modifier) {
++    PreferenceGroup(
++        heading = stringResource(R.string.nova_bar_widgets),
++        modifier = modifier,
++    ) {
++        BarWidgetPreference(BarWidgets.DOCK, R.string.nova_bar_widget_dock)
++        BarWidgetPreference(BarWidgets.DRAWER, R.string.nova_bar_widget_drawer)
++    }
++}
++
++@Composable
++private fun BarWidgetPreference(slot: String, label: Int) {
++    val context = LocalContext.current
++    val store = remember { BarWidgets.init(context) }
++    val id by store.widgetId(slot).collectAsStateWithLifecycle()
++    val current = remember(id) { BarWidgets.label(context, slot) }
++    ClickablePreference(
++        label = stringResource(label),
++        subtitle = current ?: stringResource(R.string.nova_bar_widget_bar),
++    ) {
++        if (current == null) {
++            BarWidgets.choose(context, slot)
++        } else {
++            android.app.AlertDialog.Builder(context)
++                .setTitle(label)
++                .setItems(
++                    arrayOf(
++                        context.getString(R.string.nova_bar_widget_change),
++                        context.getString(R.string.nova_bar_widget_remove),
++                    ),
++                ) { _, which ->
++                    if (which == 0) BarWidgets.choose(context, slot) else BarWidgets.clear(context, slot)
++                }
++                .show()
++        }
++    }
++}
++
+ /** Si hay acceso a las notificaciones; se revisa otra vez al volver a la pantalla. */
+ @Composable
+ private fun rememberNotificationAccess(): Boolean {
+diff --git a/lawnchair/src/app/lawnchair/nova/WidgetReplacer.kt b/lawnchair/src/app/lawnchair/nova/WidgetReplacer.kt
+index 1934e2a..fca8ac0 100644
+--- a/lawnchair/src/app/lawnchair/nova/WidgetReplacer.kt
++++ b/lawnchair/src/app/lawnchair/nova/WidgetReplacer.kt
+@@ -2,6 +2,7 @@ package app.lawnchair.nova
+ 
+ import android.app.AlertDialog
+ import android.appwidget.AppWidgetProviderInfo
++import android.content.Context
+ import android.graphics.drawable.Drawable
+ import android.util.TypedValue
+ import android.view.Gravity
+@@ -39,43 +40,59 @@ object WidgetReplacer {
+     fun show(launcher: Launcher, widgetView: LauncherAppWidgetHostView?) {
+         val view = widgetView ?: return
+         val old = view.tag as? LauncherAppWidgetInfo ?: return
+-        val candidates = findCandidates(launcher, old)
+-        if (candidates.isEmpty()) {
+-            Toast.makeText(launcher, R.string.nova_widget_replace_none, Toast.LENGTH_SHORT).show()
+-            return
++        val candidates = allProviders(launcher)
++            .filter { it.provider != old.providerName }
++            .filter { it.isMinSizeFulfilled && fits(it, old.spanX, old.spanY) }
++            .toList()
++        val shown = showPicker(launcher, R.string.nova_widget_replace_title, candidates) { info ->
++            replace(launcher, view, old, info)
+         }
++        if (!shown) Toast.makeText(launcher, R.string.nova_widget_replace_none, Toast.LENGTH_SHORT).show()
++    }
++
++    /** Todos los widgets instalados, ya convertidos al formato del launcher. */
++    internal fun allProviders(context: Context): Sequence<LauncherAppWidgetProviderInfo> =
++        WidgetManagerHelper(context).getAllProviders(null)
++            .asSequence()
++            .mapNotNull { runCatching { LauncherAppWidgetProviderInfo.fromProviderInfo(context, it) }.getOrNull() }
++
++    /**
++     * Lista de widgets para elegir uno, ordenada por app. [first] decide cuáles van
++     * arriba. Devuelve false si no había ninguno.
++     */
++    internal fun showPicker(
++        context: Context,
++        title: Int,
++        infos: List<LauncherAppWidgetProviderInfo>,
++        first: (LauncherAppWidgetProviderInfo) -> Boolean = { true },
++        onPick: (LauncherAppWidgetProviderInfo) -> Unit,
++    ): Boolean {
++        val pm = context.packageManager
++        val candidates = infos.map { info ->
++            val appLabel = runCatching {
++                pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString()
++            }.getOrDefault(info.provider.packageName)
++            Candidate(info, info.getLabel()?.toString().orEmpty(), appLabel)
++        }.sortedWith(
++            compareBy({ if (first(it.info)) 0 else 1 }, { it.appLabel.lowercase() }, { it.label.lowercase() }),
++        )
++        if (candidates.isEmpty()) return false
+ 
+-        val list = ListView(launcher).apply {
++        val list = ListView(context).apply {
+             divider = null
+-            adapter = CandidateAdapter(launcher, candidates)
++            adapter = CandidateAdapter(context, candidates)
+         }
+-        val dialog = AlertDialog.Builder(launcher)
+-            .setTitle(R.string.nova_widget_replace_title)
++        val dialog = AlertDialog.Builder(context)
++            .setTitle(title)
+             .setView(list)
+             .setNegativeButton(android.R.string.cancel, null)
+             .create()
+         list.setOnItemClickListener { _, _, position, _ ->
+             dialog.dismiss()
+-            replace(launcher, view, old, candidates[position].info)
++            onPick(candidates[position].info)
+         }
+         dialog.show()
+-    }
+-
+-    private fun findCandidates(launcher: Launcher, old: LauncherAppWidgetInfo): List<Candidate> {
+-        val pm = launcher.packageManager
+-        return WidgetManagerHelper(launcher).getAllProviders(null)
+-            .asSequence()
+-            .filter { it.provider != old.providerName }
+-            .mapNotNull { runCatching { LauncherAppWidgetProviderInfo.fromProviderInfo(launcher, it) }.getOrNull() }
+-            .filter { it.isMinSizeFulfilled && fits(it, old.spanX, old.spanY) }
+-            .map { info ->
+-                val appLabel = runCatching {
+-                    pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString()
+-                }.getOrDefault(info.provider.packageName)
+-                Candidate(info, info.getLabel()?.toString().orEmpty(), appLabel)
+-            }
+-            .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
+-            .toList()
++        return true
+     }
+ 
+     /** Cabe si el tamaño actual está entre su mínimo y su máximo, o es justo el suyo. */
+@@ -105,7 +122,7 @@ object WidgetReplacer {
+     }
+ 
+     private class CandidateAdapter(
+-        private val launcher: Launcher,
++        private val launcher: Context,
+         private val items: List<Candidate>,
+     ) : BaseAdapter() {
+         private val density = launcher.resources.displayMetrics.density
+diff --git a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
+index 93e9f91..328daab 100644
+--- a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
++++ b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
+@@ -154,6 +154,11 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
+             composeView,
+             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
+         )
++        // Un widget puede ir en lugar de la barra (launcher_xiaomi).
++        addView(
++            app.lawnchair.nova.BarWidgetFrame(context, app.lawnchair.nova.BarWidgets.DOCK, listOf(composeView)),
++            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT),
++        )
+ 
+         if (searchProvider == Google) {
+             repeatOnAttached {
+@@ -171,7 +176,22 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
+         val launcher = context.launcher
+         val pos = Rect()
+         launcher.dragLayer.getDescendantRectRelativeToSelf(composeView, pos)
+-        OptionsPopupView.show<LawnchairLauncher>(launcher, RectF(pos), listOf(getCustomizeOption()), true)
++        OptionsPopupView.show<LawnchairLauncher>(
++            launcher,
++            RectF(pos),
++            listOf(getWidgetOption(), getCustomizeOption()),
++            true,
++        )
++    }
++
++    private fun getWidgetOption() = OptionsPopupView.OptionItem(
++        context,
++        R.string.nova_bar_widget_put,
++        R.drawable.ic_widget,
++        StatsLogManager.LauncherEvent.IGNORE,
++    ) {
++        app.lawnchair.nova.BarWidgets.choose(context.launcher, app.lawnchair.nova.BarWidgets.DOCK)
++        true
+     }
+ 
+     private fun getCustomizeOption() = OptionsPopupView.OptionItem(
+diff --git a/lawnchair/src/app/lawnchair/ui/preferences/destinations/AppDrawerPreferences.kt b/lawnchair/src/app/lawnchair/ui/preferences/destinations/AppDrawerPreferences.kt
+index 0a0954b..7e8f323 100644
+--- a/lawnchair/src/app/lawnchair/ui/preferences/destinations/AppDrawerPreferences.kt
++++ b/lawnchair/src/app/lawnchair/ui/preferences/destinations/AppDrawerPreferences.kt
+@@ -82,6 +82,7 @@ fun AppDrawerPreferences(
+             }
+         }
+         app.lawnchair.nova.NovaDrawerPreferenceItems()
++        app.lawnchair.nova.NovaBarWidgetItems()
+         val hiddenApps = prefs2.hiddenApps.getAdapter().state.value
+         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
+             NavigationActionPreference(

@@ -1,0 +1,293 @@
+diff --git a/lawnchair/res/drawable/nova_widget_replace.xml b/lawnchair/res/drawable/nova_widget_replace.xml
+new file mode 100644
+index 0000000..7f64a35
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_widget_replace.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="20dp"
++    android:height="20dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M13,13v8h8v-8h-8zM3,21h8v-8H3v8zM3,3v8h8V3H3zM16.66,1.69L11,7.34 16.66,13l5.66,-5.66 -5.66,-5.65z" />
++</vector>
+diff --git a/lawnchair/res/drawable/nova_widget_replace_bg.xml b/lawnchair/res/drawable/nova_widget_replace_bg.xml
+new file mode 100644
+index 0000000..21df2e8
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_widget_replace_bg.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"
++    android:shape="rectangle">
++    <solid android:color="#E6202124" />
++    <corners android:radius="20dp" />
++</shape>
+diff --git a/lawnchair/res/values/nova_strings.xml b/lawnchair/res/values/nova_strings.xml
+index 5209a10..013099e 100644
+--- a/lawnchair/res/values/nova_strings.xml
++++ b/lawnchair/res/values/nova_strings.xml
+@@ -26,4 +26,7 @@
+     <string name="nova_media_remote">Otro dispositivo</string>
+     <string name="nova_media_output">Cambiar dónde suena</string>
+     <string name="nova_media_progress">Avance de la canción</string>
++    <string name="nova_widget_replace">Reemplazar</string>
++    <string name="nova_widget_replace_title">Reemplazar widget</string>
++    <string name="nova_widget_replace_none">No hay otros widgets que quepan en este espacio</string>
+ </resources>
+diff --git a/lawnchair/src/app/lawnchair/nova/WidgetReplacer.kt b/lawnchair/src/app/lawnchair/nova/WidgetReplacer.kt
+new file mode 100644
+index 0000000..1934e2a
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/WidgetReplacer.kt
+@@ -0,0 +1,167 @@
++package app.lawnchair.nova
++
++import android.app.AlertDialog
++import android.appwidget.AppWidgetProviderInfo
++import android.graphics.drawable.Drawable
++import android.util.TypedValue
++import android.view.Gravity
++import android.view.View
++import android.view.ViewGroup
++import android.widget.BaseAdapter
++import android.widget.ImageView
++import android.widget.LinearLayout
++import android.widget.ListView
++import android.widget.TextView
++import android.widget.Toast
++import com.android.launcher3.Launcher
++import com.android.launcher3.LauncherSettings
++import com.android.launcher3.R
++import com.android.launcher3.model.data.LauncherAppWidgetInfo
++import com.android.launcher3.widget.LauncherAppWidgetHostView
++import com.android.launcher3.widget.LauncherAppWidgetProviderInfo
++import com.android.launcher3.widget.PendingAddWidgetInfo
++import com.android.launcher3.widget.WidgetManagerHelper
++
++/**
++ * «Reemplazar» un widget (launcher_xiaomi), como en Nova: muestra los widgets que
++ * caben en el mismo espacio y pone el elegido en el lugar del actual, con el
++ * mismo tamaño. Si el nuevo pide permiso o configuración, sigue el flujo normal.
++ */
++object WidgetReplacer {
++
++    private class Candidate(
++        val info: LauncherAppWidgetProviderInfo,
++        val label: String,
++        val appLabel: String,
++    )
++
++    @JvmStatic
++    fun show(launcher: Launcher, widgetView: LauncherAppWidgetHostView?) {
++        val view = widgetView ?: return
++        val old = view.tag as? LauncherAppWidgetInfo ?: return
++        val candidates = findCandidates(launcher, old)
++        if (candidates.isEmpty()) {
++            Toast.makeText(launcher, R.string.nova_widget_replace_none, Toast.LENGTH_SHORT).show()
++            return
++        }
++
++        val list = ListView(launcher).apply {
++            divider = null
++            adapter = CandidateAdapter(launcher, candidates)
++        }
++        val dialog = AlertDialog.Builder(launcher)
++            .setTitle(R.string.nova_widget_replace_title)
++            .setView(list)
++            .setNegativeButton(android.R.string.cancel, null)
++            .create()
++        list.setOnItemClickListener { _, _, position, _ ->
++            dialog.dismiss()
++            replace(launcher, view, old, candidates[position].info)
++        }
++        dialog.show()
++    }
++
++    private fun findCandidates(launcher: Launcher, old: LauncherAppWidgetInfo): List<Candidate> {
++        val pm = launcher.packageManager
++        return WidgetManagerHelper(launcher).getAllProviders(null)
++            .asSequence()
++            .filter { it.provider != old.providerName }
++            .mapNotNull { runCatching { LauncherAppWidgetProviderInfo.fromProviderInfo(launcher, it) }.getOrNull() }
++            .filter { it.isMinSizeFulfilled && fits(it, old.spanX, old.spanY) }
++            .map { info ->
++                val appLabel = runCatching {
++                    pm.getApplicationLabel(pm.getApplicationInfo(info.provider.packageName, 0)).toString()
++                }.getOrDefault(info.provider.packageName)
++                Candidate(info, info.getLabel()?.toString().orEmpty(), appLabel)
++            }
++            .sortedWith(compareBy({ it.appLabel.lowercase() }, { it.label.lowercase() }))
++            .toList()
++    }
++
++    /** Cabe si el tamaño actual está entre su mínimo y su máximo, o es justo el suyo. */
++    private fun fits(info: LauncherAppWidgetProviderInfo, spanX: Int, spanY: Int): Boolean {
++        val horizontal = info.resizeMode and AppWidgetProviderInfo.RESIZE_HORIZONTAL != 0
++        val vertical = info.resizeMode and AppWidgetProviderInfo.RESIZE_VERTICAL != 0
++        val fitsX = if (horizontal) spanX in info.minSpanX..info.maxSpanX else spanX == info.spanX
++        val fitsY = if (vertical) spanY in info.minSpanY..info.maxSpanY else spanY == info.spanY
++        return fitsX && fitsY
++    }
++
++    private fun replace(
++        launcher: Launcher,
++        view: View,
++        old: LauncherAppWidgetInfo,
++        info: LauncherAppWidgetProviderInfo,
++    ) {
++        val pos = launcher.cellPosMapper.mapModelToPresenter(old)
++        val container = old.container
++        val spanX = old.spanX
++        val spanY = old.spanY
++        launcher.removeItem(view, old, true, "launcher_xiaomi: reemplazar widget")
++        val pending = PendingAddWidgetInfo(info, LauncherSettings.Favorites.CONTAINER_WIDGETS_TRAY)
++        launcher.addPendingItem(
++            pending, container, pos.screenId, intArrayOf(pos.cellX, pos.cellY), spanX, spanY,
++        )
++    }
++
++    private class CandidateAdapter(
++        private val launcher: Launcher,
++        private val items: List<Candidate>,
++    ) : BaseAdapter() {
++        private val density = launcher.resources.displayMetrics.density
++        private val previews = HashMap<Int, Drawable?>()
++
++        override fun getCount() = items.size
++        override fun getItem(position: Int) = items[position]
++        override fun getItemId(position: Int) = position.toLong()
++
++        override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
++            val row = (convertView as? LinearLayout) ?: newRow()
++            val item = items[position]
++            val image = row.getChildAt(0) as ImageView
++            val texts = row.getChildAt(1) as LinearLayout
++            image.setImageDrawable(
++                previews.getOrPut(position) {
++                    runCatching {
++                        item.info.loadPreviewImage(launcher, 0)
++                            ?: item.info.loadIcon(launcher, launcher.resources.displayMetrics.densityDpi)
++                    }.getOrNull()
++                },
++            )
++            (texts.getChildAt(0) as TextView).text = item.label
++            (texts.getChildAt(1) as TextView).text =
++                "${item.appLabel} · ${item.info.spanX}×${item.info.spanY}"
++            return row
++        }
++
++        private fun newRow(): LinearLayout {
++            val pad = (12 * density).toInt()
++            return LinearLayout(launcher).apply {
++                orientation = LinearLayout.HORIZONTAL
++                gravity = Gravity.CENTER_VERTICAL
++                setPadding(pad * 2, pad, pad * 2, pad)
++                addView(
++                    ImageView(launcher).apply { scaleType = ImageView.ScaleType.FIT_CENTER },
++                    LinearLayout.LayoutParams((96 * density).toInt(), (64 * density).toInt()),
++                )
++                addView(
++                    LinearLayout(launcher).apply {
++                        orientation = LinearLayout.VERTICAL
++                        addView(TextView(launcher).apply {
++                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
++                            maxLines = 2
++                        })
++                        addView(TextView(launcher).apply {
++                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
++                            alpha = 0.7f
++                            maxLines = 1
++                        })
++                    },
++                    LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply {
++                        marginStart = pad
++                    },
++                )
++            }
++        }
++    }
++}
+diff --git a/res/layout/app_widget_resize_frame.xml b/res/layout/app_widget_resize_frame.xml
+index ff07a91..ae43756 100644
+--- a/res/layout/app_widget_resize_frame.xml
++++ b/res/layout/app_widget_resize_frame.xml
+@@ -86,5 +86,23 @@
+             android:visibility="gone"
+             android:contentDescription="@string/widget_reconfigure_button_content_description" />
+ 
++        <!-- launcher_xiaomi: cambiar este widget por otro del mismo tamaño -->
++        <TextView
++            android:id="@+id/nova_widget_replace_button"
++            android:layout_width="wrap_content"
++            android:layout_height="40dp"
++            android:layout_gravity="center"
++            android:background="@drawable/nova_widget_replace_bg"
++            android:drawableStart="@drawable/nova_widget_replace"
++            android:drawablePadding="8dp"
++            android:gravity="center_vertical"
++            android:maxLines="1"
++            android:paddingStart="14dp"
++            android:paddingEnd="16dp"
++            android:text="@string/nova_widget_replace"
++            android:textColor="#FFFFFFFF"
++            android:textSize="14sp"
++            android:textStyle="bold" />
++
+     </FrameLayout>
+ </com.android.launcher3.AppWidgetResizeFrame>
+\ No newline at end of file
+diff --git a/src/com/android/launcher3/AppWidgetResizeFrame.java b/src/com/android/launcher3/AppWidgetResizeFrame.java
+index 0673284..f627701 100644
+--- a/src/com/android/launcher3/AppWidgetResizeFrame.java
++++ b/src/com/android/launcher3/AppWidgetResizeFrame.java
+@@ -92,6 +92,8 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
+     private CellLayout mCellLayout;
+     private DragLayer mDragLayer;
+     private ImageButton mReconfigureButton;
++    // launcher_xiaomi: botón Reemplazar
++    private View mReplaceButton;
+ 
+     private final int mBackgroundPadding;
+     private final int mTouchTargetWidth;
+@@ -336,6 +338,12 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
+             mDragHandles[INDEX_RIGHT].setVisibility(GONE);
+         }
+ 
++        mReplaceButton = findViewById(R.id.nova_widget_replace_button);
++        mReplaceButton.setOnClickListener(view -> {
++            LauncherAppWidgetHostView widgetView = mWidgetView;
++            close(false);
++            app.lawnchair.nova.WidgetReplacer.show(mLauncher, widgetView);
++        });
+         mReconfigureButton = (ImageButton) findViewById(R.id.widget_reconfigure_button);
+         if (info.isReconfigurable()) {
+             mReconfigureButton.setVisibility(VISIBLE);
+@@ -791,6 +799,10 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
+         int xFrame = (int) ev.getX() - getLeft();
+         int yFrame = (int) ev.getY() - getTop();
+         mReconfigureButton.getHitRect(sTmpRect);
++        if (sTmpRect.contains(xFrame, yFrame)) return true;
++        // launcher_xiaomi: el botón Reemplazar también recibe su toque.
++        if (mReplaceButton == null || mReplaceButton.getVisibility() != VISIBLE) return false;
++        mReplaceButton.getHitRect(sTmpRect);
+         return sTmpRect.contains(xFrame, yFrame);
+     }
+ 
+diff --git a/src/com/android/launcher3/Workspace.java b/src/com/android/launcher3/Workspace.java
+index 8ac0246..d0dcbf6 100644
+--- a/src/com/android/launcher3/Workspace.java
++++ b/src/com/android/launcher3/Workspace.java
+@@ -2537,7 +2537,8 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
+     private Runnable getWidgetResizeFrameRunnable(DragOptions options,
+             LauncherAppWidgetHostView hostView, CellLayout cellLayout, boolean force) {
+         AppWidgetProviderInfo pInfo = hostView.getAppWidgetInfo();
+-        boolean shouldResize = (pInfo.resizeMode != AppWidgetProviderInfo.RESIZE_NONE) || force;
++        // launcher_xiaomi: el marco sale siempre, por el botón Reemplazar.
++        boolean shouldResize = true;
+         if (pInfo != null && shouldResize && !options.isAccessibleDrag) {
+             return () -> {
+                 if (!isPageInTransition()) {

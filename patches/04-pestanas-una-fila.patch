@@ -1,0 +1,249 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
+index 754f0a2..1c2e01f 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
+@@ -43,6 +43,8 @@ class DrawerTabsRow @JvmOverloads constructor(
+     private var parentHeader: FloatingHeaderView? = null
+     private var scope: CoroutineScope? = null
+     private var hasTabs = false
++    // Con perfil de trabajo, las pestañas propias van en la fila de Personal/Trabajo.
++    private var workTabsShown = false
+ 
+     init {
+         isHorizontalScrollBarEnabled = false
+@@ -78,11 +80,18 @@ class DrawerTabsRow @JvmOverloads constructor(
+         val nowHasTabs = tabs.isNotEmpty()
+         if (nowHasTabs != hasTabs) {
+             hasTabs = nowHasTabs
+-            visibility = if (hasTabs) VISIBLE else GONE
+-            parentHeader?.onHeightUpdated()
++            if (updateVisibility()) parentHeader?.onHeightUpdated()
+         }
+     }
+ 
++    /** true si cambió. */
++    private fun updateVisibility(): Boolean {
++        val wanted = if (hasTabs && !workTabsShown) VISIBLE else GONE
++        if (visibility == wanted) return false
++        visibility = wanted
++        return true
++    }
++
+     private fun addChip(id: Int, label: String, isSelected: Boolean) {
+         val chip = Button(context, null, 0, R.style.AllAppsPersonalWorkTabStyle).apply {
+             text = label
+@@ -134,6 +143,8 @@ class DrawerTabsRow @JvmOverloads constructor(
+ 
+     override fun setup(parent: FloatingHeaderView, allRows: Array<FloatingHeaderRow>, tabsHidden: Boolean) {
+         parentHeader = parent
++        workTabsShown = !tabsHidden
++        updateVisibility()
+     }
+ 
+     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+@@ -148,7 +159,7 @@ class DrawerTabsRow @JvmOverloads constructor(
+ 
+     override fun shouldDraw(): Boolean = visibility != GONE
+ 
+-    override fun hasVisibleContent(): Boolean = hasTabs
++    override fun hasVisibleContent(): Boolean = hasTabs && !workTabsShown
+ 
+     override fun isVisible(): Boolean = visibility == VISIBLE
+ 
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+new file mode 100644
+index 0000000..380f069
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsStrip.kt
+@@ -0,0 +1,154 @@
++package app.lawnchair.nova
++
++import android.content.Intent
++import android.net.Uri
++import android.view.View
++import android.view.ViewGroup
++import android.widget.Button
++import android.widget.LinearLayout
++import app.lawnchair.font.FontManager
++import app.lawnchair.theme.color.tokens.ColorStateListTokens
++import app.lawnchair.theme.drawable.DrawableTokens
++import com.android.launcher3.R
++import com.android.launcher3.allapps.AllAppsPagedView
++import com.android.launcher3.allapps.FloatingHeaderView
++import com.android.launcher3.workprofile.PersonalWorkSlidingTabStrip
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.cancel
++import kotlinx.coroutines.flow.combine
++import kotlinx.coroutines.flow.launchIn
++import kotlinx.coroutines.flow.onEach
++
++/**
++ * Con perfil de trabajo, las pestañas propias van en la misma fila que
++ * «Personal» y «Trabajo» (launcher_xiaomi): Personal, las propias, Trabajo.
++ * Así hay una sola fila de pestañas y no dos.
++ */
++object DrawerTabsStrip {
++
++    private const val PAGE_MAIN = 0
++    private const val PAGE_WORK = 1
++
++    private class State(val strip: PersonalWorkSlidingTabStrip) {
++        var scope: CoroutineScope? = null
++        var page = PAGE_MAIN
++        // Solo en el cajón; la misma fila se usa en el selector de widgets.
++        var active = false
++        val custom = mutableListOf<Pair<Int, Button>>()
++    }
++
++    private val TAG_KEY = R.id.nova_drawer_tabs_row
++
++    /** Llamado desde onFinishInflate de la fila de Personal/Trabajo. */
++    @JvmStatic
++    fun attach(strip: PersonalWorkSlidingTabStrip) {
++        DrawerTabs.init(strip.context)
++        val state = State(strip)
++        strip.setTag(TAG_KEY, state)
++        strip.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
++            override fun onViewAttachedToWindow(v: View) {
++                state.scope?.cancel()
++                state.active = strip.parent is FloatingHeaderView
++                if (!state.active) return
++                val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
++                state.scope = scope
++                combine(DrawerTabs.tabs, DrawerTabs.selected) { tabs, selected -> tabs to selected }
++                    .onEach { (tabs, _) ->
++                        rebuild(state, tabs)
++                        applySelection(state)
++                    }
++                    .launchIn(scope)
++            }
++
++            override fun onViewDetachedFromWindow(v: View) {
++                state.scope?.cancel()
++                state.scope = null
++            }
++        })
++    }
++
++    /** Reemplaza el marcado por posición: la página 0 es Personal o una pestaña propia. */
++    @JvmStatic
++    fun updateSelection(strip: PersonalWorkSlidingTabStrip, page: Int) {
++        val state = strip.getTag(TAG_KEY) as? State
++        if (state == null || !state.active) {
++            for (i in 0 until strip.childCount) strip.getChildAt(i).isSelected = i == page
++            return
++        }
++        state.page = page
++        applySelection(state)
++    }
++
++    private fun applySelection(state: State) {
++        val strip = state.strip
++        val selected = DrawerTabs.selected.value
++        val onMain = state.page == PAGE_MAIN
++        val customSelected = state.custom.any { it.first == selected }
++        strip.findViewById<View>(R.id.tab_personal)?.isSelected = onMain && !customSelected
++        strip.findViewById<View>(R.id.tab_work)?.isSelected = state.page == PAGE_WORK
++        state.custom.forEach { (id, button) -> button.isSelected = onMain && id == selected }
++    }
++
++    private fun rebuild(state: State, tabs: List<DrawerTab>) {
++        val strip = state.strip
++        val ids = tabs.map { it.id to it.title }
++        if (state.custom.map { it.first to it.second.text.toString() } == ids) return
++
++        state.custom.forEach { strip.removeView(it.second) }
++        state.custom.clear()
++        val work = strip.findViewById<View>(R.id.tab_work) ?: return
++        val context = strip.context
++        val gap = context.resources.getDimensionPixelSize(R.dimen.all_apps_tabs_button_horizontal_padding)
++        tabs.forEach { tab ->
++            val button = Button(context, null, 0, R.style.AllAppsPersonalWorkTabStyle).apply {
++                text = tab.title
++                isAllCaps = false
++                isSingleLine = true
++                ellipsize = android.text.TextUtils.TruncateAt.END
++                textSize = 14f
++                background = DrawableTokens.AllAppsTabsBackground.resolve(context)
++                setTextColor(ColorStateListTokens.AllAppsTabText.resolve(context))
++                FontManager.INSTANCE.get(context).setCustomFont(this, R.id.font_body_medium)
++                setOnClickListener { onCustomClick(strip, tab.id) }
++                setOnLongClickListener {
++                    openSettings(strip)
++                    true
++                }
++            }
++            val lp = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply {
++                marginStart = gap
++                marginEnd = gap
++            }
++            strip.addView(button, strip.indexOfChild(work), lp)
++            state.custom += tab.id to button
++        }
++        strip.requestLayout()
++    }
++
++    private fun onCustomClick(strip: PersonalWorkSlidingTabStrip, id: Int) {
++        DrawerTabs.select(id)
++        val header = strip.parent as? FloatingHeaderView
++        val container = header?.parent as? View
++        val pager = container?.findViewById<View>(R.id.all_apps_tabs_view_pager) as? AllAppsPagedView
++        pager?.snapToPage(PAGE_MAIN)
++        header?.reset(false)
++    }
++
++    /** Al tocar «Personal» se vuelve a ver todo. */
++    @JvmStatic
++    fun onPersonalClick() {
++        DrawerTabs.select(DrawerTabs.ALL)
++    }
++
++    private fun openSettings(strip: View) {
++        runCatching {
++            strip.context.startActivity(
++                Intent(Intent.ACTION_VIEW, Uri.parse(DrawerTabsRow.SETTINGS_URI))
++                    .setPackage(strip.context.packageName)
++                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
++            )
++        }
++    }
++}
+diff --git a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
+index 22b8008..17456f6 100644
+--- a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
++++ b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
+@@ -724,6 +724,7 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
+             findViewById(R.id.tab_personal)
+                     .setOnClickListener((View view) -> {
+                         Log.d(TAG, "rebindAdapters: " + "Clicked personal tab.");
++                        app.lawnchair.nova.DrawerTabsStrip.onPersonalClick();
+                         if (mViewPager.snapToPage(AdapterHolder.MAIN)) {
+                             mActivityContext.getStatsLogManager().logger()
+                                     .log(LAUNCHER_ALLAPPS_TAP_ON_PERSONAL_TAB);
+diff --git a/src/com/android/launcher3/workprofile/PersonalWorkSlidingTabStrip.java b/src/com/android/launcher3/workprofile/PersonalWorkSlidingTabStrip.java
+index 534157f..46f93f0 100644
+--- a/src/com/android/launcher3/workprofile/PersonalWorkSlidingTabStrip.java
++++ b/src/com/android/launcher3/workprofile/PersonalWorkSlidingTabStrip.java
+@@ -68,16 +68,16 @@ public class PersonalWorkSlidingTabStrip extends LinearLayout implements PageInd
+             tab.setTextColor(ColorStateListTokens.AllAppsTabText.resolve(getContext()));
+             fontManager.setCustomFont(tab, R.id.font_body_medium);
+         }
++            // launcher_xiaomi: pestañas propias en esta misma fila
++        app.lawnchair.nova.DrawerTabsStrip.attach(this);
+     }
+ 
+     /**
+      * Highlights tab with index pos
+      */
+     public void updateTabTextColor(int pos) {
+-        for (int i = 0; i < getChildCount(); i++) {
+-            Button tab = (Button) getChildAt(i);
+-            tab.setSelected(i == pos);
+-        }
++        // launcher_xiaomi: Personal, pestañas propias y Trabajo
++        app.lawnchair.nova.DrawerTabsStrip.updateSelection(this, pos);
+     }
+ 
+     @Override

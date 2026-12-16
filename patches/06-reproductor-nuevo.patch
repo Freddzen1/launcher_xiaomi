@@ -1,0 +1,939 @@
+diff --git a/lawnchair/res/drawable/nova_media_cast.xml b/lawnchair/res/drawable/nova_media_cast.xml
+new file mode 100644
+index 0000000..3e65f1f
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_media_cast.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M21,3L3,3c-1.1,0 -2,0.9 -2,2v3h2L3,5h18v14h-7v2h7c1.1,0 2,-0.9 2,-2L23,5c0,-1.1 -0.9,-2 -2,-2zM1,18v3h3c0,-1.66 -1.34,-3 -3,-3zM1,14v2c2.76,0 5,2.24 5,5h2c0,-3.87 -3.13,-7 -7,-7zM1,10v2c4.97,0 9,4.03 9,9h2c0,-6.08 -4.93,-11 -11,-11z" />
++</vector>
+diff --git a/lawnchair/res/drawable/nova_media_headphones.xml b/lawnchair/res/drawable/nova_media_headphones.xml
+new file mode 100644
+index 0000000..6fe895f
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_media_headphones.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M12,1c-4.97,0 -9,4.03 -9,9v7c0,1.66 1.34,3 3,3h3v-8H5v-2c0,-3.87 3.13,-7 7,-7s7,3.13 7,7v2h-4v8h3c1.66,0 3,-1.34 3,-3v-7c0,-4.97 -4.03,-9 -9,-9z" />
++</vector>
+diff --git a/lawnchair/res/drawable/nova_media_phone.xml b/lawnchair/res/drawable/nova_media_phone.xml
+new file mode 100644
+index 0000000..7ac8f81
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_media_phone.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="24"
++    android:viewportHeight="24">
++    <path
++        android:fillColor="#FFFFFFFF"
++        android:pathData="M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99zM17,19H7V5h10v14z" />
++</vector>
+diff --git a/lawnchair/res/layout/nova_media_card_content.xml b/lawnchair/res/layout/nova_media_card_content.xml
+index bba143c..1bc1477 100644
+--- a/lawnchair/res/layout/nova_media_card_content.xml
++++ b/lawnchair/res/layout/nova_media_card_content.xml
+@@ -1,105 +1,170 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Cuadro multimedia del cajón (launcher_xiaomi). Lo infla MediaCardRow. -->
+-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<!-- Cuadro multimedia del cajón (launcher_xiaomi). Lo infla MediaCardRow.
++     La portada va de fondo en todo el cuadro, con un velo para leer el texto. -->
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@+id/nova_media_card"
+     android:layout_width="match_parent"
+-    android:layout_height="match_parent"
+-    android:orientation="vertical"
+-    android:padding="@dimen/nova_media_card_padding">
++    android:layout_height="match_parent">
++
++    <ImageView
++        android:id="@+id/nova_media_art"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop" />
++
++    <View
++        android:id="@+id/nova_media_scrim"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent" />
+ 
+     <LinearLayout
+         android:layout_width="match_parent"
+-        android:layout_height="@dimen/nova_media_art_size"
+-        android:gravity="center_vertical"
+-        android:orientation="horizontal">
++        android:layout_height="match_parent"
++        android:orientation="vertical"
++        android:paddingStart="@dimen/nova_media_card_padding"
++        android:paddingTop="@dimen/nova_media_card_padding"
++        android:paddingEnd="@dimen/nova_media_card_padding"
++        android:paddingBottom="@dimen/nova_media_card_padding_bottom">
++
++        <LinearLayout
++            android:layout_width="match_parent"
++            android:layout_height="@dimen/nova_media_top_row_height"
++            android:gravity="center_vertical"
++            android:orientation="horizontal">
+ 
+-        <ImageView
+-            android:id="@+id/nova_media_art"
+-            android:layout_width="@dimen/nova_media_art_size"
+-            android:layout_height="@dimen/nova_media_art_size"
+-            android:importantForAccessibility="no"
+-            android:scaleType="centerCrop" />
++            <ImageView
++                android:id="@+id/nova_media_app_icon"
++                android:layout_width="28dp"
++                android:layout_height="28dp"
++                android:importantForAccessibility="no"
++                android:scaleType="fitCenter" />
++
++            <Space
++                android:layout_width="0dp"
++                android:layout_height="0dp"
++                android:layout_weight="1" />
++
++            <LinearLayout
++                android:id="@+id/nova_media_device"
++                android:layout_width="wrap_content"
++                android:layout_height="match_parent"
++                android:gravity="center_vertical"
++                android:orientation="horizontal"
++                android:paddingStart="12dp"
++                android:paddingEnd="14dp">
++
++                <ImageView
++                    android:id="@+id/nova_media_device_icon"
++                    android:layout_width="18dp"
++                    android:layout_height="18dp"
++                    android:importantForAccessibility="no" />
++
++                <TextView
++                    android:id="@+id/nova_media_device_name"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginStart="6dp"
++                    android:ellipsize="end"
++                    android:maxWidth="160dp"
++                    android:maxLines="1"
++                    android:textSize="14sp"
++                    android:textStyle="bold" />
++            </LinearLayout>
++        </LinearLayout>
+ 
+         <LinearLayout
+-            android:layout_width="0dp"
+-            android:layout_height="wrap_content"
+-            android:layout_marginStart="12dp"
+-            android:layout_marginEnd="8dp"
++            android:layout_width="match_parent"
++            android:layout_height="0dp"
+             android:layout_weight="1"
+-            android:orientation="vertical">
++            android:gravity="center_vertical"
++            android:orientation="horizontal">
+ 
+-            <TextView
+-                android:id="@+id/nova_media_title"
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:ellipsize="end"
+-                android:maxLines="1"
+-                android:textSize="16sp"
+-                android:textStyle="bold" />
+-
+-            <TextView
+-                android:id="@+id/nova_media_subtitle"
+-                android:layout_width="match_parent"
++            <LinearLayout
++                android:layout_width="0dp"
+                 android:layout_height="wrap_content"
+-                android:ellipsize="end"
+-                android:maxLines="1"
+-                android:textSize="14sp" />
++                android:layout_marginEnd="12dp"
++                android:layout_weight="1"
++                android:orientation="vertical">
+ 
+-            <TextView
+-                android:id="@+id/nova_media_time"
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:maxLines="1"
+-                android:textSize="12sp" />
++                <TextView
++                    android:id="@+id/nova_media_title"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:ellipsize="end"
++                    android:maxLines="1"
++                    android:textSize="20sp"
++                    android:textStyle="bold" />
++
++                <TextView
++                    android:id="@+id/nova_media_subtitle"
++                    android:layout_width="match_parent"
++                    android:layout_height="wrap_content"
++                    android:ellipsize="end"
++                    android:maxLines="1"
++                    android:textSize="16sp" />
++            </LinearLayout>
++
++            <ImageButton
++                android:id="@+id/nova_media_play_pause"
++                android:layout_width="@dimen/nova_media_play_width"
++                android:layout_height="@dimen/nova_media_play_height"
++                android:contentDescription="@string/nova_media_play_pause"
++                android:scaleType="center" />
+         </LinearLayout>
+ 
+-        <ImageButton
+-            android:id="@+id/nova_media_play_pause"
+-            android:layout_width="52dp"
+-            android:layout_height="44dp"
+-            android:contentDescription="@string/nova_media_play_pause"
+-            android:scaleType="center" />
+-
+-        <ImageButton
+-            android:id="@+id/nova_media_toggle"
+-            android:layout_width="40dp"
+-            android:layout_height="40dp"
+-            android:layout_marginStart="4dp"
+-            android:background="?android:attr/selectableItemBackgroundBorderless"
+-            android:contentDescription="@string/nova_media_toggle"
+-            android:scaleType="center" />
+-    </LinearLayout>
++        <LinearLayout
++            android:id="@+id/nova_media_controls"
++            android:layout_width="match_parent"
++            android:layout_height="@dimen/nova_media_controls_height"
++            android:gravity="center_vertical"
++            android:orientation="horizontal">
+ 
+-    <LinearLayout
+-        android:id="@+id/nova_media_controls"
+-        android:layout_width="match_parent"
+-        android:layout_height="@dimen/nova_media_controls_height"
+-        android:layout_marginTop="@dimen/nova_media_card_gap"
+-        android:gravity="center_vertical"
+-        android:orientation="horizontal">
+-
+-        <ImageButton
+-            android:id="@+id/nova_media_previous"
+-            android:layout_width="40dp"
+-            android:layout_height="40dp"
+-            android:background="?android:attr/selectableItemBackgroundBorderless"
+-            android:contentDescription="@string/nova_media_previous"
+-            android:scaleType="center"
+-            android:src="@drawable/nova_media_previous" />
+-
+-        <SeekBar
+-            android:id="@+id/nova_media_progress"
+-            android:layout_width="0dp"
+-            android:layout_height="wrap_content"
+-            android:layout_weight="1" />
+-
+-        <ImageButton
+-            android:id="@+id/nova_media_next"
+-            android:layout_width="40dp"
+-            android:layout_height="40dp"
+-            android:background="?android:attr/selectableItemBackgroundBorderless"
+-            android:contentDescription="@string/nova_media_next"
+-            android:scaleType="center"
+-            android:src="@drawable/nova_media_next" />
++            <ImageButton
++                android:id="@+id/nova_media_previous"
++                android:layout_width="40dp"
++                android:layout_height="40dp"
++                android:background="?android:attr/selectableItemBackgroundBorderless"
++                android:contentDescription="@string/nova_media_previous"
++                android:scaleType="center"
++                android:src="@drawable/nova_media_previous" />
++
++            <app.lawnchair.nova.WavyProgressView
++                android:id="@+id/nova_media_progress"
++                android:layout_width="0dp"
++                android:layout_height="32dp"
++                android:layout_marginStart="8dp"
++                android:layout_marginEnd="8dp"
++                android:layout_weight="1" />
++
++            <ImageButton
++                android:id="@+id/nova_media_next"
++                android:layout_width="40dp"
++                android:layout_height="40dp"
++                android:background="?android:attr/selectableItemBackgroundBorderless"
++                android:contentDescription="@string/nova_media_next"
++                android:scaleType="center"
++                android:src="@drawable/nova_media_next" />
++
++            <ImageButton
++                android:id="@+id/nova_media_custom_1"
++                android:layout_width="40dp"
++                android:layout_height="40dp"
++                android:layout_marginStart="12dp"
++                android:background="?android:attr/selectableItemBackgroundBorderless"
++                android:scaleType="fitCenter"
++                android:padding="8dp"
++                android:visibility="gone" />
++
++            <ImageButton
++                android:id="@+id/nova_media_custom_2"
++                android:layout_width="40dp"
++                android:layout_height="40dp"
++                android:layout_marginStart="8dp"
++                android:background="?android:attr/selectableItemBackgroundBorderless"
++                android:scaleType="fitCenter"
++                android:padding="8dp"
++                android:visibility="gone" />
++        </LinearLayout>
+     </LinearLayout>
+-</LinearLayout>
++</FrameLayout>
+diff --git a/lawnchair/res/values/nova_dimens.xml b/lawnchair/res/values/nova_dimens.xml
+index ef41c1a..614a100 100644
+--- a/lawnchair/res/values/nova_dimens.xml
++++ b/lawnchair/res/values/nova_dimens.xml
+@@ -2,10 +2,13 @@
+ <!-- Medidas del cuadro multimedia del cajón (launcher_xiaomi). -->
+ <resources>
+     <dimen name="nova_media_card_margin_top">8dp</dimen>
+-    <dimen name="nova_media_card_padding">12dp</dimen>
+-    <dimen name="nova_media_card_gap">8dp</dimen>
++    <dimen name="nova_media_card_padding">16dp</dimen>
++    <dimen name="nova_media_card_padding_bottom">10dp</dimen>
+     <dimen name="nova_media_card_radius">28dp</dimen>
+-    <dimen name="nova_media_art_size">56dp</dimen>
+-    <dimen name="nova_media_art_radius">12dp</dimen>
+-    <dimen name="nova_media_controls_height">40dp</dimen>
++    <dimen name="nova_media_top_row_height">36dp</dimen>
++    <dimen name="nova_media_middle_height">64dp</dimen>
++    <dimen name="nova_media_controls_height">44dp</dimen>
++    <dimen name="nova_media_play_width">76dp</dimen>
++    <dimen name="nova_media_play_height">56dp</dimen>
++    <dimen name="nova_media_play_radius">20dp</dimen>
+ </resources>
+diff --git a/lawnchair/res/values/nova_strings.xml b/lawnchair/res/values/nova_strings.xml
+index 2a63b23..5209a10 100644
+--- a/lawnchair/res/values/nova_strings.xml
++++ b/lawnchair/res/values/nova_strings.xml
+@@ -21,4 +21,9 @@
+     <string name="nova_media_previous">Anterior</string>
+     <string name="nova_media_next">Siguiente</string>
+     <string name="nova_media_toggle">Contraer o expandir</string>
++    <string name="nova_media_this_phone">Este teléfono</string>
++    <string name="nova_media_headphones">Auriculares</string>
++    <string name="nova_media_remote">Otro dispositivo</string>
++    <string name="nova_media_output">Cambiar dónde suena</string>
++    <string name="nova_media_progress">Avance de la canción</string>
+ </resources>
+diff --git a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+index 72673df..1097512 100644
+--- a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+@@ -8,6 +8,9 @@ import android.graphics.Bitmap
+ import android.graphics.Color
+ import android.graphics.Outline
+ import android.graphics.drawable.GradientDrawable
++import android.media.AudioDeviceCallback
++import android.media.AudioDeviceInfo
++import android.media.AudioManager
+ import android.media.MediaMetadata
+ import android.media.session.MediaController
+ import android.media.session.MediaSessionManager
+@@ -15,8 +18,6 @@ import android.media.session.PlaybackState
+ import android.os.Build
+ import android.os.Handler
+ import android.os.Looper
+-import android.os.SystemClock
+-import android.text.format.DateUtils
+ import android.util.AttributeSet
+ import android.view.LayoutInflater
+ import android.view.View
+@@ -24,7 +25,6 @@ import android.view.ViewOutlineProvider
+ import android.widget.FrameLayout
+ import android.widget.ImageButton
+ import android.widget.ImageView
+-import android.widget.SeekBar
+ import android.widget.TextView
+ import androidx.core.graphics.ColorUtils
+ import androidx.palette.graphics.Palette
+@@ -41,9 +41,11 @@ import kotlinx.coroutines.flow.launchIn
+ import kotlinx.coroutines.flow.onEach
+ 
+ /**
+- * Cuadro multimedia del cajón (launcher_xiaomi), como el de Nova: portada, título,
+- * canal o artista, pausa, anterior y siguiente, y barra de progreso. Se puede
+- * contraer a una sola línea.
++ * Cuadro multimedia del cajón (launcher_xiaomi): la portada de fondo en todo el
++ * cuadro, el ícono de la app, dónde suena (este teléfono o los auriculares),
++ * título y artista, pausa grande, anterior y siguiente, barra ondulada y los
++ * botones extra que dé la app (me gusta, aleatorio). Mantener presionado lo
++ * contrae y lo expande.
+  *
+  * Lee las sesiones de medios con MediaSessionManager. Android solo se las da a una
+  * app con acceso a las notificaciones, así que usa el mismo servicio que los puntos
+@@ -58,35 +60,49 @@ class MediaCardRow @JvmOverloads constructor(
+     private val sessionManager = context.getSystemService(MediaSessionManager::class.java)
+     private val listenerComponent = ComponentName(context, NotificationListener::class.java)
+ 
++    private val audioManager = context.getSystemService(AudioManager::class.java)
++
+     private val card: View
+     private val art: ImageView
++    private val scrim: View
++    private val appIcon: ImageView
++    private val device: View
++    private val deviceIcon: ImageView
++    private val deviceName: TextView
+     private val title: TextView
+     private val subtitle: TextView
+-    private val time: TextView
+     private val playPause: ImageButton
+-    private val toggle: ImageButton
+     private val controls: View
+     private val previous: ImageButton
+     private val next: ImageButton
+-    private val progress: SeekBar
++    private val progress: WavyProgressView
++    private val customButtons: List<ImageButton>
+ 
+     private val cardBackground = GradientDrawable()
+     private val playBackground = GradientDrawable()
++    private val deviceBackground = GradientDrawable()
+ 
+     private var parentHeader: FloatingHeaderView? = null
+     private var scope: CoroutineScope? = null
+     private var listening = false
+     private var controller: MediaController? = null
+     private var hasMedia = false
+-    private var userSeeking = false
+     private var lastArt: Bitmap? = null
++    private var lastAppIconPackage: String? = null
++    private var onAccent = Color.BLACK
+ 
+     private val marginTop = resources.getDimensionPixelSize(R.dimen.nova_media_card_margin_top)
+     private val padding = resources.getDimensionPixelSize(R.dimen.nova_media_card_padding)
+-    private val gap = resources.getDimensionPixelSize(R.dimen.nova_media_card_gap)
+-    private val artSize = resources.getDimensionPixelSize(R.dimen.nova_media_art_size)
++    private val paddingBottom = resources.getDimensionPixelSize(R.dimen.nova_media_card_padding_bottom)
++    private val topRowHeight = resources.getDimensionPixelSize(R.dimen.nova_media_top_row_height)
++    private val middleHeight = resources.getDimensionPixelSize(R.dimen.nova_media_middle_height)
+     private val controlsHeight = resources.getDimensionPixelSize(R.dimen.nova_media_controls_height)
+ 
++    private val deviceCallback = object : AudioDeviceCallback() {
++        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = updateDevice()
++        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = updateDevice()
++    }
++
+     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { sessions ->
+         pickController(sessions.orEmpty())
+     }
+@@ -111,28 +127,41 @@ class MediaCardRow @JvmOverloads constructor(
+         LayoutInflater.from(context).inflate(R.layout.nova_media_card_content, this, true)
+         card = findViewById(R.id.nova_media_card)
+         art = findViewById(R.id.nova_media_art)
++        scrim = findViewById(R.id.nova_media_scrim)
++        appIcon = findViewById(R.id.nova_media_app_icon)
++        device = findViewById(R.id.nova_media_device)
++        deviceIcon = findViewById(R.id.nova_media_device_icon)
++        deviceName = findViewById(R.id.nova_media_device_name)
+         title = findViewById(R.id.nova_media_title)
+         subtitle = findViewById(R.id.nova_media_subtitle)
+-        time = findViewById(R.id.nova_media_time)
+         playPause = findViewById(R.id.nova_media_play_pause)
+-        toggle = findViewById(R.id.nova_media_toggle)
+         controls = findViewById(R.id.nova_media_controls)
+         previous = findViewById(R.id.nova_media_previous)
+         next = findViewById(R.id.nova_media_next)
+         progress = findViewById(R.id.nova_media_progress)
++        customButtons = listOf(
++            findViewById<ImageButton>(R.id.nova_media_custom_1),
++            findViewById<ImageButton>(R.id.nova_media_custom_2),
++        )
+ 
+-        cardBackground.cornerRadius = resources.getDimension(R.dimen.nova_media_card_radius)
++        val cardRadius = resources.getDimension(R.dimen.nova_media_card_radius)
++        cardBackground.cornerRadius = cardRadius
+         card.background = cardBackground
+-        playBackground.cornerRadius = resources.getDimension(R.dimen.nova_media_card_radius)
+-        playPause.background = playBackground
+-
+-        val artRadius = resources.getDimension(R.dimen.nova_media_art_radius)
+-        art.clipToOutline = true
+-        art.outlineProvider = object : ViewOutlineProvider() {
++        card.clipToOutline = true
++        card.outlineProvider = object : ViewOutlineProvider() {
+             override fun getOutline(view: View, outline: Outline) {
+-                outline.setRoundRect(0, 0, view.width, view.height, artRadius)
++                outline.setRoundRect(0, 0, view.width, view.height, cardRadius)
+             }
+         }
++        // Velo oscuro, más fuerte a la izquierda, donde va el texto.
++        scrim.background = GradientDrawable(
++            GradientDrawable.Orientation.LEFT_RIGHT,
++            intArrayOf(0xB3000000.toInt(), 0x66000000, 0x33000000),
++        )
++        playBackground.cornerRadius = resources.getDimension(R.dimen.nova_media_play_radius)
++        playPause.background = playBackground
++        deviceBackground.cornerRadius = resources.getDimension(R.dimen.nova_media_top_row_height) / 2
++        device.background = deviceBackground
+ 
+         playPause.setOnClickListener {
+             val transport = controller?.transportControls ?: return@setOnClickListener
+@@ -140,21 +169,14 @@ class MediaCardRow @JvmOverloads constructor(
+         }
+         previous.setOnClickListener { controller?.transportControls?.skipToPrevious() }
+         next.setOnClickListener { controller?.transportControls?.skipToNext() }
+-        toggle.setOnClickListener { MediaCard.setCollapsed(context, !MediaCard.collapsed.value) }
++        device.setOnClickListener { openOutputSwitcher() }
++        device.contentDescription = context.getString(R.string.nova_media_output)
+         card.setOnClickListener { openPlayer() }
+-
+-        progress.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+-            override fun onProgressChanged(seekBar: SeekBar, value: Int, fromUser: Boolean) {
+-                if (fromUser) showTime(value.toLong(), seekBar.max.toLong())
+-            }
+-            override fun onStartTrackingTouch(seekBar: SeekBar) {
+-                userSeeking = true
+-            }
+-            override fun onStopTrackingTouch(seekBar: SeekBar) {
+-                userSeeking = false
+-                controller?.transportControls?.seekTo(seekBar.progress.toLong())
+-            }
+-        })
++        card.setOnLongClickListener {
++            MediaCard.setCollapsed(context, !MediaCard.collapsed.value)
++            true
++        }
++        progress.onSeek = { position -> controller?.transportControls?.seekTo(position) }
+ 
+         MediaCard.init(context)
+         applyColors(null)
+@@ -171,11 +193,13 @@ class MediaCardRow @JvmOverloads constructor(
+             if (enabled) startListening() else stopListening()
+         }.launchIn(newScope)
+         MediaCard.collapsed.onEach { applyCollapsed(it) }.launchIn(newScope)
++        runCatching { audioManager?.registerAudioDeviceCallback(deviceCallback, handler) }
+     }
+ 
+     override fun onDetachedFromWindow() {
+         scope?.cancel()
+         scope = null
++        runCatching { audioManager?.unregisterAudioDeviceCallback(deviceCallback) }
+         stopListening()
+         super.onDetachedFromWindow()
+     }
+@@ -270,19 +294,28 @@ class MediaCardRow @JvmOverloads constructor(
+                 art.setImageBitmap(bitmap)
+                 Palette.from(bitmap).maximumColorCount(16).generate { palette -> applyColors(palette) }
+             } else {
+-                art.setImageDrawable(runCatching { context.packageManager.getApplicationIcon(current!!.packageName) }.getOrNull())
++                art.setImageDrawable(null)
+                 applyColors(null)
+             }
+         }
++        if (current!!.packageName != lastAppIconPackage) {
++            lastAppIconPackage = current.packageName
++            appIcon.setImageDrawable(
++                runCatching { context.packageManager.getApplicationIcon(current.packageName) }.getOrNull(),
++            )
++        }
+ 
+         val actions = current!!.playbackState?.actions ?: 0L
+         previous.isEnabled = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L
+         next.isEnabled = actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L
+         previous.alpha = if (previous.isEnabled) 1f else 0.4f
+         next.alpha = if (next.isEnabled) 1f else 0.4f
+-        progress.isEnabled = actions and PlaybackState.ACTION_SEEK_TO != 0L
++        progress.seekable = actions and PlaybackState.ACTION_SEEK_TO != 0L
++        progress.playing = isPlaying()
+ 
+         playPause.setImageResource(if (isPlaying()) R.drawable.nova_media_pause else R.drawable.nova_media_play)
++        updateCustomActions(current)
++        updateDevice()
+ 
+         updateProgress()
+         handler.removeCallbacks(ticker)
+@@ -295,54 +328,115 @@ class MediaCardRow @JvmOverloads constructor(
+         val state = current.playbackState
+         var position = state?.position ?: 0L
+         if (state != null && state.state == PlaybackState.STATE_PLAYING && state.lastPositionUpdateTime > 0) {
+-            val elapsed = SystemClock.elapsedRealtime() - state.lastPositionUpdateTime
++            val elapsed = android.os.SystemClock.elapsedRealtime() - state.lastPositionUpdateTime
+             position += (elapsed * state.playbackSpeed).toLong()
+         }
+         if (duration > 0) position = position.coerceIn(0, duration)
+-        if (!userSeeking) {
+-            progress.max = duration.coerceAtMost(Int.MAX_VALUE.toLong()).toInt().coerceAtLeast(1)
+-            progress.progress = position.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+-            showTime(position, duration)
+-        }
++        progress.max = duration.coerceAtLeast(1)
++        progress.progress = position
+         progress.visibility = if (duration > 0) VISIBLE else INVISIBLE
+     }
+ 
+-    private fun showTime(position: Long, duration: Long) {
+-        time.text = if (duration > 0) {
+-            "${DateUtils.formatElapsedTime(position / 1000)} / ${DateUtils.formatElapsedTime(duration / 1000)}"
++    /** Botones extra de la app (por ejemplo me gusta y aleatorio), hasta dos. */
++    private fun updateCustomActions(current: MediaController) {
++        val actions = current.playbackState?.customActions.orEmpty()
++        val resources = runCatching { context.packageManager.getResourcesForApplication(current.packageName) }.getOrNull()
++        customButtons.forEachIndexed { index, button ->
++            val action = actions.getOrNull(index)
++            val icon = if (action != null && resources != null) {
++                runCatching { resources.getDrawable(action.icon, null) }.getOrNull()
++            } else {
++                null
++            }
++            if (action == null || icon == null) {
++                button.visibility = GONE
++                button.setOnClickListener(null)
++            } else {
++                button.visibility = VISIBLE
++                button.setImageDrawable(icon)
++                button.contentDescription = action.name
++                button.setOnClickListener {
++                    controller?.transportControls?.sendCustomAction(action, action.extras)
++                }
++            }
++        }
++    }
++
++    /** Dónde suena: la app transmite a otro equipo, auriculares o este teléfono. */
++    private fun updateDevice() {
++        val current = controller ?: return
++        val remote = current.playbackInfo?.playbackType == MediaController.PlaybackInfo.PLAYBACK_TYPE_REMOTE
++        val headset = if (remote) {
++            null
+         } else {
+-            ""
++            runCatching { audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS) }.getOrNull()
++                ?.filter { it.type in HEADSET_TYPES }
++                ?.minByOrNull { HEADSET_TYPES.indexOf(it.type) }
++        }
++        when {
++            remote -> {
++                deviceIcon.setImageResource(R.drawable.nova_media_cast)
++                deviceName.text = context.getString(R.string.nova_media_remote)
++            }
++            headset != null -> {
++                deviceIcon.setImageResource(R.drawable.nova_media_headphones)
++                val name = headset.productName?.toString()?.trim().orEmpty()
++                deviceName.text = name.ifEmpty { context.getString(R.string.nova_media_headphones) }
++            }
++            else -> {
++                deviceIcon.setImageResource(R.drawable.nova_media_phone)
++                deviceName.text = context.getString(R.string.nova_media_this_phone)
++            }
+         }
+-        time.visibility = if (duration > 0) VISIBLE else GONE
+     }
+ 
+-    private fun applyColors(palette: Palette?) {
+-        val swatch = palette?.darkMutedSwatch ?: palette?.mutedSwatch ?: palette?.dominantSwatch
+-        var background = swatch?.rgb ?: DEFAULT_BACKGROUND
+-        // Que el texto blanco siempre se lea.
+-        if (ColorUtils.calculateLuminance(background) > 0.35) {
+-            background = ColorUtils.blendARGB(background, Color.BLACK, 0.45f)
++    /** Abre el selector de salida de audio del sistema; si no se puede, Bluetooth. */
++    private fun openOutputSwitcher() {
++        val packageName = controller?.packageName ?: return
++        val sent = runCatching {
++            context.sendBroadcast(
++                android.content.Intent("com.android.systemui.action.LAUNCH_MEDIA_OUTPUT_DIALOG")
++                    .setPackage("com.android.systemui")
++                    .putExtra("package_name", packageName),
++            )
++        }.isSuccess
++        if (!sent) {
++            runCatching {
++                context.startActivity(
++                    android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS)
++                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
++                )
++            }
+         }
++    }
++
++    private fun applyColors(palette: Palette?) {
++        val backgroundSwatch = palette?.darkMutedSwatch ?: palette?.mutedSwatch ?: palette?.dominantSwatch
++        cardBackground.setColor(backgroundSwatch?.rgb ?: DEFAULT_BACKGROUND)
++        // Color vivo de la portada para la pausa y el chip, como en Android 13+.
++        val accent = palette?.vibrantSwatch?.rgb
++            ?: palette?.lightVibrantSwatch?.rgb
++            ?: palette?.dominantSwatch?.rgb
++            ?: DEFAULT_ACCENT
++        onAccent = if (ColorUtils.calculateLuminance(accent) > 0.4) ON_LIGHT else Color.WHITE
++        playBackground.setColor(accent)
++        playPause.imageTintList = ColorStateList.valueOf(onAccent)
++        deviceBackground.setColor(accent)
++        deviceIcon.imageTintList = ColorStateList.valueOf(onAccent)
++        deviceName.setTextColor(onAccent)
++
+         val text = Color.WHITE
+-        val secondary = ColorUtils.setAlphaComponent(text, 0xB3)
+-        cardBackground.setColor(background)
+-        playBackground.setColor(ColorUtils.blendARGB(background, Color.WHITE, 0.82f))
+-        playPause.imageTintList = ColorStateList.valueOf(background)
+         title.setTextColor(text)
+-        subtitle.setTextColor(secondary)
+-        time.setTextColor(secondary)
++        subtitle.setTextColor(ColorUtils.setAlphaComponent(text, 0xE6))
+         val tint = ColorStateList.valueOf(text)
+-        toggle.imageTintList = tint
+         previous.imageTintList = tint
+         next.imageTintList = tint
+-        progress.progressTintList = tint
+-        progress.thumbTintList = tint
+-        progress.progressBackgroundTintList = ColorStateList.valueOf(secondary)
++        customButtons.forEach { it.imageTintList = tint }
++        progress.setColor(text)
+     }
+ 
+     private fun applyCollapsed(collapsed: Boolean) {
+         controls.visibility = if (collapsed) GONE else VISIBLE
+-        toggle.setImageResource(if (collapsed) R.drawable.nova_media_expand_more else R.drawable.nova_media_expand_less)
+         if (hasMedia) {
+             requestLayout()
+             parentHeader?.onHeightUpdated()
+@@ -385,7 +479,7 @@ class MediaCardRow @JvmOverloads constructor(
+ 
+     private fun cardHeight(): Int {
+         val collapsed = MediaCard.collapsed.value
+-        return padding * 2 + artSize + if (collapsed) 0 else gap + controlsHeight
++        return padding + topRowHeight + middleHeight + paddingBottom + if (collapsed) 0 else controlsHeight
+     }
+ 
+     override fun setup(parent: FloatingHeaderView, allRows: Array<FloatingHeaderRow>, tabsHidden: Boolean) {
+@@ -416,5 +510,16 @@ class MediaCardRow @JvmOverloads constructor(
+ 
+     companion object {
+         private const val DEFAULT_BACKGROUND = 0xFF3A3A3A.toInt()
++        private const val DEFAULT_ACCENT = 0xFFE3E3E3.toInt()
++        private const val ON_LIGHT = 0xFF1B1B1B.toInt()
++
++        // De más a menos preferido para decir «auriculares».
++        private val HEADSET_TYPES = listOf(
++            AudioDeviceInfo.TYPE_BLE_HEADSET,
++            AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
++            AudioDeviceInfo.TYPE_USB_HEADSET,
++            AudioDeviceInfo.TYPE_WIRED_HEADPHONES,
++            AudioDeviceInfo.TYPE_WIRED_HEADSET,
++        )
+     }
+ }
+diff --git a/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt b/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt
+new file mode 100644
+index 0000000..df7d72e
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt
+@@ -0,0 +1,187 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Paint
++import android.graphics.Path
++import android.os.SystemClock
++import android.util.AttributeSet
++import android.view.MotionEvent
++import android.view.View
++import android.view.accessibility.AccessibilityNodeInfo
++import androidx.core.graphics.ColorUtils
++import com.android.launcher3.R
++import kotlin.math.PI
++import kotlin.math.sin
++
++/**
++ * Barra de avance ondulada (launcher_xiaomi), como la de Android 13+: la parte
++ * ya escuchada es una onda que se mueve mientras suena, el resto una línea recta,
++ * y el punto actual una rayita vertical. Se puede arrastrar para adelantar.
++ */
++class WavyProgressView @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : View(context, attrs) {
++
++    /** Se llama al soltar el dedo, con la posición elegida en milisegundos. */
++    var onSeek: ((Long) -> Unit)? = null
++
++    var max: Long = 1
++        set(value) {
++            field = value.coerceAtLeast(1)
++            invalidate()
++        }
++
++    var progress: Long = 0
++        set(value) {
++            if (dragging) return
++            field = value.coerceIn(0, max)
++            invalidate()
++        }
++
++    var seekable = true
++
++    /** Con la música sonando, la onda se mueve. */
++    var playing = false
++        set(value) {
++            if (field == value) return
++            field = value
++            lastFrame = 0L
++            invalidate()
++        }
++
++    private val density = resources.displayMetrics.density
++    private val strokeWidth = 3.5f * density
++    private val amplitude = 3f * density
++    private val wavelength = 20f * density
++    private val thumbWidth = 4f * density
++    private val thumbHeight = 20f * density
++
++    private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.STROKE
++        strokeCap = Paint.Cap.ROUND
++        strokeWidth = this@WavyProgressView.strokeWidth
++    }
++    private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.STROKE
++        strokeCap = Paint.Cap.ROUND
++        strokeWidth = this@WavyProgressView.strokeWidth
++    }
++    private val thumbPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
++    private val path = Path()
++
++    private var phase = 0f
++    private var lastFrame = 0L
++    private var dragging = false
++    private var dragFraction = 0f
++
++    init {
++        setColor(Color.WHITE)
++        contentDescription = context.getString(R.string.nova_media_progress)
++    }
++
++    fun setColor(color: Int) {
++        wavePaint.color = color
++        thumbPaint.color = color
++        trackPaint.color = ColorUtils.setAlphaComponent(color, 0x66)
++        invalidate()
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++        val start = paddingLeft + thumbWidth
++        val end = width - paddingRight - thumbWidth
++        if (end <= start) return
++        val centerY = height / 2f
++        val fraction = if (dragging) dragFraction else progress.toFloat() / max
++        val x = start + (end - start) * fraction.coerceIn(0f, 1f)
++
++        // Resto de la canción: línea recta.
++        if (end > x + thumbWidth * 2) {
++            canvas.drawLine(x + thumbWidth * 2, centerY, end, centerY, trackPaint)
++        }
++
++        // Ya escuchado: onda.
++        val waveEnd = x - thumbWidth * 2
++        if (waveEnd > start) {
++            path.reset()
++            val step = density * 2
++            var px = start
++            path.moveTo(px, centerY + waveY(px))
++            while (px < waveEnd) {
++                px = (px + step).coerceAtMost(waveEnd)
++                path.lineTo(px, centerY + waveY(px))
++            }
++            canvas.drawPath(path, wavePaint)
++        }
++
++        // Punto actual: rayita vertical.
++        canvas.drawRoundRect(
++            x - thumbWidth / 2, centerY - thumbHeight / 2,
++            x + thumbWidth / 2, centerY + thumbHeight / 2,
++            thumbWidth / 2, thumbWidth / 2, thumbPaint,
++        )
++
++        if (playing && !dragging && isShown) {
++            val now = SystemClock.uptimeMillis()
++            if (lastFrame != 0L) phase += (now - lastFrame) * WAVE_SPEED
++            phase %= (2 * PI).toFloat()
++            lastFrame = now
++            postInvalidateOnAnimation()
++        } else {
++            lastFrame = 0L
++        }
++    }
++
++    private fun waveY(px: Float): Float {
++        val amp = if (playing) amplitude else amplitude * 0.5f
++        return amp * sin(px / wavelength * 2 * PI.toFloat() - phase)
++    }
++
++    override fun onTouchEvent(event: MotionEvent): Boolean {
++        if (!seekable || !isEnabled) return false
++        val start = paddingLeft + thumbWidth
++        val end = width - paddingRight - thumbWidth
++        val fraction = ((event.x - start) / (end - start)).coerceIn(0f, 1f)
++        when (event.actionMasked) {
++            MotionEvent.ACTION_DOWN -> {
++                parent?.requestDisallowInterceptTouchEvent(true)
++                dragging = true
++                dragFraction = fraction
++                invalidate()
++            }
++            MotionEvent.ACTION_MOVE -> {
++                dragFraction = fraction
++                invalidate()
++            }
++            MotionEvent.ACTION_UP -> {
++                dragging = false
++                val position = (max * fraction).toLong()
++                progress = position
++                onSeek?.invoke(position)
++                parent?.requestDisallowInterceptTouchEvent(false)
++            }
++            MotionEvent.ACTION_CANCEL -> {
++                dragging = false
++                invalidate()
++                parent?.requestDisallowInterceptTouchEvent(false)
++            }
++        }
++        return true
++    }
++
++    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
++        super.onInitializeAccessibilityNodeInfo(info)
++        info.className = "android.widget.SeekBar"
++        info.rangeInfo = AccessibilityNodeInfo.RangeInfo.obtain(
++            AccessibilityNodeInfo.RangeInfo.RANGE_TYPE_INT, 0f, max.toFloat(), progress.toFloat(),
++        )
++    }
++
++    companion object {
++        // Radianes por milisegundo.
++        private const val WAVE_SPEED = 0.004f
++    }
++}

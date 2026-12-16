@@ -1,0 +1,649 @@
+diff --git a/lawnchair/res/values/nova_strings.xml b/lawnchair/res/values/nova_strings.xml
+new file mode 100644
+index 0000000..3138431
+--- /dev/null
++++ b/lawnchair/res/values/nova_strings.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Textos del cajón al estilo Nova (launcher_xiaomi). Solo en español. -->
++<resources>
++    <string name="nova_drawer_groups">Grupos del cajón</string>
++    <string name="nova_drawer_groups_summary">Personalizar pestañas y carpetas del cajón de aplicaciones</string>
++    <string name="nova_drawer_tabs">Pestañas</string>
++    <string name="nova_drawer_tabs_description">Aparecen arriba de las apps del cajón. Mantén presionada una pestaña en el cajón para volver aquí.</string>
++    <string name="nova_drawer_add_tab">Crear pestaña</string>
++    <string name="nova_drawer_new_tab">Mi pestaña</string>
++    <string name="nova_drawer_tab_all">Personal</string>
++    <string name="nova_drawer_tab_all_summary">Todas las aplicaciones excepto las ocultas. Toca para cambiarle el nombre.</string>
++    <string name="nova_drawer_folders">Carpetas</string>
++    <string name="nova_drawer_folders_need_default">Tus carpetas se ven en el cajón con el diseño Predeterminado.</string>
++
++</resources>
+diff --git a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+index b66c26e..1f3cd4d 100644
+--- a/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
++++ b/lawnchair/src/app/lawnchair/allapps/LawnchairAlphabeticalAppsList.kt
+@@ -6,6 +6,7 @@ import androidx.activity.ComponentActivity
+ import androidx.lifecycle.DefaultLifecycleObserver
+ import androidx.lifecycle.LifecycleOwner
+ import androidx.lifecycle.lifecycleScope
++import kotlinx.coroutines.launch
+ import app.lawnchair.data.folder.FolderEntry
+ import app.lawnchair.data.folder.model.FolderViewModel
+ import app.lawnchair.launcher
+@@ -39,6 +40,9 @@ class LawnchairAlphabeticalAppsList<T>(
+     where T : Context, T : ActivityContext {
+ 
+     private var hiddenApps: Set<String> = setOf()
++
++    // Apps de la pestaña propia elegida en el cajón; null = «Todas» (launcher_xiaomi).
++    private var tabApps: Set<String>? = null
+     private val prefs2 = PreferenceManager2.getInstance(context)
+     private val prefs = PreferenceManager.getInstance(context)
+ 
+@@ -60,6 +64,20 @@ class LawnchairAlphabeticalAppsList<T>(
+             Log.w(TAG, "Failed to initialize hidden apps", t)
+         }
+         observeFolders()
++        observeDrawerTabs()
++    }
++
++    private fun observeDrawerTabs() {
++        val tabs = app.lawnchair.nova.DrawerTabs.init(context)
++        val flow = kotlinx.coroutines.flow.combine(tabs.tabs, tabs.selected) { _, _ -> tabs.selectedApps() }
++        context.launcher.lifecycleScope.launch {
++            flow.collect { apps ->
++                if (apps != tabApps) {
++                    tabApps = apps
++                    onAppsUpdated()
++                }
++            }
++        }
+     }
+ 
+     override fun onDestroy(owner: LifecycleOwner) {
+@@ -80,7 +98,8 @@ class LawnchairAlphabeticalAppsList<T>(
+         mItemFilter = Predicate { info ->
+             require(info is AppInfo) { "`info` must be an instance of `AppInfo`." }
+             val componentKey = info.toComponentKey().toString()
+-            (itemFilter?.test(info) != false) && !hiddenApps.contains(componentKey)
++            (itemFilter?.test(info) != false) && !hiddenApps.contains(componentKey) &&
++                tabApps.let { it == null || info.user != android.os.Process.myUserHandle() || it.contains(componentKey) }
+         }
+         onAppsUpdated()
+     }
+@@ -94,6 +113,9 @@ class LawnchairAlphabeticalAppsList<T>(
+         // Show app drawer folders only on main profile, to prevent state complexity
+         if (isWorkOrPrivateSpace(appList)) return super.addAppsWithSections(appList, position)
+ 
++        // En una pestaña propia, solo sus apps en orden alfabético, sin carpetas.
++        if (tabApps != null) return super.addAppsWithSections(appList, position)
++
+         if (!drawerListDefault) {
+             val validApps = appList.mapNotNull { it }
+             val finalCategorizedApps = categorizeAppsWithSystemAndGoogle(validApps, context)
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt b/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
+new file mode 100644
+index 0000000..cee27f0
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
+@@ -0,0 +1,176 @@
++package app.lawnchair.nova
++
++import androidx.compose.foundation.interaction.MutableInteractionSource
++import androidx.compose.material.icons.Icons
++import androidx.compose.material.icons.rounded.Add
++import androidx.compose.material3.Icon
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.remember
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.res.stringResource
++import androidx.lifecycle.compose.collectAsStateWithLifecycle
++import app.lawnchair.data.folder.FolderEntry
++import app.lawnchair.preferences.getAdapter
++import app.lawnchair.preferences.preferenceManager
++import app.lawnchair.ui.preferences.LocalNavController
++import app.lawnchair.ui.preferences.components.NavigationActionPreference
++import app.lawnchair.ui.preferences.components.controls.ClickablePreference
++import app.lawnchair.ui.preferences.components.layout.PreferenceGroup
++import app.lawnchair.ui.preferences.components.layout.PreferenceLayout
++import app.lawnchair.ui.preferences.components.layout.PreferenceTemplate
++import app.lawnchair.ui.preferences.components.reorderable.ReorderableDragHandle
++import app.lawnchair.ui.preferences.components.reorderable.ReorderablePreferenceGroup
++import app.lawnchair.ui.preferences.destinations.FolderEditSheet
++import app.lawnchair.ui.preferences.destinations.FolderItem
++import app.lawnchair.ui.preferences.destinations.SelectAppsForDrawerFolder
++import app.lawnchair.ui.preferences.navigation.AppDrawerFolder
++import app.lawnchair.ui.preferences.navigation.DrawerGroups
++import app.lawnchair.ui.preferences.navigation.DrawerTabApps
++import app.lawnchair.ui.util.bottomSheetHandler
++import app.lawnchair.util.appsState
++import com.android.launcher3.R
++
++/** Entrada «Grupos del cajón» en los ajustes del cajón de Lawnchair. */
++@Composable
++fun NovaDrawerPreferenceItems(modifier: Modifier = Modifier) {
++    PreferenceGroup(modifier = modifier) {
++        NavigationActionPreference(
++            label = stringResource(R.string.nova_drawer_groups),
++            subtitle = stringResource(R.string.nova_drawer_groups_summary),
++            destination = DrawerGroups,
++        )
++    }
++}
++
++/** Pantalla «Grupos del cajón»: pestañas propias y enlace a las carpetas. */
++@Composable
++fun DrawerGroupsPreference(modifier: Modifier = Modifier) {
++    val context = LocalContext.current
++    val store = remember { DrawerTabs.init(context) }
++    val tabs by store.tabs.collectAsStateWithLifecycle()
++    val allTitle by store.allTitle.collectAsStateWithLifecycle()
++    val navController = LocalNavController.current
++    val bottomSheetHandler = bottomSheetHandler
++    val prefs = preferenceManager()
++    val drawerList = prefs.drawerList.getAdapter().state.value
++
++    val entries = tabs.map { FolderEntry(id = it.id, title = it.title, itemComponentKeys = it.apps) }
++    val allLabel = allTitle.ifEmpty { stringResource(R.string.nova_drawer_tab_all) }
++
++    PreferenceLayout(
++        label = stringResource(R.string.nova_drawer_groups),
++        modifier = modifier,
++        backArrowVisible = true,
++    ) {
++        PreferenceGroup(
++            heading = stringResource(R.string.nova_drawer_tabs),
++            description = stringResource(R.string.nova_drawer_tabs_description),
++        ) {
++            PreferenceTemplate(
++                title = {
++                    Text(
++                        text = stringResource(R.string.nova_drawer_add_tab),
++                        color = MaterialTheme.colorScheme.onSurface,
++                    )
++                },
++                startWidget = { Icon(Icons.Rounded.Add, contentDescription = null) },
++                onClick = {
++                    bottomSheetHandler.show {
++                        FolderEditSheet(
++                            folderId = 0,
++                            initialTitle = context.getString(R.string.nova_drawer_new_tab),
++                            itemCount = 0,
++                            onRename = { _, title -> if (title.isNotBlank()) DrawerTabs.create(title) },
++                            onNavigate = {},
++                            onDismiss = { bottomSheetHandler.hide() },
++                            hideAppPicker = true,
++                        )
++                    }
++                },
++            )
++            ClickablePreference(
++                label = allLabel,
++                subtitle = stringResource(R.string.nova_drawer_tab_all_summary),
++            ) {
++                bottomSheetHandler.show {
++                    FolderEditSheet(
++                        folderId = DrawerTabs.ALL,
++                        initialTitle = allLabel,
++                        itemCount = 0,
++                        onRename = { _, title -> DrawerTabs.rename(DrawerTabs.ALL, title) },
++                        onNavigate = {},
++                        onDismiss = { bottomSheetHandler.hide() },
++                        hideAppPicker = true,
++                    )
++                }
++            }
++        }
++        if (entries.isNotEmpty()) {
++            ReorderablePreferenceGroup(
++                label = null,
++                items = entries,
++                defaultList = entries,
++                onOrderChange = { ordered -> DrawerTabs.reorder(ordered.map { it.id }) },
++            ) { entry, _, _ ->
++                val interactionSource = remember { MutableInteractionSource() }
++                FolderItem(
++                    folderEntry = entry,
++                    onItemClick = {
++                        bottomSheetHandler.show {
++                            FolderEditSheet(
++                                folderId = entry.id,
++                                initialTitle = entry.title,
++                                itemCount = entry.itemComponentKeys.size,
++                                onRename = { id, title -> if (title.isNotBlank()) DrawerTabs.rename(id, title) },
++                                onNavigate = {
++                                    bottomSheetHandler.hide()
++                                    navController.navigate(DrawerTabApps(it))
++                                },
++                                onDismiss = { bottomSheetHandler.hide() },
++                            )
++                        }
++                    },
++                    onItemDelete = { DrawerTabs.delete(it.id) },
++                    dragIndicator = {
++                        ReorderableDragHandle(
++                            interactionSource = interactionSource,
++                            scope = this,
++                        )
++                    },
++                    interactionSource = interactionSource,
++                )
++            }
++        }
++        PreferenceGroup(
++            heading = stringResource(R.string.nova_drawer_folders),
++            description = if (drawerList) null else stringResource(R.string.nova_drawer_folders_need_default),
++        ) {
++            NavigationActionPreference(
++                label = stringResource(R.string.app_drawer_folder),
++                destination = AppDrawerFolder,
++            )
++        }
++    }
++}
++
++/** Elegir las apps de una pestaña, con el mismo selector de las carpetas. */
++@Composable
++fun DrawerTabAppsPreference(tabId: Int, modifier: Modifier = Modifier) {
++    val context = LocalContext.current
++    val store = remember { DrawerTabs.init(context) }
++    val tabs by store.tabs.collectAsStateWithLifecycle()
++    val apps by appsState()
++    val tab = tabs.firstOrNull { it.id == tabId }
++
++    SelectAppsForDrawerFolder(
++        folderEntry = tab?.let { FolderEntry(id = it.id, title = it.title, itemComponentKeys = it.apps) },
++        apps = apps,
++        allFolderPackages = emptySet(),
++        onUpdate = { _, keys -> DrawerTabs.setApps(tabId, keys) },
++        modifier = modifier,
++    )
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+new file mode 100644
+index 0000000..1956a48
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+@@ -0,0 +1,134 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++import org.json.JSONArray
++import org.json.JSONObject
++
++/** Una pestaña propia del cajón, con las apps elegidas (ComponentKey en texto). */
++data class DrawerTab(
++    val id: Int,
++    val title: String,
++    val apps: List<String> = emptyList(),
++)
++
++/**
++ * Pestañas del cajón al estilo Nova (launcher_xiaomi).
++ *
++ * La primera pestaña, «Todas», no se guarda: muestra el cajón de siempre, con sus
++ * carpetas. Las demás muestran solo sus apps. Se guardan en un archivo de
++ * preferencias propio, para no tocar los ajustes de Lawnchair.
++ */
++object DrawerTabs {
++
++    /** Id de la pestaña «Todas». */
++    const val ALL = 0
++
++    private const val FILE = "launcher_xiaomi_drawer"
++    private const val KEY_TABS = "tabs"
++    private const val KEY_ALL_TITLE = "all_title"
++
++    private var loaded = false
++    private lateinit var appContext: Context
++
++    private val _tabs = MutableStateFlow<List<DrawerTab>>(emptyList())
++    val tabs: StateFlow<List<DrawerTab>> = _tabs.asStateFlow()
++
++    private val _allTitle = MutableStateFlow("")
++    /** Nombre de la pestaña «Todas» (vacío: el nombre por defecto). */
++    val allTitle: StateFlow<String> = _allTitle.asStateFlow()
++
++    private val _selected = MutableStateFlow(ALL)
++    /** Pestaña elegida en el cajón. No se guarda: al reiniciar vuelve a «Todas». */
++    val selected: StateFlow<Int> = _selected.asStateFlow()
++
++    @Synchronized
++    fun init(context: Context): DrawerTabs {
++        if (!loaded) {
++            appContext = context.applicationContext
++            val prefs = appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
++            _tabs.value = parse(prefs.getString(KEY_TABS, null))
++            _allTitle.value = prefs.getString(KEY_ALL_TITLE, null).orEmpty()
++            loaded = true
++        }
++        return this
++    }
++
++    /** Apps de la pestaña elegida, o null si es «Todas» (sin filtro). */
++    fun selectedApps(): Set<String>? {
++        val id = _selected.value
++        if (id == ALL) return null
++        return _tabs.value.firstOrNull { it.id == id }?.apps?.toSet()
++    }
++
++    fun select(id: Int) {
++        _selected.value = if (id == ALL || _tabs.value.any { it.id == id }) id else ALL
++    }
++
++    fun create(title: String) = edit { tabs ->
++        val id = (tabs.maxOfOrNull { it.id } ?: ALL) + 1
++        tabs + DrawerTab(id, title.trim())
++    }
++
++    fun rename(id: Int, title: String) {
++        if (id == ALL) {
++            _allTitle.value = title.trim()
++            prefs().edit().putString(KEY_ALL_TITLE, _allTitle.value).apply()
++            return
++        }
++        edit { tabs -> tabs.map { if (it.id == id) it.copy(title = title.trim()) else it } }
++    }
++
++    fun delete(id: Int) {
++        edit { tabs -> tabs.filterNot { it.id == id } }
++        if (_selected.value == id) _selected.value = ALL
++    }
++
++    fun setApps(id: Int, apps: List<String>) = edit { tabs ->
++        tabs.map { if (it.id == id) it.copy(apps = apps) else it }
++    }
++
++    fun reorder(ids: List<Int>) = edit { tabs ->
++        val byId = tabs.associateBy { it.id }
++        ids.mapNotNull { byId[it] } + tabs.filterNot { it.id in ids }
++    }
++
++    private fun prefs() = appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
++
++    @Synchronized
++    private fun edit(change: (List<DrawerTab>) -> List<DrawerTab>) {
++        check(loaded) { "DrawerTabs.init() no se llamó" }
++        val newTabs = change(_tabs.value)
++        _tabs.value = newTabs
++        prefs().edit().putString(KEY_TABS, serialize(newTabs)).apply()
++    }
++
++    private fun serialize(tabs: List<DrawerTab>): String = JSONArray().apply {
++        tabs.forEach { tab ->
++            put(
++                JSONObject()
++                    .put("id", tab.id)
++                    .put("title", tab.title)
++                    .put("apps", JSONArray(tab.apps)),
++            )
++        }
++    }.toString()
++
++    private fun parse(json: String?): List<DrawerTab> {
++        if (json.isNullOrEmpty()) return emptyList()
++        return runCatching {
++            val array = JSONArray(json)
++            (0 until array.length()).map { i ->
++                val obj = array.getJSONObject(i)
++                val apps = obj.optJSONArray("apps") ?: JSONArray()
++                DrawerTab(
++                    id = obj.getInt("id"),
++                    title = obj.optString("title"),
++                    apps = (0 until apps.length()).map { apps.getString(it) },
++                )
++            }
++        }.getOrDefault(emptyList())
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
+new file mode 100644
+index 0000000..754f0a2
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabsRow.kt
+@@ -0,0 +1,168 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import android.content.Intent
++import android.net.Uri
++import android.util.AttributeSet
++import android.util.TypedValue
++import android.view.Gravity
++import android.view.View
++import android.widget.Button
++import android.widget.HorizontalScrollView
++import android.widget.LinearLayout
++import com.android.launcher3.R
++import com.android.launcher3.allapps.FloatingHeaderRow
++import com.android.launcher3.allapps.FloatingHeaderView
++import com.android.launcher3.anim.AlphaUpdateListener
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.cancel
++import kotlinx.coroutines.flow.combine
++import kotlinx.coroutines.flow.launchIn
++import kotlinx.coroutines.flow.onEach
++
++/**
++ * Fila de pestañas del cajón (launcher_xiaomi): «Todas» y las pestañas propias.
++ * Solo aparece si hay al menos una pestaña propia. Un toque elige la pestaña;
++ * mantener presionado abre los ajustes de «Grupos del cajón».
++ */
++class DrawerTabsRow @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : HorizontalScrollView(context, attrs), FloatingHeaderRow {
++
++    private val chips = LinearLayout(context).apply {
++        orientation = LinearLayout.HORIZONTAL
++        gravity = Gravity.CENTER_VERTICAL
++    }
++    private val pillHeight = resources.getDimensionPixelSize(R.dimen.all_apps_header_pill_height)
++    private val marginTop = resources.getDimensionPixelSize(R.dimen.all_apps_tabs_margin_top)
++    private val gap = dp(8)
++
++    private var parentHeader: FloatingHeaderView? = null
++    private var scope: CoroutineScope? = null
++    private var hasTabs = false
++
++    init {
++        isHorizontalScrollBarEnabled = false
++        clipToPadding = false
++        overScrollMode = OVER_SCROLL_NEVER
++        addView(chips, LayoutParams(LayoutParams.WRAP_CONTENT, pillHeight))
++        DrawerTabs.init(context)
++        visibility = GONE
++    }
++
++    override fun onAttachedToWindow() {
++        super.onAttachedToWindow()
++        val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
++        scope = newScope
++        combine(DrawerTabs.tabs, DrawerTabs.selected, DrawerTabs.allTitle) { tabs, selected, allTitle ->
++            Triple(tabs, selected, allTitle)
++        }.onEach { (tabs, selected, allTitle) -> bind(tabs, selected, allTitle) }
++            .launchIn(newScope)
++    }
++
++    override fun onDetachedFromWindow() {
++        scope?.cancel()
++        scope = null
++        super.onDetachedFromWindow()
++    }
++
++    private fun bind(tabs: List<DrawerTab>, selected: Int, allTitle: String) {
++        chips.removeAllViews()
++        val allLabel = allTitle.ifEmpty { context.getString(R.string.nova_drawer_tab_all) }
++        addChip(DrawerTabs.ALL, allLabel, selected == DrawerTabs.ALL)
++        tabs.forEach { addChip(it.id, it.title, it.id == selected) }
++
++        val nowHasTabs = tabs.isNotEmpty()
++        if (nowHasTabs != hasTabs) {
++            hasTabs = nowHasTabs
++            visibility = if (hasTabs) VISIBLE else GONE
++            parentHeader?.onHeightUpdated()
++        }
++    }
++
++    private fun addChip(id: Int, label: String, isSelected: Boolean) {
++        val chip = Button(context, null, 0, R.style.AllAppsPersonalWorkTabStyle).apply {
++            text = label
++            isAllCaps = false
++            minWidth = 0
++            minimumWidth = 0
++            minHeight = 0
++            minimumHeight = 0
++            setPadding(dp(18), 0, dp(18), 0)
++            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
++            setBackgroundResource(R.drawable.all_apps_tabs_background)
++            setTextColor(context.getColorStateList(R.color.all_apps_tab_text))
++            this.isSelected = isSelected
++            setOnClickListener {
++                DrawerTabs.select(id)
++                parentHeader?.reset(false)
++            }
++            setOnLongClickListener {
++                openSettings()
++                true
++            }
++        }
++        val lp = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, pillHeight)
++        if (chips.childCount > 0) lp.marginStart = gap
++        chips.addView(chip, lp)
++        if (isSelected) post { requestChildRectangleOnScreenCompat(chip) }
++    }
++
++    private fun requestChildRectangleOnScreenCompat(child: View) {
++        val left = child.left - gap
++        val right = child.right + gap
++        if (left < scrollX) smoothScrollTo(left, 0)
++        else if (right > scrollX + width) smoothScrollTo(right - width, 0)
++    }
++
++    private fun openSettings() {
++        runCatching {
++            context.startActivity(
++                Intent(Intent.ACTION_VIEW, Uri.parse(SETTINGS_URI))
++                    .setPackage(context.packageName)
++                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
++            )
++        }
++    }
++
++    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
++
++    // ── FloatingHeaderRow ──────────────────────────────────────────────
++
++    override fun setup(parent: FloatingHeaderView, allRows: Array<FloatingHeaderRow>, tabsHidden: Boolean) {
++        parentHeader = parent
++    }
++
++    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
++        super.onMeasure(
++            widthMeasureSpec,
++            MeasureSpec.makeMeasureSpec(pillHeight, MeasureSpec.EXACTLY),
++        )
++    }
++
++    override fun getExpectedHeight(): Int =
++        if (visibility == GONE) 0 else pillHeight + marginTop
++
++    override fun shouldDraw(): Boolean = visibility != GONE
++
++    override fun hasVisibleContent(): Boolean = hasTabs
++
++    override fun isVisible(): Boolean = visibility == VISIBLE
++
++    override fun setVerticalScroll(scroll: Int, isScrolledOut: Boolean) {
++        if (!isScrolledOut) translationY = scroll.toFloat()
++        alpha = if (isScrolledOut) 0f else 1f
++        if (visibility != GONE) AlphaUpdateListener.updateVisibility(this)
++    }
++
++    override fun getTypeClass(): Class<out FloatingHeaderRow> = DrawerTabsRow::class.java
++
++    override fun getFocusedChild(): View? = super.getFocusedChild()
++
++    companion object {
++        const val SETTINGS_URI = "lawnchair://settings/drawer-groups"
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/ui/preferences/destinations/AppDrawerPreferences.kt b/lawnchair/src/app/lawnchair/ui/preferences/destinations/AppDrawerPreferences.kt
+index 3338332..0a0954b 100644
+--- a/lawnchair/src/app/lawnchair/ui/preferences/destinations/AppDrawerPreferences.kt
++++ b/lawnchair/src/app/lawnchair/ui/preferences/destinations/AppDrawerPreferences.kt
+@@ -81,6 +81,7 @@ fun AppDrawerPreferences(
+                 AppDrawerFolderPreferenceItem()
+             }
+         }
++        app.lawnchair.nova.NovaDrawerPreferenceItems()
+         val hiddenApps = prefs2.hiddenApps.getAdapter().state.value
+         PreferenceGroup(heading = stringResource(id = R.string.general_label)) {
+             NavigationActionPreference(
+diff --git a/lawnchair/src/app/lawnchair/ui/preferences/navigation/PreferenceNavigation.kt b/lawnchair/src/app/lawnchair/ui/preferences/navigation/PreferenceNavigation.kt
+index 155a980..a7d5e05 100644
+--- a/lawnchair/src/app/lawnchair/ui/preferences/navigation/PreferenceNavigation.kt
++++ b/lawnchair/src/app/lawnchair/ui/preferences/navigation/PreferenceNavigation.kt
+@@ -176,6 +176,13 @@ fun PreferenceNavigation(
+         composable<AppDrawerFolder>(
+             deepLinks = getDeepLink(AppDrawerFolder),
+         ) { AppDrawerFoldersPreference() }
++        composable<DrawerGroups>(
++            deepLinks = getDeepLink(DrawerGroups),
++        ) { app.lawnchair.nova.DrawerGroupsPreference() }
++        composable<DrawerTabApps> { backStackEntry ->
++            val route: DrawerTabApps = backStackEntry.toRoute()
++            app.lawnchair.nova.DrawerTabAppsPreference(route.id)
++        }
+ 
+         composable<Search>(
+             deepLinks = getDeepLink(Search()),
+diff --git a/lawnchair/src/app/lawnchair/ui/preferences/navigation/PreferenceRoutes.kt b/lawnchair/src/app/lawnchair/ui/preferences/navigation/PreferenceRoutes.kt
+index 35f39d3..cebd2cb 100644
+--- a/lawnchair/src/app/lawnchair/ui/preferences/navigation/PreferenceRoutes.kt
++++ b/lawnchair/src/app/lawnchair/ui/preferences/navigation/PreferenceRoutes.kt
+@@ -176,6 +176,15 @@ data object AppDrawerFolder : PreferenceRoute, PreferenceDeepLink {
+ @Serializable
+ data class AppDrawerAppListToFolder(val id: Int) : PreferenceRoute
+ 
++// Grupos del cajón al estilo Nova (launcher_xiaomi)
++@Serializable
++data object DrawerGroups : PreferenceRoute, PreferenceDeepLink {
++    override val deepLink = "$URI/drawer-groups"
++}
++
++@Serializable
++data class DrawerTabApps(val id: Int) : PreferenceRoute
++
+ // Search section routes
+ @Serializable
+ data class SearchProviderPreference(val id: SearchProviderId) :
+diff --git a/quickstep/res/layout/floating_header_content.xml b/quickstep/res/layout/floating_header_content.xml
+index 0021e22..e7e1e82 100644
+--- a/quickstep/res/layout/floating_header_content.xml
++++ b/quickstep/res/layout/floating_header_content.xml
+@@ -7,6 +7,14 @@
+         android:importantForAccessibility="yes"
+         android:layout_height="wrap_content" />
+ 
++    <!-- Pestañas del cajón (launcher_xiaomi) -->
++
++    <app.lawnchair.nova.DrawerTabsRow
++        android:id="@+id/nova_drawer_tabs_row"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="@dimen/all_apps_tabs_margin_top" />
++
+     <com.android.launcher3.appprediction.AppsDividerView
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"

@@ -241,7 +241,7 @@ index ff07a91..ae43756 100644
  </com.android.launcher3.AppWidgetResizeFrame>
 \ No newline at end of file
 diff --git a/src/com/android/launcher3/AppWidgetResizeFrame.java b/src/com/android/launcher3/AppWidgetResizeFrame.java
-index 0673284..f627701 100644
+index 0673284..31e7e0f 100644
 --- a/src/com/android/launcher3/AppWidgetResizeFrame.java
 +++ b/src/com/android/launcher3/AppWidgetResizeFrame.java
 @@ -92,6 +92,8 @@ public class AppWidgetResizeFrame extends AbstractFloatingView implements View.O
@@ -259,9 +259,9 @@ index 0673284..f627701 100644
  
 +        mReplaceButton = findViewById(R.id.nova_widget_replace_button);
 +        mReplaceButton.setOnClickListener(view -> {
-+            LauncherAppWidgetHostView widgetView = mWidgetView;
++            LauncherAppWidgetHostView replacedView = mWidgetView;
 +            close(false);
-+            app.lawnchair.nova.WidgetReplacer.show(mLauncher, widgetView);
++            app.lawnchair.nova.WidgetReplacer.show(mLauncher, replacedView);
 +        });
          mReconfigureButton = (ImageButton) findViewById(R.id.widget_reconfigure_button);
          if (info.isReconfigurable()) {

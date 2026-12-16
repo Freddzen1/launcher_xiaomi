@@ -1,0 +1,43 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/PrivateSection.kt b/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
+index c0453c0..be3ccba 100644
+--- a/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
++++ b/lawnchair/src/app/lawnchair/nova/PrivateSection.kt
+@@ -21,6 +21,8 @@ import com.android.launcher3.util.Themes
+  */
+ object PrivateSection {
+ 
++    private const val SIDE_INSET_DP = 14
++
+     @JvmStatic
+     fun createView(inflater: LayoutInflater, parent: ViewGroup, apps: AlphabeticalAppsList<*>): View {
+         val view = inflater.inflate(R.layout.private_space_header, parent, false)
+@@ -32,6 +34,9 @@ object PrivateSection {
+         (view.layoutParams as? ViewGroup.MarginLayoutParams)?.apply {
+             height = (80 * density).toInt()
+             topMargin = (24 * density).toInt()
++            // Separado de la barra de desplazamiento de la derecha (y parejo a la izquierda).
++            leftMargin = (SIDE_INSET_DP * density).toInt()
++            rightMargin = (SIDE_INSET_DP * density).toInt()
+         }
+         view.findViewById<View>(R.id.ps_settings_button)?.visibility = View.GONE
+         view.findViewById<View>(R.id.ps_transition_image)?.visibility = View.GONE
+@@ -94,6 +99,7 @@ object PrivateSection {
+         }
+         private val radius = context.resources
+             .getDimensionPixelSize(R.dimen.all_apps_recycler_view_decorator_group_radius).toFloat()
++        private val inset = SIDE_INSET_DP * context.resources.displayMetrics.density
+         private val rect = RectF()
+         private val path = Path()
+ 
+@@ -118,9 +124,9 @@ object PrivateSection {
+             }
+             if (top.isNaN()) return
+             rect.set(
+-                parent.paddingLeft.toFloat(),
++                parent.paddingLeft + inset,
+                 top,
+-                (parent.width - parent.paddingRight).toFloat(),
++                parent.width - parent.paddingRight - inset,
+                 bottom,
+             )
+             val tr = if (sawHeader) radius else 0f

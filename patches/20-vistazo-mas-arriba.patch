@@ -1,21 +1,11 @@
 diff --git a/lawnchair/res/values/nova_dimens.xml b/lawnchair/res/values/nova_dimens.xml
-index 614a100..98eea28 100644
+index 614a100..fc1117f 100644
 --- a/lawnchair/res/values/nova_dimens.xml
 +++ b/lawnchair/res/values/nova_dimens.xml
-@@ -1,14 +1,5 @@
- <?xml version="1.0" encoding="utf-8"?>
--<!-- Medidas del cuadro multimedia del cajón (launcher_xiaomi). -->
- <resources>
--    <dimen name="nova_media_card_margin_top">8dp</dimen>
--    <dimen name="nova_media_card_padding">16dp</dimen>
--    <dimen name="nova_media_card_padding_bottom">10dp</dimen>
--    <dimen name="nova_media_card_radius">28dp</dimen>
--    <dimen name="nova_media_top_row_height">36dp</dimen>
--    <dimen name="nova_media_middle_height">64dp</dimen>
--    <dimen name="nova_media_controls_height">44dp</dimen>
--    <dimen name="nova_media_play_width">76dp</dimen>
--    <dimen name="nova_media_play_height">56dp</dimen>
--    <dimen name="nova_media_play_radius">20dp</dimen>
+@@ -11,4 +11,6 @@
+     <dimen name="nova_media_play_width">76dp</dimen>
+     <dimen name="nova_media_play_height">56dp</dimen>
+     <dimen name="nova_media_play_radius">20dp</dimen>
 +    <!-- Cuánto sube «De un vistazo» en el inicio (launcher_xiaomi) -->
 +    <dimen name="nova_smartspace_raise">28dp</dimen>
  </resources>

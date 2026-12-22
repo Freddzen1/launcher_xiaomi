@@ -1,0 +1,37 @@
+diff --git a/lawnchair/res/values/nova_dimens.xml b/lawnchair/res/values/nova_dimens.xml
+index 614a100..98eea28 100644
+--- a/lawnchair/res/values/nova_dimens.xml
++++ b/lawnchair/res/values/nova_dimens.xml
+@@ -1,14 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- Medidas del cuadro multimedia del cajón (launcher_xiaomi). -->
+ <resources>
+-    <dimen name="nova_media_card_margin_top">8dp</dimen>
+-    <dimen name="nova_media_card_padding">16dp</dimen>
+-    <dimen name="nova_media_card_padding_bottom">10dp</dimen>
+-    <dimen name="nova_media_card_radius">28dp</dimen>
+-    <dimen name="nova_media_top_row_height">36dp</dimen>
+-    <dimen name="nova_media_middle_height">64dp</dimen>
+-    <dimen name="nova_media_controls_height">44dp</dimen>
+-    <dimen name="nova_media_play_width">76dp</dimen>
+-    <dimen name="nova_media_play_height">56dp</dimen>
+-    <dimen name="nova_media_play_radius">20dp</dimen>
++    <!-- Cuánto sube «De un vistazo» en el inicio (launcher_xiaomi) -->
++    <dimen name="nova_smartspace_raise">28dp</dimen>
+ </resources>
+diff --git a/src/com/android/launcher3/Workspace.java b/src/com/android/launcher3/Workspace.java
+index d0dcbf6..e574fe7 100644
+--- a/src/com/android/launcher3/Workspace.java
++++ b/src/com/android/launcher3/Workspace.java
+@@ -713,6 +713,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
+                 mFirstPagePinnedItem, 0, R.id.search_container_workspace, lp, true)) {
+             Log.e(TAG, "Failed to add to item at (0, 0) to CellLayout");
+         }
++        // «De un vistazo» un poco más arriba, sin llegar a la cámara (launcher_xiaomi).
++        mFirstPagePinnedItem.setTranslationY(
++                mLauncher.getDeviceProfile().getDeviceProperties().isLandscape()
++                        ? 0
++                        : -getResources().getDimension(R.dimen.nova_smartspace_raise));
+     }
+ 
+     public void removeAllWorkspaceScreens() {

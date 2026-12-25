@@ -74,11 +74,12 @@ for d in DISENOS:
     sh(f"input swipe {W * 9 // 10} {Y} {W * 2 // 10} {Y} 2500 >/dev/null 2>&1 &"); rafaga(f"a1_deslizar_{k}", 6); time.sleep(3); caso(d, "a", ["greeting"], ["twitter"])
     velocidad(1); inicio(2); dedo(); arriba(f"a2_quieto_{k}"); velocidad(20)
     orden("com.twitter.android", "mas", 6); rafaga(f"a3_numero_{k}", 6); time.sleep(6)
-    if LEER: print(lee("con uno más"))
+    if LEER and "6" not in lee("con uno más"): fallas.append("el número no cambió")
     orden("com.google.android.googlequicksearchbox", "clima", 21); rafaga(f"a4_misma_foto_{k}", 2)
     dormir(); rafaga(f"a5_enciende_{k}", 9, DESPIERTA); time.sleep(14); arriba(f"a5_enciende_{k}_fin")
     ajustes(3); sh("input keyevent HOME"); time.sleep(1); rafaga(f"a6_vuelve_de_app_{k}", 2)
     orden("com.google.android.googlequicksearchbox", "clima", 17); rafaga(f"a7_otro_clima_{k}", 6); time.sleep(12); arriba(f"a7_otro_clima_{k}_fin")
+    if LEER and "17°" not in " ".join(lee("con otro clima")): fallas.append("el clima no cambió")
     if d == "EXPRESSIVE":
         velocidad(1); dedo(vuelve=True); arriba("a8_saludo"); velocidad(20); dormir(); sh(DESPIERTA); time.sleep(3); arriba("a8_saludo_enciende")
         sh(f"input swipe {W * 9 // 10} {Y} {W // 10} {Y} 900"); rafaga("a8_llega_al_clima", 7); time.sleep(14); arriba("a8_fin")

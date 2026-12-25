@@ -222,10 +222,10 @@ index 96853cf..048f7b6 100644
  }
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
 new file mode 100644
-index 0000000..0998f58
+index 0000000..ee3bbde
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
-@@ -0,0 +1,526 @@
+@@ -0,0 +1,530 @@
 +package app.lawnchair.nova.glance
 +
 +import android.annotation.SuppressLint
@@ -249,6 +249,8 @@ index 0000000..0998f58
 +import android.widget.ImageView
 +import android.widget.LinearLayout
 +import androidx.core.graphics.ColorUtils
++import app.lawnchair.launcherNullable
++import com.android.launcher3.LauncherState
 +import com.android.launcher3.R
 +import kotlin.math.PI
 +import kotlin.math.min
@@ -275,7 +277,9 @@ index 0000000..0998f58
 +
 +    init {
 +        dots.long = true
-+        spin.sees = pager::sees
++        // Con el cajón o los recientes encima, el inicio sigue ahí detrás.
++        val launcher = context.launcherNullable
++        spin.sees = { pager.sees(it) && launcher?.isInState(LauncherState.NORMAL) != false }
 +        addView(pager, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
 +        head.clipChildren = false
 +        head.addView(hello, LayoutParams(WRAP_CONTENT, dp(LINE)))
@@ -754,7 +758,7 @@ index 0000000..0998f58
 +}
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceDisc.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceDisc.kt
 new file mode 100644
-index 0000000..bfc35e4
+index 0000000..ab71860
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceDisc.kt
 @@ -0,0 +1,278 @@
@@ -787,7 +791,7 @@ index 0000000..bfc35e4
 +/** Les avisa a los discos si el inicio está a la vista. */
 +internal class GlanceSpin {
 +
-+    /** Si la página de ese disco es la que se ve. */
++    /** Si se está viendo la página de ese disco. */
 +    var sees: (View) -> Boolean = { true }
 +
 +    private val discs = LinkedHashSet<GlanceDisc>()
@@ -1904,10 +1908,18 @@ index 1440a92..c40ffc9 100644
                  detail = detail,
                  icon = context.glanceIcon(R.drawable.nova_glance_wave),
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
-index f7011a4..d77caaf 100644
+index f7011a4..12e1926 100644
 --- a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
-@@ -63,7 +63,7 @@ class GlanceContainer @JvmOverloads constructor(
+@@ -24,6 +24,7 @@ import com.android.launcher3.R
+ import com.android.launcher3.logging.StatsLogManager
+ import com.android.launcher3.util.ScreenOnTracker
+ import com.android.launcher3.views.OptionsPopupView
++import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
+ import kotlinx.coroutines.CoroutineScope
+@@ -63,7 +64,7 @@ class GlanceContainer @JvmOverloads constructor(
          val centered = (height - glance.usualHeight * scale) / 2
          val lowest = height - glance.height * scale
          glance.translationY = min(centered, lowest) - lowest / 2
@@ -1916,7 +1928,7 @@ index f7011a4..d77caaf 100644
      }
  
      private fun openOptions() {
-@@ -106,10 +106,13 @@ class GlanceContainer @JvmOverloads constructor(
+@@ -106,10 +107,13 @@ class GlanceContainer @JvmOverloads constructor(
           */
          @JvmStatic
          fun raise(item: View, block: View) {
@@ -1932,7 +1944,7 @@ index f7011a4..d77caaf 100644
              item.translationY = if (landscape) 0f else -min(resources.getDimension(R.dimen.nova_glance_raise), room).coerceAtLeast(0f)
          }
      }
-@@ -129,7 +132,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -129,7 +133,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
      private val screen = object : ScreenOnTracker.ScreenOnListener {
          // Avisan desde otro hilo.
          override fun onScreenOnChanged(isOn: Boolean) {
@@ -1941,7 +1953,7 @@ index f7011a4..d77caaf 100644
          }
  
          override fun onUserPresent() {
-@@ -137,6 +140,9 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -137,6 +141,9 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
          }
      }
  
@@ -1951,7 +1963,7 @@ index f7011a4..d77caaf 100644
      /** Lo que mide el de Lawnchair. */
      val usualHeight = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
  
-@@ -156,8 +162,11 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -156,8 +163,11 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
          val right = profile.widgetPadding.right
          skin = when (new) {
              GlanceDesign.CLASSIC -> ClassicSkin(context, previewMode, left, right)
@@ -1965,7 +1977,7 @@ index f7011a4..d77caaf 100644
      }
  
      override fun onVisibilityAggregated(isVisible: Boolean) {
-@@ -179,7 +188,14 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -179,7 +189,14 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
      /** No siempre se esconde el inicio al apagar la pantalla: si seguía a la vista, avisa ella. */
      private fun wake() {
          val locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
@@ -1981,7 +1993,7 @@ index f7011a4..d77caaf 100644
      }
  
      private fun welcome() {
-@@ -194,6 +210,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -194,6 +211,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
          if (hiddenAt > 0 && SystemClock.elapsedRealtime() - hiddenAt > AWAY) skin?.toFirst()
          val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
          scope = newScope
@@ -1989,7 +2001,7 @@ index f7011a4..d77caaf 100644
          guarded {
              Glance.config.onEach { config -> guarded { setDesign(config.design) } }.launchIn(newScope)
              GlanceCenter.get(context).state.onEach { state -> guarded { skin?.show(state) } }.launchIn(newScope)
-@@ -205,6 +222,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -205,6 +223,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
          if (scope == null) return
          scope?.cancel()
          scope = null
@@ -1997,3 +2009,19 @@ index f7011a4..d77caaf 100644
          hiddenAt = SystemClock.elapsedRealtime()
          // Si se apaga y se prende rápido, Android puede no avisar.
          if (context.getSystemService(PowerManager::class.java)?.isInteractive == false) slept = true
+@@ -223,11 +242,13 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         val tall = usualHeight + (skin?.below ?: 0)
+         val room = MeasureSpec.getSize(heightMeasureSpec)
+         val width = MeasureSpec.getSize(widthMeasureSpec)
+-        val scale = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0 || room >= usualHeight) {
++        // Con el saludo no queda aire arriba: tiene que caber desde ahí hasta los puntos.
++        val needed = max(usualHeight, tall - air)
++        val scale = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0 || room >= needed) {
+             1f
+         } else {
+             // En pantallas bajitas se achica entero, igual que el de Lawnchair.
+-            room.toFloat() / usualHeight
++            room.toFloat() / needed
+         }
+         super.onMeasure(
+             MeasureSpec.makeMeasureSpec((width / scale).roundToInt(), MeasureSpec.EXACTLY),

@@ -1,0 +1,215 @@
+diff --git a/lawnchair/AndroidManifest.xml b/lawnchair/AndroidManifest.xml
+index e5c4440..82dbadf 100644
+--- a/lawnchair/AndroidManifest.xml
++++ b/lawnchair/AndroidManifest.xml
+@@ -26,6 +26,9 @@
+     <uses-permission android:name="com.google.android.apps.nexuslauncher.permission.QSB" />
+     <uses-permission android:name="com.kieronquinn.app.smartspacer.permission.ACCESS_SMARTSPACER"/>
+     <uses-permission android:name="android.permission.READ_CONTACTS" />
++    <!-- «De un vistazo» propio (launcher_xiaomi): se piden solo al prender Calendario o Gmail. -->
++    <uses-permission android:name="android.permission.READ_CALENDAR" />
++    <uses-permission android:name="com.google.android.gm.permission.READ_CONTENT_PROVIDER" />
+     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+     <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+     <uses-permission android:name="android.permission.READ_MEDIA_VISUAL_USER_SELECTED" />
+diff --git a/lawnchair/res/values/config.xml b/lawnchair/res/values/config.xml
+index 8e0ddbf..66fde64 100644
+--- a/lawnchair/res/values/config.xml
++++ b/lawnchair/res/values/config.xml
+@@ -88,7 +88,7 @@
+     <string name="config_default_app_drawer_bg_color" translatable="false">default</string>
+ 
+     <!-- which smartspace mode to use by default -->
+-    <string name="config_default_smartspace_mode" translatable="false">lawnchair</string>
++    <string name="config_default_smartspace_mode" translatable="false">nova</string>
+ 
+     <!-- which time format to use by default on smartspace -->
+     <string name="config_default_smartspace_time_format" translatable="false">system</string>
+diff --git a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+index b565bdd..c2c83c2 100644
+--- a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
++++ b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+@@ -142,7 +142,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+                 app.lawnchair.nova.BarWidgetFrame(
+                     context,
+                     app.lawnchair.nova.BarWidgets.DRAWER,
+-                    listOf(qsbShell, ViewCompat.requireViewById(this, R.id.search_wrapper)),
++                    listOf<View>(qsbShell, ViewCompat.requireViewById<View>(this, R.id.search_wrapper)),
+                 ),
+                 LayoutParams(
+                     LayoutParams.MATCH_PARENT,
+diff --git a/lawnchair/src/app/lawnchair/nova/BarWidgets.kt b/lawnchair/src/app/lawnchair/nova/BarWidgets.kt
+index 16feb63..2a3a21c 100644
+--- a/lawnchair/src/app/lawnchair/nova/BarWidgets.kt
++++ b/lawnchair/src/app/lawnchair/nova/BarWidgets.kt
+@@ -42,6 +42,9 @@ object BarWidgets {
+     const val DOCK = "dock"
+     const val DRAWER = "drawer"
+ 
++    /** El widget de «De un vistazo», que se ve al deslizar. */
++    const val GLANCE = "glance"
++
+     private const val HOST_ID = 0x4E6F7661
+     private const val FILE = "launcher_xiaomi_bar_widgets"
+ 
+@@ -54,6 +57,7 @@ object BarWidgets {
+     private val slots = mapOf(
+         DOCK to MutableStateFlow(AppWidgetManager.INVALID_APPWIDGET_ID),
+         DRAWER to MutableStateFlow(AppWidgetManager.INVALID_APPWIDGET_ID),
++        GLANCE to MutableStateFlow(AppWidgetManager.INVALID_APPWIDGET_ID),
+     )
+ 
+     @Synchronized
+@@ -104,7 +108,11 @@ object BarWidgets {
+         init(context)
+         WidgetReplacer.showPicker(
+             context,
+-            if (slot == DOCK) R.string.nova_bar_widget_dock else R.string.nova_bar_widget_drawer,
++            when (slot) {
++                DOCK -> R.string.nova_bar_widget_dock
++                GLANCE -> R.string.nova_glance_widget
++                else -> R.string.nova_bar_widget_drawer
++            },
+             WidgetReplacer.allProviders(context).filter { !it.isCustomWidget }.toList(),
+             first = { fitsOneRow(it) },
+         ) { info ->
+@@ -247,11 +255,14 @@ class BarWidgetFrame(
+     }
+ 
+     override fun onInterceptTouchEvent(ev: MotionEvent): Boolean {
++        // En «De un vistazo» el menú de mantener presionado es el de todo el bloque.
++        if (slot == BarWidgets.GLANCE) return super.onInterceptTouchEvent(ev)
+         longPress.onTouchEvent(ev)
+         return longPress.hasPerformedLongPress()
+     }
+ 
+     override fun onTouchEvent(ev: MotionEvent): Boolean {
++        if (slot == BarWidgets.GLANCE) return super.onTouchEvent(ev)
+         longPress.onTouchEvent(ev)
+         return true
+     }
+@@ -301,7 +312,7 @@ class BarWidgetActivity : Activity() {
+         super.onCreate(savedInstanceState)
+         BarWidgets.init(this)
+         slot = intent.getStringExtra(EXTRA_SLOT).orEmpty()
+-        if (slot != BarWidgets.DOCK && slot != BarWidgets.DRAWER) {
++        if (slot != BarWidgets.DOCK && slot != BarWidgets.DRAWER && slot != BarWidgets.GLANCE) {
+             finish()
+             return
+         }
+diff --git a/lawnchair/src/app/lawnchair/smartspace/model/SmartspaceMode.kt b/lawnchair/src/app/lawnchair/smartspace/model/SmartspaceMode.kt
+index 12c8fcc..4bd610f 100644
+--- a/lawnchair/src/app/lawnchair/smartspace/model/SmartspaceMode.kt
++++ b/lawnchair/src/app/lawnchair/smartspace/model/SmartspaceMode.kt
+@@ -16,6 +16,7 @@ sealed class SmartspaceMode(
+             "google" -> GoogleSmartspace
+             "google_search" -> GoogleSearchSmartspace
+             "smartspacer" -> Smartspacer
++            "nova" -> NovaSmartspace
+             else -> LawnchairSmartspace
+         }
+ 
+@@ -23,6 +24,7 @@ sealed class SmartspaceMode(
+          * @return The list of all smartspace options
+          */
+         fun values() = listOf(
++            NovaSmartspace,
+             LawnchairSmartspace,
+             GoogleSmartspace,
+             GoogleSearchSmartspace,
+@@ -33,6 +35,15 @@ sealed class SmartspaceMode(
+     abstract fun isAvailable(context: Context): Boolean
+ }
+ 
++/** «De un vistazo» propio (launcher_xiaomi). */
++object NovaSmartspace : SmartspaceMode(
++    nameResourceId = R.string.nova_glance_mode,
++    layoutResourceId = R.layout.nova_glance_container,
++) {
++    override fun toString() = "nova"
++    override fun isAvailable(context: Context): Boolean = true
++}
++
+ object LawnchairSmartspace : SmartspaceMode(
+     nameResourceId = R.string.smartspace_mode_lawnchair,
+     layoutResourceId = R.layout.smartspace_container,
+diff --git a/lawnchair/src/app/lawnchair/ui/preferences/destinations/SmartspacePreferences.kt b/lawnchair/src/app/lawnchair/ui/preferences/destinations/SmartspacePreferences.kt
+index bb4ef7a..1d4ed25 100644
+--- a/lawnchair/src/app/lawnchair/ui/preferences/destinations/SmartspacePreferences.kt
++++ b/lawnchair/src/app/lawnchair/ui/preferences/destinations/SmartspacePreferences.kt
+@@ -36,11 +36,13 @@ import androidx.compose.ui.platform.LocalContext
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.viewinterop.AndroidView
++import app.lawnchair.nova.glance.GlancePreferences
+ import app.lawnchair.preferences.PreferenceAdapter
+ import app.lawnchair.preferences.getAdapter
+ import app.lawnchair.preferences2.preferenceManager2
+ import app.lawnchair.smartspace.SmartspaceViewContainer
+ import app.lawnchair.smartspace.model.LawnchairSmartspace
++import app.lawnchair.smartspace.model.NovaSmartspace
+ import app.lawnchair.smartspace.model.SmartspaceCalendar
+ import app.lawnchair.smartspace.model.SmartspaceMode
+ import app.lawnchair.smartspace.model.SmartspaceTimeFormat
+@@ -67,7 +69,6 @@ fun SmartspacePreferences(
+     modifier: Modifier = Modifier,
+ ) {
+     val preferenceManager2 = preferenceManager2()
+-    val smartspaceProvider = SmartspaceProvider.INSTANCE.get(LocalContext.current)
+     val smartspaceAdapter = preferenceManager2.enableSmartspace.getAdapter()
+     val smartspaceModeAdapter = preferenceManager2.smartspaceMode.getAdapter()
+     val selectedMode = smartspaceModeAdapter.state.value
+@@ -80,7 +81,16 @@ fun SmartspacePreferences(
+     ) {
+         if (fromWidget) {
+             SmartspacePreview()
+-            LawnchairSmartspaceSettings(smartspaceProvider)
++            LawnchairSmartspaceSettings(SmartspaceProvider.INSTANCE.get(LocalContext.current))
++        } else if (selectedMode == NovaSmartspace) {
++            MainSwitchPreference(
++                adapter = smartspaceAdapter,
++                label = stringResource(R.string.smartspace_widget_toggle_label),
++            ) {
++                GlancePreferences(
++                    provider = { SmartspaceProviderPreference(adapter = smartspaceModeAdapter) },
++                )
++            }
+         } else {
+             MainSwitchPreference(
+                 adapter = smartspaceAdapter,
+@@ -102,7 +112,7 @@ fun SmartspacePreferences(
+                 ) { targetState ->
+                     when (targetState) {
+                         LawnchairSmartspace -> {
+-                            LawnchairSmartspaceSettings(smartspaceProvider)
++                            LawnchairSmartspaceSettings(SmartspaceProvider.INSTANCE.get(LocalContext.current))
+                         }
+ 
+                         Smartspacer -> {
+diff --git a/src/com/android/launcher3/Workspace.java b/src/com/android/launcher3/Workspace.java
+index e574fe7..c54fc7c 100644
+--- a/src/com/android/launcher3/Workspace.java
++++ b/src/com/android/launcher3/Workspace.java
+@@ -714,10 +714,18 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
+             Log.e(TAG, "Failed to add to item at (0, 0) to CellLayout");
+         }
+         // «De un vistazo» un poco más arriba, sin llegar a la cámara (launcher_xiaomi).
+-        mFirstPagePinnedItem.setTranslationY(
+-                mLauncher.getDeviceProfile().getDeviceProperties().isLandscape()
+-                        ? 0
+-                        : -getResources().getDimension(R.dimen.nova_smartspace_raise));
++        // El propio se acomoda solo; el de Lawnchair, aquí. Así no se les corta nada.
++        View item = mFirstPagePinnedItem;
++        View lawnchairBlock = item.findViewById(R.id.bc_smartspace_view);
++        if (lawnchairBlock != null) {
++            item.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
++                    app.lawnchair.nova.glance.GlanceContainer.raise(v, lawnchairBlock));
++        } else if (!(item instanceof app.lawnchair.nova.glance.GlanceContainer)) {
++            item.setTranslationY(
++                    mLauncher.getDeviceProfile().getDeviceProperties().isLandscape()
++                            ? 0
++                            : -getResources().getDimension(R.dimen.nova_smartspace_raise));
++        }
+     }
+ 
+     public void removeAllWorkspaceScreens() {

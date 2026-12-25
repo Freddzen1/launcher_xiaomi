@@ -21,13 +21,25 @@ def suena():
     s = sh("dumpsys media_session | grep -m1 'state=PlaybackState'"); return "state=3" in s or "PLAYING" in s
 
 
-def cuadros(que, seg=10):
+def hilos(pid):
+    r = {}
+    for l in sh(f"cat /proc/{pid}/task/*/stat 2>/dev/null").splitlines():
+        m = re.match(r"\d+ \((.*)\) \S (.*)", l)
+        if m: v = m[2].split(); r[m[1]] = r.get(m[1], 0) + int(v[10]) + int(v[11])
+    return r
+
+
+def cuadros(que, seg=10, con_hilos=False):
     """Cuadros que dibuja el launcher y lo que usa del procesador, en [seg] segundos."""
     pid = sh(f"pidof {P}").split()[0]; tic = int(sh("getconf CLK_TCK").strip() or 100)
     cpu = lambda: sum(map(int, sh(f"cat /proc/{pid}/stat").rsplit(")", 1)[1].split()[11:13]))
-    sh(f"dumpsys gfxinfo {P} reset >/dev/null"); a = cpu(); t = time.time(); time.sleep(seg); b = cpu(); t = time.time() - t
+    n0 = hilos(pid) if con_hilos else {}; sh(f"dumpsys gfxinfo {P} reset >/dev/null"); a = cpu(); t = time.time(); time.sleep(seg); b = cpu(); t = time.time() - t
+    n = hilos(pid) if con_hilos else {}
     f = int((re.findall(r"Total frames rendered: (\d+)", sh(f"dumpsys gfxinfo {P}")) or ["-1"])[0])
-    r = f / t, 100 * (b - a) / tic / t; print(f"MEDIDA {que}: {r[0]:.1f} cuadros por segundo, {r[1]:.1f} % de un núcleo"); return r
+    r = f / t, 100 * (b - a) / tic / t; print(f"MEDIDA {que}: {r[0]:.1f} cuadros por segundo, {r[1]:.1f} % de un núcleo")
+    if n: print("  por hilo:", ", ".join(f"{k} {100 * (v - n0.get(k, 0)) / tic / t:.1f} %" for k, v in sorted(n.items(), key=lambda e: n0.get(e[0], 0) - e[1])[:6]))
+    if con_hilos: print("  ", " ".join(l.strip() for l in sh(f"dumpsys gfxinfo {P}").splitlines() if re.search("percentile|Janky frames:", l)))
+    return r
 
 
 def quieto(que, limite=1.5):
@@ -46,7 +58,7 @@ x, y = disco()
 
 paso("2. Gira y pausa")
 for i in range(3): arriba(f"2_gira_{i + 1}")
-con = cuadros("sonando, con el disco a la vista", 20)
+con = cuadros("sonando, con el disco a la vista", 20, True)
 if not 10 < con[0] < 32: fallas.append(f"el disco va a {con[0]:.1f} cuadros por segundo")
 sh(f"input tap {x} {y}"); time.sleep(2.5); print("¿suena?", suena()); arriba("2_pausa")
 if suena(): fallas.append("tocar el disco no pausó")
@@ -60,7 +72,7 @@ paso("3. Quieto cuando no se ve")
 deslizar(1); arriba("3_otra_pagina"); quieto("sonando, en la otra página del vistazo")
 sh(f"input swipe {W // 10} {y} {W * 9 // 10} {y} 1200"); time.sleep(2); arriba("3_vuelve"); v = cuadros("otra vez a la vista", 5)
 if v[0] < 10: fallas.append("no volvió a girar al regresar a su página")
-sh(f"input swipe {W // 2} {H * 8 // 10} {W // 2} {H * 2 // 10} 300"); time.sleep(3); foto("3_cajon", ancho=300); quieto("sonando, con el cajón abierto", 3)
+sh(f"input swipe {W * 6 // 10} {H * 6 // 10} {W * 6 // 10} {H // 10} 200"); time.sleep(3); foto("3_cajon", ancho=300); quieto("sonando, con el cajón abierto", 3)
 inicio(3); v = cuadros("al cerrar el cajón", 5)
 if v[0] < 10: fallas.append("no volvió a girar al cerrar el cajón")
 ajustes(4); sh("am start -a android.settings.SETTINGS"); time.sleep(4); quieto("sonando, con otra app encima")
@@ -85,7 +97,7 @@ sh("input keyevent BACK"); time.sleep(1)
 caso(["greeting", "music", "calendar"], ["weather", "whatsapp", "twitter"]); arriba("5_sin_permiso_calendario"); evento(25); caso(["greeting", "music", "calendar"], ["weather", "whatsapp", "twitter"]); arriba("5_clase_y_disco"); deslizar(1); arriba("5_clase_y_disco_2")
 orden("prueba.musica", "pausa", t="Vuelo nocturno"); time.sleep(2); arriba("5_pausa")
 orden("prueba.musica", "nada"); time.sleep(3); arriba("5_se_acaba"); cierres("música")
-sh(f"input tap {dp(40)} {dp(75)}"); time.sleep(4); r = sh("dumpsys activity activities | grep -m1 -iE 'ResumedActivity'").strip(); print("al tocar la fecha:", r)
+sh(f"input tap {dp(40)} {renglon()}"); time.sleep(4); r = sh("dumpsys activity activities | grep -m1 -iE 'ResumedActivity'").strip(); print("al tocar la fecha:", r)
 if P in r: fallas.append("tocar la fecha no abrió nada")
 inicio(3)
 

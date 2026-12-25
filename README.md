@@ -7,7 +7,7 @@ que aparece su inicio, un servicio de accesibilidad abre Lawnchair encima.
 - `overlay/`: los archivos nuevos (servicio, ajustes, textos).
 - `patches/`: cambios sobre el código de Lawnchair, como diffs de git (recorte de la
   cámara, grupos del cajón, cuadro multimedia, navegación de Maps, widgets en las barras, Privado,
-  «Preguntarle a Luna» en la búsqueda, «De un vistazo» propio).
+  «Preguntarle a Luna» en la búsqueda, «De un vistazo» propio, buscador del cajón).
 - `apply.py`: aplica `patches/`, copia `overlay/` sobre Lawnchair y registra el servicio en el manifest.
 - `.github/workflows/apk.yml`: baja Lawnchair (versión fija), aplica el modo y arma dos APK: `lawnchair-poco`
   (el de siempre, de prueba) y `lawnchair-poco-final` (el mismo, achicado y más ligero).
@@ -29,5 +29,14 @@ contadores de lo que falta abrir. Las ideas son de
   hora (y el clima en los celulares sin esa app), de [Open-Meteo](https://open-meteo.com) (CC BY
   4.0): va la ubicación aproximada de la ciudad que se elige a mano.
 - De los mensajes se lee solo cuántos hay.
+
+## Buscador del cajón
+
+El parche 29 rediseña el buscador: el cajón llega hasta el borde de arriba, todo va en un solo
+tono sacado del fondo de pantalla y lo único claro es lo que abre Enter.
+
+- Las apps van en tarjetas: la primera grande y las demás alrededor. Si es una sola, trae sus accesos directos.
+- El ícono se adapta a su tarjeta: si es temático se usa solo el dibujo; si no, va a todo color en forma de galleta.
+- «Buscar en la web», «Buscar más apps» y los ajustes se quedan abajo y suben con el teclado.
 
 Basado en [Lawnchair](https://github.com/LawnchairLauncher/lawnchair) (GPL-3.0).

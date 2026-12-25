@@ -1,0 +1,120 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+index 0ed25fa..92ea64d 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+@@ -392,7 +392,7 @@ private fun GlancePreview() {
+                     factory = { GlanceContainer(themed, null, previewMode = true) },
+                     modifier = Modifier
+                         .fillMaxWidth()
+-                        .height(108.dp),
++                        .height(114.dp),
+                 )
+             }
+         }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
+index c48073e..cd086fe 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
+@@ -50,6 +50,9 @@ internal abstract class GlanceSkin(
+ 
+     abstract fun show(state: GlanceState)
+ 
++    /** Cuánto más abajo que el bloque de Lawnchair llega este diseño, en píxeles. */
++    open val below: Int = 0
++
+     fun toFirst() = pager.toFirst()
+ 
+     /** En los ajustes, si no hay ninguna tarjeta ahora, se ve una de muestra que lo dice. */
+@@ -325,14 +328,16 @@ internal class ExpressiveSkin(context: Context, previewMode: Boolean, before: In
+         )
+         addView(
+             dots,
+-            LayoutParams(LayoutParams.MATCH_PARENT, dp(DOTS_HEIGHT)).apply {
+-                topMargin = dp(DOTS_TOP)
++            LayoutParams(LayoutParams.MATCH_PARENT, dp(DOTS_HEIGHT), Gravity.BOTTOM).apply {
+                 marginStart = before + dp(MARGIN + 1)
+             },
+         )
+         date.onTap(::openCalendar)
+     }
+ 
++    /** Para que los puntos no queden pegados a la tarjeta. */
++    override val below = dp(DOTS_AIR)
++
+     override fun show(state: GlanceState) {
+         if (date.text != state.date) date.text = state.date
+         showSky(state)
+@@ -596,7 +601,7 @@ internal class ExpressiveSkin(context: Context, previewMode: Boolean, before: In
+         const val ROOM = 3f
+         const val CARD = 56f
+         const val PILL = 35f
+-        const val DOTS_TOP = 98f
++        const val DOTS_AIR = 6.35f
+         const val DOTS_HEIGHT = 6f
+         const val PLAY_SCALE = 0.72f
+     }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
+index 1a64d21..52d1aba 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
+@@ -54,6 +54,12 @@ class GlanceContainer @JvmOverloads constructor(
+ 
+     override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+         super.onLayout(changed, left, top, right, bottom)
++        // Lo que baje de más este diseño sale del aire de abajo; si no alcanza, del de arriba,
++        // que está vacío. Así la fecha queda donde siempre y los puntos salen enteros.
++        val scale = glance.scaleY
++        val centered = (height - glance.usualHeight * scale) / 2
++        val lowest = height - glance.height * scale
++        glance.translationY = min(centered, lowest) - lowest / 2
+         if (!previewMode) raise(this, glance)
+     }
+ 
+@@ -99,7 +105,7 @@ class GlanceContainer @JvmOverloads constructor(
+         fun raise(item: View, block: View) {
+             val resources = item.resources
+             val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+-            val room = item.top + block.top + block.pivotY * (1 - block.scaleY) +
++            val room = item.top + block.y + block.pivotY * (1 - block.scaleY) +
+                 resources.getDimension(R.dimen.nova_glance_air) * block.scaleY
+             item.translationY = if (landscape) 0f else -min(resources.getDimension(R.dimen.nova_glance_raise), room).coerceAtLeast(0f)
+         }
+@@ -115,6 +121,9 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+     private var skin: GlanceSkin? = null
+     private var hiddenAt = 0L
+ 
++    /** Lo que mide el de Lawnchair. */
++    val usualHeight = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
++
+     init {
+         clipChildren = false
+         clipToPadding = false
+@@ -174,23 +183,23 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+     }
+ 
+     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+-        val wanted = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
++        val tall = usualHeight + (skin?.below ?: 0)
+         val room = MeasureSpec.getSize(heightMeasureSpec)
+         val width = MeasureSpec.getSize(widthMeasureSpec)
+-        val scale = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0 || room >= wanted) {
++        val scale = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0 || room >= usualHeight) {
+             1f
+         } else {
+             // En pantallas bajitas se achica entero, igual que el de Lawnchair.
+-            room.toFloat() / wanted
++            room.toFloat() / usualHeight
+         }
+         super.onMeasure(
+             MeasureSpec.makeMeasureSpec((width / scale).roundToInt(), MeasureSpec.EXACTLY),
+-            MeasureSpec.makeMeasureSpec(wanted, MeasureSpec.EXACTLY),
++            MeasureSpec.makeMeasureSpec(tall, MeasureSpec.EXACTLY),
+         )
+         scaleX = scale
+         scaleY = scale
+         pivotX = 0f
+-        pivotY = wanted / 2f
++        pivotY = tall / 2f
+     }
+ 
+     private companion object {

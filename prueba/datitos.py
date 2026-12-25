@@ -39,7 +39,7 @@ def paginas(cuantas, *esperados):
 def velocidad(v): sh(f"settings put global animator_duration_scale {v}"); time.sleep(1)
 
 
-def rafaga(nombre, cuantas, antes=""):
+def rafaga(nombre, cuantas, antes="true"):
     sh("rm -f /data/local/tmp/r*.png"); print(sh(antes + "; for i in $(seq 1 %d); do screencap -p /data/local/tmp/r$i.png; cut -d' ' -f1 /proc/uptime; done" % cuantas, t=120).split())
     for i in range(1, cuantas + 1):
         f = f"/tmp/{API}_{nombre}_{i}.png"; adb("pull", f"/data/local/tmp/r{i}.png", f)
@@ -54,8 +54,10 @@ DESPIERTA = "input keyevent WAKEUP; wm dismiss-keyguard; sleep 1"
 instalar(); apps(); sh(f"appwidget grantbind --package {P} --user 0")
 orden("com.twitter.android", "avisos", 5); orden("com.twitter.android", "fondo")
 inicio(6); inicio(3); print("widgets escondidos:", ids()); cierres("arranque")
-for d in ("EXPRESSIVE", "CLASSIC"):
-    paso(d)
+DISENOS = {"animar_exp": ["EXPRESSIVE"], "animar_cla": ["CLASSIC"]}.get(PARTE, ["EXPRESSIVE", "CLASSIC"])
+for d in DISENOS:
+  paso(d)
+  if PARTE == "datitos":
     caso(d, "1_uno", [], []); paginas(1)
     caso(d, "3_tres", [], ["whatsapp", "twitter"]); paginas(2, "5")
     caso(d, "5_cinco", [], ["whatsapp", "telegram", "twitter", "sun"]); paginas(3, "5")
@@ -65,7 +67,8 @@ for d in ("EXPRESSIVE", "CLASSIC"):
         for _ in range(4): dedo(vuelve=True)
         t = lee("saludo solo con la fecha")
         if any("°" in x or "grados" in x for x in t): fallas.append("el clima sigue arriba")
-
+    continue
+  if True:
     paso(d + ": las animaciones, 20 veces más lentas")
     caso(d, "a", ["greeting"], ["twitter"]); velocidad(20); k = d[:3].lower()
     sh(f"input swipe {W * 9 // 10} {Y} {W * 2 // 10} {Y} 9000 >/dev/null 2>&1 &"); rafaga(f"a1_deslizar_{k}", 6); time.sleep(4)

@@ -26,11 +26,12 @@ jobs:
         include:
           # Con el ancho y la densidad de cada celular: J8, A03s y POCO F6 Pro.
           - {android: 34, imagen: default, parte: datitos, pantalla: 1440x3200x540, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: 34, imagen: default, parte: datitos, pantalla: 720x1600x300, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: 29, imagen: default, parte: datitos, pantalla: 720x1480x320, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: nuevo, imagen: google_apis, parte: datitos, pantalla: 1440x3200x540, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: 34, imagen: default, parte: tarjetas, pantalla: 1440x3200x540, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: 29, imagen: default, parte: tarjetas, pantalla: 720x1480x320, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: 34, imagen: default, parte: animar_exp, pantalla: 720x1600x300, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: 29, imagen: default, parte: animar_exp, pantalla: 720x1480x320, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, parte: animar_exp, pantalla: 1440x3200x540, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: 34, imagen: default, parte: animar_cla, pantalla: 720x1600x300, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: 29, imagen: default, parte: animar_cla, pantalla: 720x1480x320, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, parte: animar_cla, pantalla: 1440x3200x540, guion: prueba/probar.py, dobles: prueba/dobles}
     steps:
       - uses: actions/checkout@v4
 

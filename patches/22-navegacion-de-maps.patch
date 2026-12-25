@@ -1,0 +1,1492 @@
+diff --git a/lawnchair/res/drawable/nova_nav_arrow.xml b/lawnchair/res/drawable/nova_nav_arrow.xml
+new file mode 100644
+index 0000000..a2fad82
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_nav_arrow.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Material Symbols, navigation (Apache 2.0) -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="960"
++    android:viewportHeight="960">
++    <group android:translateY="960">
++        <path
++            android:fillColor="#FFFFFFFF"
++            android:pathData="M480-241.72 205.09-116.76q-10.95 5.48-20.89 2.62-9.94-2.86-16.78-9.58-6.83-6.73-9.57-16.75-2.74-10.03 2.74-20.79l288.58-658.13q4.13-10.2 12.86-15.29 8.73-5.1 17.95-5.1 9.22 0 17.96 5.1 8.75 5.09 12.89 15.29l288.58 658.13q5.48 10.76 2.74 20.79-2.74 10.02-9.57 16.75-6.84 6.72-16.78 9.58-9.94 2.86-20.89-2.62L480-241.72Z" />
++    </group>
++</vector>
+diff --git a/lawnchair/res/drawable/nova_nav_close.xml b/lawnchair/res/drawable/nova_nav_close.xml
+new file mode 100644
+index 0000000..4baaa43
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_nav_close.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Material Symbols, close (Apache 2.0) -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="960"
++    android:viewportHeight="960">
++    <group android:translateY="960">
++        <path
++            android:fillColor="#FFFFFFFF"
++            android:pathData="M480-432.26 272.87-225.13q-10.2 10.2-23.87 10.2-13.67 0-23.87-10.2-10.2-10.2-10.2-23.87 0-13.67 10.2-23.87L432.26-480 225.13-687.13q-10.2-10.2-10.2-23.87 0-13.67 10.2-23.87 10.2-10.2 23.87-10.2 13.67 0 23.87 10.2L480-527.74l207.13-207.13q10.2-10.2 23.87-10.2 13.67 0 23.87 10.2 10.2 10.2 10.2 23.87 0 13.67-10.2 23.87L527.74-480l207.13 207.13q10.2 10.2 10.2 23.87 0 13.67-10.2 23.87-10.2 10.2-23.87 10.2-13.67 0-23.87-10.2L480-432.26Z" />
++    </group>
++</vector>
+diff --git a/lawnchair/res/drawable/nova_nav_flag.xml b/lawnchair/res/drawable/nova_nav_flag.xml
+new file mode 100644
+index 0000000..397fa30
+--- /dev/null
++++ b/lawnchair/res/drawable/nova_nav_flag.xml
+@@ -0,0 +1,13 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Material Symbols, flag (Apache 2.0) -->
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp"
++    android:height="24dp"
++    android:viewportWidth="960"
++    android:viewportHeight="960">
++    <group android:translateY="960">
++        <path
++            android:fillColor="#FFFFFFFF"
++            android:pathData="M262.15-423.02v274.93q0 14.43-9.87 24.25t-24.37 9.82q-14.5 0-24.19-9.82-9.7-9.82-9.7-24.25v-623.82q0-14.43 9.82-24.37 9.82-9.94 24.25-9.94h292.58q11.94 0 21.38 7.7 9.45 7.69 11.69 19.89l13.28 58.41h204.89q14.43 0 24.37 9.94 9.94 9.94 9.94 24.37v313.82q0 14.43-9.94 24.25t-24.37 9.82H566.33q-11.94 0-21.38-7.08-9.45-7.07-11.69-19.27l-13.28-58.65H262.15Z" />
++    </group>
++</vector>
+diff --git a/lawnchair/res/layout/nova_nav_card_content.xml b/lawnchair/res/layout/nova_nav_card_content.xml
+new file mode 100644
+index 0000000..96e9910
+--- /dev/null
++++ b/lawnchair/res/layout/nova_nav_card_content.xml
+@@ -0,0 +1,131 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Navegación de Maps en el cajón (launcher_xiaomi). La infla NavCardRow, que también
++     pone los colores. Contraída se ve hasta el camino; abierta, también la fila de abajo. -->
++<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/nova_nav_card"
++    android:layout_width="match_parent"
++    android:layout_height="match_parent">
++
++    <app.lawnchair.nova.ManeuverView
++        android:id="@+id/nova_nav_maneuver"
++        android:layout_width="80dp"
++        android:layout_height="80dp"
++        android:layout_marginStart="10dp"
++        android:layout_marginTop="8dp"
++        android:importantForAccessibility="no" />
++
++    <!-- La distancia rueda hacia arriba al cambiar. -->
++    <TextSwitcher
++        android:id="@+id/nova_nav_distance"
++        android:layout_width="match_parent"
++        android:layout_height="44dp"
++        android:layout_marginStart="97dp"
++        android:layout_marginTop="10dp"
++        android:layout_marginEnd="118dp" />
++
++    <TextView
++        android:id="@+id/nova_nav_instruction"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginStart="98dp"
++        android:layout_marginTop="53dp"
++        android:layout_marginEnd="16dp"
++        android:ellipsize="end"
++        android:maxLines="1"
++        android:textSize="15sp" />
++
++    <LinearLayout
++        android:id="@+id/nova_nav_chip"
++        android:layout_width="wrap_content"
++        android:layout_height="26dp"
++        android:layout_gravity="end|top"
++        android:layout_marginTop="18dp"
++        android:layout_marginEnd="16dp"
++        android:gravity="center_vertical"
++        android:orientation="horizontal"
++        android:paddingStart="8dp"
++        android:paddingEnd="11dp">
++
++        <ImageView
++            android:id="@+id/nova_nav_chip_icon"
++            android:layout_width="14dp"
++            android:layout_height="14dp"
++            android:importantForAccessibility="no"
++            android:src="@drawable/nova_nav_flag" />
++
++        <TextView
++            android:id="@+id/nova_nav_chip_text"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:layout_marginStart="3dp"
++            android:maxLines="1"
++            android:textSize="13sp" />
++    </LinearLayout>
++
++    <app.lawnchair.nova.RoadView
++        android:id="@+id/nova_nav_road"
++        android:layout_width="match_parent"
++        android:layout_height="48dp"
++        android:layout_marginStart="11dp"
++        android:layout_marginTop="80dp"
++        android:layout_marginEnd="13dp"
++        android:importantForAccessibility="no" />
++
++    <FrameLayout
++        android:id="@+id/nova_nav_foot"
++        android:layout_width="match_parent"
++        android:layout_height="54dp"
++        android:layout_marginTop="127dp"
++        android:paddingStart="19dp"
++        android:paddingEnd="16dp">
++
++        <TextView
++            android:id="@+id/nova_nav_arrival"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginEnd="112dp"
++            android:ellipsize="end"
++            android:includeFontPadding="false"
++            android:maxLines="1"
++            android:textSize="23sp"
++            android:textStyle="bold" />
++
++        <TextView
++            android:id="@+id/nova_nav_details"
++            android:layout_width="match_parent"
++            android:layout_height="wrap_content"
++            android:layout_marginTop="29dp"
++            android:layout_marginEnd="112dp"
++            android:ellipsize="end"
++            android:includeFontPadding="false"
++            android:maxLines="1"
++            android:textSize="13sp" />
++
++        <LinearLayout
++            android:id="@+id/nova_nav_exit"
++            android:layout_width="98dp"
++            android:layout_height="41dp"
++            android:layout_gravity="end|top"
++            android:layout_marginTop="4dp"
++            android:gravity="center"
++            android:orientation="horizontal">
++
++            <ImageView
++                android:id="@+id/nova_nav_exit_icon"
++                android:layout_width="19dp"
++                android:layout_height="19dp"
++                android:importantForAccessibility="no"
++                android:src="@drawable/nova_nav_close" />
++
++            <TextView
++                android:id="@+id/nova_nav_exit_text"
++                android:layout_width="wrap_content"
++                android:layout_height="wrap_content"
++                android:layout_marginStart="5dp"
++                android:maxLines="1"
++                android:text="@string/nova_nav_exit"
++                android:textSize="15sp"
++                android:textStyle="bold" />
++        </LinearLayout>
++    </FrameLayout>
++</FrameLayout>
+diff --git a/lawnchair/res/values/nova_dimens.xml b/lawnchair/res/values/nova_dimens.xml
+index 4f3a60b..40ff7b7 100644
+--- a/lawnchair/res/values/nova_dimens.xml
++++ b/lawnchair/res/values/nova_dimens.xml
+@@ -13,6 +13,10 @@
+     <!-- Aire a los lados de la fila de controles y de la barra. -->
+     <dimen name="nova_media_controls_side">5dp</dimen>
+     <dimen name="nova_media_bar_side">16dp</dimen>
++    <!-- Tarjeta de navegación de Maps en el cajón: contraída, abierta y lo que ocupa el camino. -->
++    <dimen name="nova_nav_height">128dp</dimen>
++    <dimen name="nova_nav_height_open">186dp</dimen>
++    <dimen name="nova_nav_road_space">40dp</dimen>
+     <!-- Cuánto sube «De un vistazo» en el inicio (launcher_xiaomi) -->
+     <dimen name="nova_smartspace_raise">28dp</dimen>
+ </resources>
+diff --git a/lawnchair/res/values/nova_strings.xml b/lawnchair/res/values/nova_strings.xml
+index 3cd5996..eac360e 100644
+--- a/lawnchair/res/values/nova_strings.xml
++++ b/lawnchair/res/values/nova_strings.xml
+@@ -14,7 +14,7 @@
+ 
+     <string name="nova_media_card">Cuadro multimedia</string>
+     <string name="nova_media_card_summary">Muestra en el cajón lo que está sonando, con pausa, anterior, siguiente y barra de progreso</string>
+-    <string name="nova_media_card_needs_access">Necesita acceso a las notificaciones para ver lo que suena</string>
++    <string name="nova_media_card_needs_access">Necesita acceso a las notificaciones</string>
+     <string name="nova_media_card_give_access">Dar acceso a las notificaciones</string>
+     <string name="nova_media_card_give_access_summary">Activa Lawnchair en la lista. Es el mismo acceso de los puntos de notificación.</string>
+     <string name="nova_media_play_pause">Reproducir o pausar</string>
+@@ -84,4 +84,10 @@
+     <string name="ask_luna">Preguntarle a Luna</string>
+     <string name="ask_luna_offline">Responde sin internet</string>
+     <string name="ask_luna_error">No pude abrir a Luna</string>
++    <string name="nova_nav_card">Navegación de Maps</string>
++    <string name="nova_nav_card_summary">Muestra en el cajón el próximo giro, la llegada y el avance mientras Maps te guía</string>
++    <string name="nova_nav_exit">Salir</string>
++    <string name="nova_nav_arrival">hora de llegada</string>
++    <string name="nova_nav_estimated">avance aproximado</string>
++    <string name="nova_nav_on_the_way">en camino</string>
+ </resources>
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt b/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
+index b032cd6..cd96eb6 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerGroupsPreference.kt
+@@ -49,6 +49,8 @@ fun NovaDrawerPreferenceItems(modifier: Modifier = Modifier) {
+     val context = LocalContext.current
+     val mediaCard = remember { MediaCard.init(context) }
+     val mediaEnabled by mediaCard.enabled.collectAsStateWithLifecycle()
++    val navCard = remember { NavCard.init(context) }
++    val navEnabled by navCard.enabled.collectAsStateWithLifecycle()
+     val hasAccess = rememberNotificationAccess()
+ 
+     PreferenceGroup(modifier = modifier) {
+@@ -65,7 +67,15 @@ fun NovaDrawerPreferenceItems(modifier: Modifier = Modifier) {
+                 if (mediaEnabled && !hasAccess) R.string.nova_media_card_needs_access else R.string.nova_media_card_summary,
+             ),
+         )
+-        if (mediaEnabled && !hasAccess) {
++        SwitchPreference(
++            checked = navEnabled,
++            onCheckedChange = { NavCard.setEnabled(context, it) },
++            label = stringResource(R.string.nova_nav_card),
++            description = stringResource(
++                if (navEnabled && !hasAccess) R.string.nova_media_card_needs_access else R.string.nova_nav_card_summary,
++            ),
++        )
++        if ((mediaEnabled || navEnabled) && !hasAccess) {
+             ClickablePreference(
+                 label = stringResource(R.string.nova_media_card_give_access),
+                 subtitle = stringResource(R.string.nova_media_card_give_access_summary),
+diff --git a/lawnchair/src/app/lawnchair/nova/ManeuverView.kt b/lawnchair/src/app/lawnchair/nova/ManeuverView.kt
+new file mode 100644
+index 0000000..ec6e293
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/ManeuverView.kt
+@@ -0,0 +1,219 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Matrix
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.PorterDuff
++import android.graphics.PorterDuffColorFilter
++import android.graphics.drawable.Drawable
++import android.os.SystemClock
++import android.util.AttributeSet
++import android.view.View
++import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.cos
++import kotlin.math.exp
++import kotlin.math.max
++import kotlin.math.pow
++import kotlin.math.sin
++import kotlin.math.sqrt
++
++/** La flecha del próximo giro, recortada a su dibujo y lista para teñir. */
++class NavArrow private constructor(
++    val bitmap: Bitmap,
++    /** Falso si la imagen trae fondo: teñida quedaría un cuadro liso. */
++    val tintable: Boolean,
++    /** Huella del dibujo, para saber si cambió la maniobra. */
++    val key: Int,
++) {
++    companion object {
++        fun from(drawable: Drawable, size: Int): NavArrow? {
++            val whole = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
++            val oldBounds = drawable.copyBounds()
++            drawable.setBounds(0, 0, size, size)
++            drawable.draw(Canvas(whole))
++            drawable.bounds = oldBounds
++            val pixels = IntArray(size * size)
++            whole.getPixels(pixels, 0, size, 0, 0, size, size)
++            var left = size
++            var top = size
++            var right = -1
++            var bottom = -1
++            var solid = 0
++            var key = 17
++            for (y in 0 until size) {
++                for (x in 0 until size) {
++                    if (Color.alpha(pixels[y * size + x]) < 48) continue
++                    solid++
++                    if (x < left) left = x
++                    if (x > right) right = x
++                    if (y < top) top = y
++                    if (y > bottom) bottom = y
++                    if (x % 4 == 0 && y % 4 == 0) key = key * 31 + y * size + x
++                }
++            }
++            if (right < left || bottom < top) return null
++            val cut = Bitmap.createBitmap(whole, left, top, right - left + 1, bottom - top + 1)
++            return NavArrow(cut, solid < size * size * 0.85f, key)
++        }
++    }
++}
++
++/**
++ * La maniobra en grande (launcher_xiaomi): una figura expresiva de Material You con la
++ * flecha adentro. Gira muy despacio, cambia de forma con un rebote en cada giro y late
++ * cuando ya toca girar. Con el cajón cerrado no se mueve.
++ */
++class ManeuverView @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : View(context, attrs) {
++
++    private class Figure(val points: Int, val depth: Float)
++
++    private val density = resources.displayMetrics.density
++    private val figurePaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val arrowPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
++    private val path = Path()
++    private val place = Matrix()
++    private var arrowTint: PorterDuffColorFilter? = null
++
++    private var arrow: NavArrow? = null
++    private var oldArrow: NavArrow? = null
++    private var figure = 0
++    private var turnedAt = 0L
++    private var lastFrame = 0L
++    private var spin = 0.2f
++    private var nearLevel = 0f
++
++    /** Falta poco para girar: la figura late y la flecha se asoma. */
++    var near = false
++        set(value) {
++            if (field == value) return
++            field = value
++            invalidate()
++        }
++
++    private val nextFrame = Runnable { invalidate() }
++
++    fun setColors(figureColor: Int, arrowColor: Int) {
++        figurePaint.color = figureColor
++        arrowTint = PorterDuffColorFilter(arrowColor, PorterDuff.Mode.SRC_IN)
++        invalidate()
++    }
++
++    fun show(newArrow: NavArrow?, turning: Boolean) {
++        if (turning && isShown) {
++            oldArrow = arrow
++            figure = (figure + 1) % FIGURES.size
++            turnedAt = SystemClock.uptimeMillis()
++        }
++        arrow = newArrow
++        invalidate()
++    }
++
++    override fun onVisibilityAggregated(isVisible: Boolean) {
++        super.onVisibilityAggregated(isVisible)
++        lastFrame = 0L
++        if (isVisible) invalidate()
++    }
++
++    override fun onDetachedFromWindow() {
++        removeCallbacks(nextFrame)
++        super.onDetachedFromWindow()
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++        val now = SystemClock.uptimeMillis()
++        val elapsed = if (lastFrame == 0L) 0L else (now - lastFrame).coerceAtMost(64)
++        lastFrame = now
++        spin += elapsed * 0.00026f
++        nearLevel += ((if (near) 1f else 0f) - nearLevel) * (1f - exp(-elapsed / 200f))
++        val beat = nearLevel * sin(now % 1050L / 1050f * 2 * PI.toFloat()).pow(2)
++
++        var turn = if (turnedAt == 0L) -1f else (now - turnedAt) / 1000f
++        if (turn > 1.4f) {
++            turnedAt = 0L
++            oldArrow = null
++            turn = -1f
++        }
++
++        val cx = width / 2f
++        val cy = height / 2f
++        val radius = 33f * density
++        val rotation = spin + 1.1f * figure
++        if (turn < 0f) {
++            shape(cx, cy, radius * (1f + 0.045f * beat), FIGURES[figure], FIGURES[figure], 0f, rotation)
++            canvas.drawPath(path, figurePaint)
++            drawArrow(canvas, arrow, cx - 2.7f * density * beat, cy, 1f)
++        } else {
++            val step = spring(turn, 0.6f, 13f)
++            val squeeze = 1f - 0.13f * sin(PI.toFloat() * (turn / 0.45f).coerceAtMost(1f))
++            val before = FIGURES[(figure + FIGURES.size - 1) % FIGURES.size]
++            shape(cx, cy, radius * squeeze, before, FIGURES[figure], step.coerceIn(0f, 1.15f), rotation - 1.1f + 1.1f * step)
++            canvas.drawPath(path, figurePaint)
++            canvas.save()
++            canvas.clipPath(path)
++            val gone = smooth(turn / 0.2f)
++            if (gone < 1f) drawArrow(canvas, oldArrow, cx - 35f * density * gone, cy, 1f - gone)
++            if (turn > 0.12f) {
++                val arrived = spring(turn - 0.12f, 0.58f, 15f)
++                drawArrow(canvas, arrow, cx, cy + 32f * density * (1f - arrived), smooth((turn - 0.12f) / 0.16f))
++            }
++            canvas.restore()
++        }
++
++        removeCallbacks(nextFrame)
++        if (!isShown) return
++        if (turn >= 0f || nearLevel > 0.01f || near) postInvalidateOnAnimation() else postDelayed(nextFrame, SLOW_FRAME)
++    }
++
++    private fun drawArrow(canvas: Canvas, which: NavArrow?, cx: Float, cy: Float, alpha: Float) {
++        val image = which?.bitmap ?: return
++        val scale = 32f * density / max(image.width, image.height)
++        place.setScale(scale, scale)
++        place.postTranslate(cx - image.width * scale / 2, cy - image.height * scale / 2)
++        arrowPaint.colorFilter = if (which.tintable) arrowTint else null
++        arrowPaint.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
++        canvas.drawBitmap(image, place, arrowPaint)
++    }
++
++    /** Contorno con picos suaves; [mix] pasa de una figura a la otra. */
++    private fun shape(cx: Float, cy: Float, radius: Float, from: Figure, to: Figure, mix: Float, rotation: Float) {
++        path.reset()
++        for (i in 0 until STEPS) {
++            val angle = i * 2 * PI.toFloat() / STEPS
++            val a = 1f + from.depth * cos(from.points * (angle - rotation))
++            val b = 1f + to.depth * cos(to.points * (angle - rotation))
++            val r = radius * (a + (b - a) * mix)
++            val x = cx + r * cos(angle)
++            val y = cy + r * sin(angle)
++            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
++        }
++        path.close()
++    }
++
++    companion object {
++        private val FIGURES = arrayOf(Figure(9, 0.055f), Figure(4, 0.115f), Figure(6, 0.08f))
++        private const val STEPS = 180
++
++        // Al girar despacio bastan unos 30 cuadros por segundo.
++        private const val SLOW_FRAME = 33L
++
++        fun smooth(value: Float): Float {
++            val t = value.coerceIn(0f, 1f)
++            return t * t * (3f - 2f * t)
++        }
++
++        fun spring(time: Float, damping: Float, speed: Float): Float {
++            if (time <= 0f) return 0f
++            val wave = speed * sqrt(abs(1f - damping * damping))
++            return 1f - exp(-damping * speed * time) * (cos(wave * time) + damping * speed / wave * sin(wave * time))
++        }
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+index baad035..b4d73d3 100644
+--- a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+@@ -113,7 +113,6 @@ class MediaCardRow @JvmOverloads constructor(
+     private var veil = DEFAULT_VEIL
+     private var colorAnimator: ValueAnimator? = null
+     private val smooth = PathInterpolator(0.2f, 0f, 0f, 1f)
+-    private val leave = PathInterpolator(0.3f, 0f, 1f, 1f)
+ 
+     private val marginTop = resources.getDimensionPixelSize(R.dimen.nova_media_card_margin_top)
+     private val padding = resources.getDimensionPixelSize(R.dimen.nova_media_card_padding)
+@@ -374,32 +373,8 @@ class MediaCardRow @JvmOverloads constructor(
+         val animated = isShown && shownTitle.isNotEmpty()
+         shownTitle = name
+         shownSubtitle = artist
+-        slideText(title, animated, 0L) { shownTitle }
+-        slideText(subtitle, animated, 40L) { shownSubtitle }
+-    }
+-
+-    private fun slideText(view: TextView, animated: Boolean, delay: Long, text: () -> CharSequence) {
+-        view.animate().cancel()
+-        if (!animated) {
+-            view.text = text()
+-            view.alpha = 1f
+-            view.translationX = 0f
+-            return
+-        }
+-        val density = resources.displayMetrics.density
+-        view.animate()
+-            .alpha(0f).translationX(-27f * density)
+-            .setStartDelay(delay).setDuration(170).setInterpolator(leave)
+-            .withEndAction {
+-                view.text = text()
+-                view.translationX = 38f * density
+-                view.animate()
+-                    .alpha(1f).translationX(0f)
+-                    .setStartDelay(0).setDuration(380).setInterpolator(smooth)
+-                    .withEndAction(null)
+-                    .start()
+-            }
+-            .start()
++        title.slideTo(animated, 0L) { shownTitle }
++        subtitle.slideTo(animated, 40L) { shownSubtitle }
+     }
+ 
+     /** La portada nueva se funde sobre la anterior, acercándose un poco. */
+diff --git a/lawnchair/src/app/lawnchair/nova/NavCard.kt b/lawnchair/src/app/lawnchair/nova/NavCard.kt
+new file mode 100644
+index 0000000..457c04d
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/NavCard.kt
+@@ -0,0 +1,36 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import kotlinx.coroutines.flow.MutableStateFlow
++import kotlinx.coroutines.flow.StateFlow
++import kotlinx.coroutines.flow.asStateFlow
++
++/** Ajuste de la tarjeta de navegación de Maps en el cajón (launcher_xiaomi). */
++object NavCard {
++
++    private const val FILE = "launcher_xiaomi_drawer"
++    private const val KEY_ENABLED = "nav_card"
++
++    private var loaded = false
++
++    private val _enabled = MutableStateFlow(true)
++    val enabled: StateFlow<Boolean> = _enabled.asStateFlow()
++
++    @Synchronized
++    fun init(context: Context): NavCard {
++        if (!loaded) {
++            _enabled.value = prefs(context).getBoolean(KEY_ENABLED, true)
++            loaded = true
++        }
++        return this
++    }
++
++    fun setEnabled(context: Context, value: Boolean) {
++        init(context)
++        _enabled.value = value
++        prefs(context).edit().putBoolean(KEY_ENABLED, value).apply()
++    }
++
++    private fun prefs(context: Context) =
++        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
+new file mode 100644
+index 0000000..6f9865e
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
+@@ -0,0 +1,477 @@
++package app.lawnchair.nova
++
++import android.animation.Animator
++import android.animation.AnimatorListenerAdapter
++import android.animation.ValueAnimator
++import android.app.ActivityOptions
++import android.app.PendingIntent
++import android.content.Context
++import android.content.res.ColorStateList
++import android.graphics.Outline
++import android.graphics.drawable.GradientDrawable
++import android.os.Build
++import android.os.SystemClock
++import android.service.notification.StatusBarNotification
++import android.text.TextUtils
++import android.util.AttributeSet
++import android.util.Log
++import android.util.TypedValue
++import android.view.Gravity
++import android.view.LayoutInflater
++import android.view.View
++import android.view.ViewGroup
++import android.view.ViewOutlineProvider
++import android.view.animation.AlphaAnimation
++import android.view.animation.Animation
++import android.view.animation.AnimationSet
++import android.view.animation.PathInterpolator
++import android.view.animation.TranslateAnimation
++import android.widget.FrameLayout
++import android.widget.ImageView
++import android.widget.TextSwitcher
++import android.widget.TextView
++import app.lawnchair.NotificationManager
++import com.android.launcher3.R
++import com.android.launcher3.allapps.FloatingHeaderRow
++import com.android.launcher3.allapps.FloatingHeaderView
++import com.android.launcher3.anim.AlphaUpdateListener
++import com.android.launcher3.util.Themes
++import kotlinx.coroutines.CoroutineScope
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.SupervisorJob
++import kotlinx.coroutines.cancel
++import kotlinx.coroutines.flow.combine
++import kotlinx.coroutines.flow.launchIn
++import kotlinx.coroutines.flow.onEach
++
++/**
++ * Navegación de Maps en el cajón (launcher_xiaomi), con los colores del fondo: el
++ * próximo giro en una figura grande, la distancia, la llegada y el avance como un
++ * camino. Con música a la vez sale contraída, encima del cuadro multimedia; sola, sale
++ * abierta. Mantener presionado la abre o la contrae, y tocarla abre Maps.
++ *
++ * Todo sale del aviso de Maps, así que necesita el mismo acceso a las notificaciones
++ * que el cuadro multimedia. Leer un aviso ajeno puede fallar de muchas maneras: si algo
++ * falla, la tarjeta se esconde y el launcher sigue.
++ */
++class NavCardRow @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : FrameLayout(context, attrs), FloatingHeaderRow {
++
++    private val card: ViewGroup
++    private val maneuver: ManeuverView
++    private val distance: TextSwitcher
++    private val instruction: TextView
++    private val chip: View
++    private val chipIcon: ImageView
++    private val chipText: TextView
++    private val road: RoadView
++    private val foot: ViewGroup
++    private val arrival: TextView
++    private val details: TextView
++    private val exit: View
++    private val exitIcon: ImageView
++    private val exitText: TextView
++
++    private val density = resources.displayMetrics.density
++    private val marginTop = resources.getDimensionPixelSize(R.dimen.nova_media_card_margin_top)
++    private val closedHeight = resources.getDimension(R.dimen.nova_nav_height)
++    private val openHeight = resources.getDimension(R.dimen.nova_nav_height_open)
++    private val roadSpace = resources.getDimension(R.dimen.nova_nav_road_space)
++    private val smooth = PathInterpolator(0.2f, 0f, 0f, 1f)
++
++    private var parentHeader: FloatingHeaderView? = null
++    private var scope: CoroutineScope? = null
++    private val trip = NavTrip()
++
++    private var current: StatusBarNotification? = null
++    private var info: NavInfo? = null
++    private var progress: Float? = null
++    private var navigating = false
++    private var stale = false
++    private var arrowKey = 0
++    private var shownHeadline = ""
++    private var shownInstruction = ""
++
++    // Lo que eligió con mantener presionado; null mientras no toque nada.
++    private var chosenOpen: Boolean? = null
++    private var withMusic = false
++
++    // 0 contraída y 1 abierta; 0 fuera y 1 puesta.
++    private var openness = 0f
++    private var presence = 0f
++    private var openTarget = 0f
++    private var presenceTarget = 0f
++    private var sizeAnimator: ValueAnimator? = null
++
++    init {
++        LayoutInflater.from(context).inflate(R.layout.nova_nav_card_content, this, true)
++        card = findViewById(R.id.nova_nav_card)
++        maneuver = findViewById(R.id.nova_nav_maneuver)
++        distance = findViewById(R.id.nova_nav_distance)
++        instruction = findViewById(R.id.nova_nav_instruction)
++        chip = findViewById(R.id.nova_nav_chip)
++        chipIcon = findViewById(R.id.nova_nav_chip_icon)
++        chipText = findViewById(R.id.nova_nav_chip_text)
++        road = findViewById(R.id.nova_nav_road)
++        foot = findViewById(R.id.nova_nav_foot)
++        arrival = findViewById(R.id.nova_nav_arrival)
++        details = findViewById(R.id.nova_nav_details)
++        exit = findViewById(R.id.nova_nav_exit)
++        exitIcon = findViewById(R.id.nova_nav_exit_icon)
++        exitText = findViewById(R.id.nova_nav_exit_text)
++
++        val radius = resources.getDimension(R.dimen.nova_media_card_radius)
++        card.clipToOutline = true
++        card.outlineProvider = object : ViewOutlineProvider() {
++            override fun getOutline(view: View, outline: Outline) {
++                outline.setRoundRect(0, 0, view.width, view.height, radius)
++            }
++        }
++        distance.setFactory {
++            TextView(context).apply {
++                layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
++                gravity = Gravity.CENTER_VERTICAL or Gravity.START
++                includeFontPadding = false
++                maxLines = 1
++                ellipsize = TextUtils.TruncateAt.END
++                setTypeface(typeface, android.graphics.Typeface.BOLD)
++            }
++        }
++        distance.inAnimation = roll(from = 1f, to = 0f, fadeIn = true)
++        distance.outAnimation = roll(from = 0f, to = -1f, fadeIn = false)
++
++        applyColors()
++        card.setOnClickListener { openMaps() }
++        card.setOnLongClickListener {
++            chosenOpen = openTarget < 0.5f
++            resize(animated = true)
++            true
++        }
++        exit.setOnClickListener { info?.exit?.let(::send) }
++
++        NavCard.init(context)
++        visibility = GONE
++    }
++
++    private fun roll(from: Float, to: Float, fadeIn: Boolean) = AnimationSet(true).apply {
++        val self = Animation.RELATIVE_TO_SELF
++        addAnimation(TranslateAnimation(self, 0f, self, 0f, self, from, self, to))
++        addAnimation(if (fadeIn) AlphaAnimation(0f, 1f) else AlphaAnimation(1f, 0f))
++        duration = 380
++        interpolator = smooth
++    }
++
++    // ── Colores ──────────────────────────────────────────────────────────
++
++    /** Los del fondo (Material You); en Android 11 o menos, unos fijos. */
++    private fun applyColors() {
++        val dark = Themes.getAttrBoolean(context, R.attr.isMainColorDark)
++        val dynamic = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
++        fun tone(dynamicColor: Int, fixed: Long) = if (dynamic) context.getColor(dynamicColor) else fixed.toInt()
++
++        val surface: Int
++        val text: Int
++        val muted: Int
++        val figure: Int
++        val onFigure: Int
++        val goal: Int
++        val onGoal: Int
++        val dots: Int
++        val button: Int
++        val onButton: Int
++        if (dark) {
++            surface = tone(android.R.color.system_accent2_800, 0xFF323018)
++            text = tone(android.R.color.system_neutral1_100, 0xFFF0EAD0)
++            muted = tone(android.R.color.system_accent2_200, 0xFFCEC8A0)
++            figure = tone(android.R.color.system_accent1_100, 0xFFEBE5A6)
++            onFigure = tone(android.R.color.system_accent1_800, 0xFF2C290C)
++            goal = tone(android.R.color.system_accent3_700, 0xFF284A39)
++            onGoal = tone(android.R.color.system_accent3_100, 0xFFC8EED6)
++            dots = tone(android.R.color.system_accent2_500, 0xFF7C764A)
++            button = tone(android.R.color.system_accent2_700, 0xFF544F2E)
++            onButton = tone(android.R.color.system_accent1_100, 0xFFEBE5A6)
++        } else {
++            surface = tone(android.R.color.system_accent2_100, 0xFFEAE4BB)
++            text = tone(android.R.color.system_neutral1_900, 0xFF1D1C14)
++            muted = tone(android.R.color.system_accent2_700, 0xFF4A4729)
++            figure = tone(android.R.color.system_accent1_600, 0xFF64600F)
++            onFigure = tone(android.R.color.system_accent1_0, 0xFFFFFFFF)
++            goal = tone(android.R.color.system_accent3_200, 0xFFA7D0B7)
++            onGoal = tone(android.R.color.system_accent3_900, 0xFF002114)
++            dots = tone(android.R.color.system_accent2_400, 0xFF959066)
++            button = tone(android.R.color.system_accent2_200, 0xFFCEC8A0)
++            onButton = tone(android.R.color.system_accent2_900, 0xFF1D1C05)
++        }
++        card.setBackgroundColor(surface)
++        maneuver.setColors(figure, onFigure)
++        road.setColors(figure, dots, mark = figure, onMark = onFigure, edge = surface, goal = goal, onGoal = onGoal)
++        for (i in 0 until distance.childCount) (distance.getChildAt(i) as? TextView)?.setTextColor(text)
++        instruction.setTextColor(muted)
++        arrival.setTextColor(text)
++        details.setTextColor(muted)
++        chip.background = rounded(goal, 13f)
++        chipIcon.imageTintList = ColorStateList.valueOf(onGoal)
++        chipText.setTextColor(onGoal)
++        exit.background = rounded(button, 15f)
++        exitIcon.imageTintList = ColorStateList.valueOf(onButton)
++        exitText.setTextColor(onButton)
++    }
++
++    private fun rounded(color: Int, radius: Float) = GradientDrawable().apply {
++        setColor(color)
++        cornerRadius = radius * density
++    }
++
++    // ── Aviso de Maps ────────────────────────────────────────────────────
++
++    override fun onAttachedToWindow() {
++        super.onAttachedToWindow()
++        val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
++        scope = newScope
++        NotificationManager.INSTANCE.get(context).notifications
++            .combine(NavCard.enabled) { list, enabled -> if (enabled) list else emptyList() }
++            .onEach { list -> guarded { onNotifications(list) } }
++            .launchIn(newScope)
++    }
++
++    override fun onDetachedFromWindow() {
++        scope?.cancel()
++        scope = null
++        sizeAnimator?.cancel()
++        super.onDetachedFromWindow()
++    }
++
++    override fun onVisibilityAggregated(isVisible: Boolean) {
++        super.onVisibilityAggregated(isVisible)
++        // Lo que llegó con el cajón cerrado se pone al abrirlo.
++        if (isVisible && stale) guarded { bind(animated = false) }
++    }
++
++    /** Nada de lo que venga en un aviso puede cerrar el launcher. */
++    private inline fun guarded(block: () -> Unit) {
++        try {
++            block()
++        } catch (e: Exception) {
++            Log.w(TAG, "No se pudo leer el aviso de Maps", e)
++            runCatching { endNavigation(animated = false) }
++        }
++    }
++
++    private fun onNotifications(list: List<StatusBarNotification>) {
++        val found = NavReader.find(list)
++        if (found === current) return
++        current = found
++        val read = found?.let { NavReader.read(context, it) }
++        if (read == null) {
++            endNavigation(animated = true)
++            return
++        }
++        // Siempre se lleva la cuenta del viaje, por si la barra deja de venir.
++        val estimated = trip.estimate(read, SystemClock.elapsedRealtime())
++        info = read
++        progress = read.progress ?: estimated
++        if (navigating) {
++            if (isShown) bind(animated = true) else stale = true
++            return
++        }
++        navigating = true
++        presenceTarget = 0f
++        visibility = VISIBLE
++        bind(animated = false)
++        resize(animated = true)
++    }
++
++    private fun endNavigation(animated: Boolean) {
++        current = null
++        trip.reset()
++        if (!navigating) return
++        navigating = false
++        stale = false
++        chosenOpen = null
++        resize(animated)
++    }
++
++    private fun bind(animated: Boolean) {
++        val now = info ?: return
++        stale = false
++
++        val picture = runCatching { now.arrow?.loadDrawable(context) }.getOrNull()
++            ?: context.getDrawable(R.drawable.nova_nav_arrow)
++        val arrow = picture?.let { NavArrow.from(it, (48 * density).toInt()) }
++        val key = arrow?.key ?: 0
++        val turned = animated && (key != arrowKey || now.instruction != shownInstruction)
++        arrowKey = key
++        maneuver.show(arrow, turned)
++        maneuver.near = (now.metersToTurn ?: Float.MAX_VALUE) <= NEAR_METERS
++
++        if (now.headline != shownHeadline) {
++            shownHeadline = now.headline
++            val size = if (now.hasDistance) 33f else 19f
++            for (i in 0 until distance.childCount) {
++                (distance.getChildAt(i) as? TextView)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
++            }
++            if (animated) distance.setText(now.headline) else distance.setCurrentText(now.headline)
++        }
++        if (now.instruction != shownInstruction || !animated) {
++            shownInstruction = now.instruction
++            instruction.slideTo(animated, 0L) { shownInstruction }
++        }
++
++        chipText.text = now.arrival.orEmpty()
++        arrival.text = now.arrival ?: context.getString(R.string.nova_nav_on_the_way)
++        val estimated = now.progress == null && progress != null
++        val notes = listOfNotNull(
++            now.details,
++            if (estimated) context.getString(R.string.nova_nav_estimated) else null,
++        )
++        details.text = when {
++            notes.isNotEmpty() -> notes.joinToString(" · ")
++            now.arrival != null -> context.getString(R.string.nova_nav_arrival)
++            else -> ""
++        }
++        exit.visibility = if (now.exit != null) VISIBLE else GONE
++
++        val hadRoad = road.visibility == VISIBLE
++        road.visibility = if (progress != null) VISIBLE else GONE
++        progress?.let { road.setProgress(it, animated && hadRoad) }
++        if (hadRoad != (road.visibility == VISIBLE)) applySize()
++
++        card.contentDescription = listOfNotNull(now.headline, now.instruction, now.arrival).joinToString(", ")
++    }
++
++    // ── Tamaño ───────────────────────────────────────────────────────────
++
++    /** Va a su tamaño: puesta o fuera, abierta o contraída. */
++    private fun resize(animated: Boolean) {
++        val wantedOpen = if (chosenOpen ?: !withMusic) 1f else 0f
++        val wantedPresence = if (navigating) 1f else 0f
++        if (wantedOpen == openTarget && wantedPresence == presenceTarget && sizeAnimator?.isRunning != true &&
++            openness == wantedOpen && presence == wantedPresence
++        ) {
++            return
++        }
++        openTarget = wantedOpen
++        presenceTarget = wantedPresence
++        sizeAnimator?.cancel()
++        // Al aparecer no hace falta verla abrirse.
++        if (presence == 0f) openness = wantedOpen
++        if (!animated || !isAttachedToWindow || !isShown) {
++            openness = wantedOpen
++            presence = wantedPresence
++            settle()
++            return
++        }
++        val fromOpen = openness
++        val fromPresence = presence
++        sizeAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
++            duration = 340
++            interpolator = smooth
++            addUpdateListener {
++                val step = it.animatedValue as Float
++                openness = fromOpen + (wantedOpen - fromOpen) * step
++                presence = fromPresence + (wantedPresence - fromPresence) * step
++                applySize()
++            }
++            addListener(object : AnimatorListenerAdapter() {
++                private var cancelled = false
++                override fun onAnimationCancel(animation: Animator) {
++                    cancelled = true
++                }
++                override fun onAnimationEnd(animation: Animator) {
++                    if (!cancelled) settle()
++                }
++            })
++            start()
++        }
++    }
++
++    private fun settle() {
++        if (presence == 0f && !navigating) {
++            visibility = GONE
++            info = null
++            shownHeadline = ""
++            shownInstruction = ""
++        }
++        applySize()
++    }
++
++    private fun applySize() {
++        card.alpha = presence
++        chip.alpha = if (info?.arrival == null) 0f else 1f - ManeuverView.smooth(openness * 2)
++        val footStep = ManeuverView.smooth((openness - 0.3f) / 0.7f)
++        foot.alpha = footStep
++        foot.visibility = if (footStep > 0f) VISIBLE else INVISIBLE
++        foot.translationY = 8 * density * (1f - footStep) - if (road.visibility == VISIBLE) 0f else roadSpace
++        requestLayout()
++        parentHeader?.onHeightUpdated()
++    }
++
++    private fun cardHeight(): Int {
++        val full = closedHeight + (openHeight - closedHeight) * openness - if (road.visibility == VISIBLE) 0f else roadSpace
++        return (full * presence).toInt()
++    }
++
++    // ── Acciones ─────────────────────────────────────────────────────────
++
++    private fun openMaps() {
++        val intent = info?.open
++        if (intent != null && send(intent)) return
++        context.packageManager.getLaunchIntentForPackage(NavReader.MAPS)?.let { launch ->
++            runCatching { context.startActivity(launch) }
++        }
++    }
++
++    private fun send(intent: PendingIntent): Boolean {
++        val options = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
++            ActivityOptions.makeBasic()
++                .setPendingIntentBackgroundActivityStartMode(
++                    ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED,
++                )
++                .toBundle()
++        } else {
++            null
++        }
++        return runCatching { intent.send(context, 0, null, null, null, null, options) }.isSuccess
++    }
++
++    // ── FloatingHeaderRow ────────────────────────────────────────────────
++
++    override fun setup(parent: FloatingHeaderView, allRows: Array<FloatingHeaderRow>, tabsHidden: Boolean) {
++        parentHeader = parent
++        val music = allRows.any { it is MediaCardRow && it.hasVisibleContent() }
++        if (music == withMusic) return
++        withMusic = music
++        // Al empezar o terminar la música vuelve a su tamaño de siempre.
++        chosenOpen = null
++        if (navigating) post { resize(animated = true) } else openTarget = if (music) 0f else 1f
++    }
++
++    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
++        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cardHeight(), MeasureSpec.EXACTLY))
++    }
++
++    override fun getExpectedHeight(): Int = if (visibility == GONE) 0 else cardHeight() + marginTop
++
++    override fun shouldDraw(): Boolean = visibility != GONE
++
++    override fun hasVisibleContent(): Boolean = navigating
++
++    override fun isVisible(): Boolean = visibility == VISIBLE
++
++    override fun setVerticalScroll(scroll: Int, isScrolledOut: Boolean) {
++        if (!isScrolledOut) translationY = scroll.toFloat()
++        alpha = if (isScrolledOut) 0f else 1f
++        if (visibility != GONE) AlphaUpdateListener.updateVisibility(this)
++    }
++
++    override fun getTypeClass(): Class<out FloatingHeaderRow> = NavCardRow::class.java
++
++    override fun getFocusedChild(): View? = super.getFocusedChild()
++
++    companion object {
++        private const val TAG = "NavCardRow"
++        private const val NEAR_METERS = 100f
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/NavReader.kt b/lawnchair/src/app/lawnchair/nova/NavReader.kt
+new file mode 100644
+index 0000000..6a66e5e
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/NavReader.kt
+@@ -0,0 +1,189 @@
++package app.lawnchair.nova
++
++import android.app.Notification
++import android.app.PendingIntent
++import android.content.Context
++import android.graphics.drawable.Icon
++import android.os.Build
++import android.service.notification.StatusBarNotification
++import java.util.Calendar
++
++/** Lo que dice el aviso de navegación de Maps, ya separado por partes. */
++class NavInfo(
++    /** «300 m», o el título entero si no trae distancia (por ejemplo «Buscando GPS»). */
++    val headline: String,
++    val hasDistance: Boolean,
++    /** «Gira a la izquierda hacia…» en Android 16 y 17; el nombre de la calle en Android 14. */
++    val instruction: String,
++    val arrival: String?,
++    /** «12 min · 4.6 km», si el aviso lo trae. */
++    val details: String?,
++    /** Avance de 0 a 1 que manda Maps (desde Android 16). Null si no lo manda. */
++    val progress: Float?,
++    val metersToTurn: Float?,
++    val metersLeft: Float?,
++    val minutesLeft: Float?,
++    val arrow: Icon?,
++    val exit: PendingIntent?,
++    val open: PendingIntent?,
++)
++
++/**
++ * Lee el aviso de navegación de Google Maps (launcher_xiaomi). Maps cambia cómo lo
++ * escribe según la versión de Android, así que se busca cada dato por su forma y lo
++ * que falte queda en null.
++ */
++object NavReader {
++
++    const val MAPS = "com.google.android.apps.maps"
++
++    private const val UNITS = "km|mi|millas?|m|ft|pies|yd"
++    private val DISTANCE = Regex("""^\s*(\d+(?:[.,]\d+)?\s?(?:$UNITS))(?![\p{L}])""", RegexOption.IGNORE_CASE)
++    private val LENGTH = Regex("""(\d+(?:[.,]\d+)?)\s?($UNITS)(?![\p{L}])""", RegexOption.IGNORE_CASE)
++    private val TIME = Regex("""\b(\d{1,2}):(\d{2})(?:\s?([ap])\.?\s?m\b\.?)?""", RegexOption.IGNORE_CASE)
++    private val HOURS = Regex("""(\d+)\s?h""", RegexOption.IGNORE_CASE)
++    private val MINUTES = Regex("""(\d+)\s?min""", RegexOption.IGNORE_CASE)
++    private val EXIT = Regex("salir|exit|detener|finalizar|terminar|cerrar|(stop|end) nav", RegexOption.IGNORE_CASE)
++
++    fun find(list: List<StatusBarNotification>): StatusBarNotification? =
++        list.firstOrNull { runCatching { isNavigation(it) }.getOrDefault(false) }
++
++    private fun isNavigation(sbn: StatusBarNotification): Boolean {
++        if (sbn.packageName != MAPS) return false
++        val notification = sbn.notification
++        val fixed = Notification.FLAG_ONGOING_EVENT or Notification.FLAG_FOREGROUND_SERVICE
++        if (notification.flags and fixed == 0) return false
++        if (notification.flags and Notification.FLAG_GROUP_SUMMARY != 0) return false
++        val title = notification.text(Notification.EXTRA_TITLE) ?: return false
++        return notification.category == Notification.CATEGORY_NAVIGATION ||
++            notification.extras.getString(Notification.EXTRA_TEMPLATE).orEmpty().endsWith("ProgressStyle") ||
++            DISTANCE.containsMatchIn(title)
++    }
++
++    fun read(context: Context, sbn: StatusBarNotification): NavInfo? {
++        val notification = sbn.notification
++        val title = notification.text(Notification.EXTRA_TITLE) ?: return null
++        val body = notification.text(Notification.EXTRA_TEXT).orEmpty()
++        val sub = notification.text(Notification.EXTRA_SUB_TEXT).orEmpty()
++
++        val distance = DISTANCE.find(title)
++        val rest = distance?.let { title.substring(it.range.last + 1).trimStart(*SEPARATORS) }.orEmpty()
++        val instruction = rest.ifEmpty { body }
++
++        // La hora y los km que faltan van en el texto o en el subtexto, según la versión.
++        val pieces = (sub.split(*DOTS) + if (rest.isEmpty()) emptyList() else body.split(*DOTS))
++            .map { it.trim() }.filter { it.isNotEmpty() }
++        val time = pieces.firstNotNullOfOrNull { TIME.find(it) } ?: TIME.find(body)
++        val details = pieces.filter { !TIME.containsMatchIn(it) && isAmount(it) }
++        val metersLeft = details.firstNotNullOfOrNull { meters(it) }
++        val minutesLeft = details.firstNotNullOfOrNull { minutes(it) } ?: time?.let { minutesUntil(it) }
++
++        val actions = notification.actions.orEmpty()
++        val exit = actions.firstOrNull { EXIT.containsMatchIn(it.title ?: "") } ?: actions.singleOrNull()
++
++        return NavInfo(
++            headline = distance?.groupValues?.get(1)?.trim() ?: title,
++            hasDistance = distance != null,
++            instruction = instruction,
++            arrival = time?.value?.trim(),
++            details = details.joinToString(" · ").ifEmpty { null },
++            progress = runCatching { progress(context, notification) }.getOrNull(),
++            metersToTurn = distance?.let { meters(it.value) },
++            metersLeft = metersLeft,
++            minutesLeft = minutesLeft,
++            arrow = notification.getLargeIcon(),
++            exit = exit?.actionIntent,
++            open = notification.contentIntent,
++        )
++    }
++
++    /** La barra de verdad: Maps la manda en el aviso desde Android 16. */
++    private fun progress(context: Context, notification: Notification): Float? {
++        val extras = notification.extras
++        val max = extras.getInt(Notification.EXTRA_PROGRESS_MAX, 0)
++        if (max > 0) {
++            if (extras.getBoolean(Notification.EXTRA_PROGRESS_INDETERMINATE, false)) return null
++            return (extras.getInt(Notification.EXTRA_PROGRESS, 0).toFloat() / max).coerceIn(0f, 1f)
++        }
++        return if (Build.VERSION.SDK_INT >= 36) styleProgress(context, notification) else null
++    }
++
++    @androidx.annotation.RequiresApi(36)
++    private fun styleProgress(context: Context, notification: Notification): Float? {
++        val style = Notification.Builder.recoverBuilder(context, notification).style as? Notification.ProgressStyle
++            ?: return null
++        if (style.isProgressIndeterminate || style.progressMax <= 0) return null
++        return (style.progress.toFloat() / style.progressMax).coerceIn(0f, 1f)
++    }
++
++    private fun isAmount(text: String) =
++        LENGTH.containsMatchIn(text) || MINUTES.containsMatchIn(text) || HOURS.containsMatchIn(text)
++
++    private fun meters(text: String): Float? {
++        val match = LENGTH.find(text) ?: return null
++        val number = match.groupValues[1].replace(',', '.').toFloatOrNull() ?: return null
++        val unit = when (match.groupValues[2].lowercase()) {
++            "km" -> 1000f
++            "mi", "milla", "millas" -> 1609f
++            "ft", "pies" -> 0.3048f
++            "yd" -> 0.9144f
++            else -> 1f
++        }
++        return number * unit
++    }
++
++    private fun minutes(text: String): Float? {
++        val hours = HOURS.find(text)?.groupValues?.get(1)?.toFloatOrNull()
++        val minutes = MINUTES.find(text)?.groupValues?.get(1)?.toFloatOrNull()
++        return if (hours == null && minutes == null) null else (hours ?: 0f) * 60 + (minutes ?: 0f)
++    }
++
++    private fun minutesUntil(time: MatchResult): Float? {
++        val (hourText, minuteText, half) = time.destructured
++        var hour = hourText.toIntOrNull() ?: return null
++        val minute = minuteText.toIntOrNull() ?: return null
++        if (half.equals("p", ignoreCase = true) && hour < 12) hour += 12
++        if (half.equals("a", ignoreCase = true) && hour == 12) hour = 0
++        val now = Calendar.getInstance()
++        var left = hour * 60 + minute - now.get(Calendar.HOUR_OF_DAY) * 60 - now.get(Calendar.MINUTE)
++        val turn = if (half.isEmpty()) 720 else 1440
++        while (left < -5) left += turn
++        return left.coerceAtLeast(0).toFloat()
++    }
++
++    private fun Notification.text(key: String): String? =
++        extras.getCharSequence(key)?.toString()
++            ?.replace('\u00A0', ' ')?.replace('\u202F', ' ')?.replace('\u2009', ' ')
++            ?.trim()?.ifEmpty { null }
++
++    private val DOTS = charArrayOf('·', '•')
++    private val SEPARATORS = charArrayOf(' ', '·', '•', '-', '–', '—', ':', ',')
++}
++
++/**
++ * Avance aproximado del viaje, para cuando Maps no manda la barra (Android 14 y 15):
++ * se compara lo que falta con lo más que ha faltado desde que empezó. Si solo se sabe
++ * la hora de llegada, se usa el tiempo.
++ */
++class NavTrip {
++
++    private var startedAt = 0L
++    private var longest = 0f
++
++    fun reset() {
++        startedAt = 0L
++        longest = 0f
++    }
++
++    fun estimate(info: NavInfo, now: Long): Float? {
++        if (startedAt == 0L) startedAt = now
++        val meters = info.metersLeft
++        if (meters != null) {
++            longest = maxOf(longest, meters)
++            return if (longest > 0f) (1f - meters / longest).coerceIn(0f, 1f) else null
++        }
++        val left = info.minutesLeft ?: return null
++        val passed = (now - startedAt) / 60_000f
++        return if (passed + left > 0f) (passed / (passed + left)).coerceIn(0f, 1f) else null
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/RoadView.kt b/lawnchair/src/app/lawnchair/nova/RoadView.kt
+new file mode 100644
+index 0000000..452ceb4
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/RoadView.kt
+@@ -0,0 +1,170 @@
++package app.lawnchair.nova
++
++import android.animation.ValueAnimator
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.drawable.Drawable
++import android.os.SystemClock
++import android.util.AttributeSet
++import android.view.View
++import android.view.animation.PathInterpolator
++import androidx.core.graphics.ColorUtils
++import com.android.launcher3.R
++import kotlin.math.PI
++import kotlin.math.cos
++import kotlin.math.min
++import kotlin.math.sin
++
++/**
++ * El avance del viaje como un camino (launcher_xiaomi): lo recorrido ondula igual que
++ * la música, lo que falta son puntitos y al final está la bandera. Con el cajón cerrado
++ * no se mueve.
++ */
++class RoadView @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : View(context, attrs) {
++
++    private val density = resources.displayMetrics.density
++    private val roadPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.STROKE
++        strokeCap = Paint.Cap.ROUND
++        strokeJoin = Paint.Join.ROUND
++        strokeWidth = 6.5f * density
++    }
++    private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.STROKE
++        strokeWidth = 1.5f * density
++    }
++    private val haloPaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val goalPaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val path = Path()
++    private val flag: Drawable? = context.getDrawable(R.drawable.nova_nav_flag)?.mutate()
++    private val pointer: Drawable? = context.getDrawable(R.drawable.nova_nav_arrow)?.mutate()
++
++    private var shown = 0f
++    private var target = 0f
++    private var animator: ValueAnimator? = null
++    private var phase = 0f
++    private var spin = 0f
++    private var lastFrame = 0L
++    private var movedAt = 0L
++
++    fun setColors(road: Int, dots: Int, mark: Int, onMark: Int, edge: Int, goal: Int, onGoal: Int) {
++        roadPaint.color = road
++        dotPaint.color = dots
++        markPaint.color = mark
++        edgePaint.color = edge
++        haloPaint.color = road
++        goalPaint.color = goal
++        pointer?.setTint(onMark)
++        flag?.setTint(onGoal)
++        invalidate()
++    }
++
++    fun setProgress(value: Float, animated: Boolean) {
++        if (value == target && (animated || shown == value)) return
++        target = value
++        animator?.cancel()
++        if (!animated || !isShown) {
++            shown = value
++            invalidate()
++            return
++        }
++        movedAt = SystemClock.uptimeMillis()
++        animator = ValueAnimator.ofFloat(shown, value).apply {
++            duration = 850
++            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
++            addUpdateListener { shown = it.animatedValue as Float }
++            start()
++        }
++        invalidate()
++    }
++
++    override fun onVisibilityAggregated(isVisible: Boolean) {
++        super.onVisibilityAggregated(isVisible)
++        lastFrame = 0L
++        if (isVisible) invalidate()
++    }
++
++    override fun onDetachedFromWindow() {
++        animator?.end()
++        super.onDetachedFromWindow()
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++        val now = SystemClock.uptimeMillis()
++        val elapsed = if (lastFrame == 0L) 0L else (now - lastFrame).coerceAtMost(64)
++        lastFrame = now
++        phase = (phase + elapsed * 0.0026f) % (2 * PI).toFloat()
++        spin += elapsed * 0.00078f
++
++        val y = height / 2f
++        val start = 10.4f * density
++        val end = width - 12.7f * density
++        if (end - start < 60 * density) return
++        val x = start + 9f * density + (end - start - 29f * density) * shown.coerceIn(0f, 1f)
++
++        // Lo recorrido: una onda que se calma cerca de la marca.
++        path.reset()
++        var px = start
++        path.moveTo(px, y + wave(px, start, x))
++        while (px < x) {
++            px = min(x, px + 1.5f * density)
++            path.lineTo(px, y + wave(px, start, x))
++        }
++        canvas.drawPath(path, roadPaint)
++
++        // Lo que falta: puntitos hasta la bandera.
++        var dot = end - 16f * density
++        val clear = x + 13f * density
++        while (dot > clear) {
++            canvas.drawCircle(dot, y, 2.4f * density * ((dot - clear) / (10f * density)).coerceAtMost(1f), dotPaint)
++            dot -= 13.6f * density
++        }
++        canvas.drawCircle(end, y, 10f * density, goalPaint)
++        flag?.draw(canvas, end + 0.5f * density, y, 6f * density)
++
++        val halo = if (movedAt == 0L) 1f else (now - movedAt) / 900f
++        if (halo < 1f) {
++            val grown = 1f - (1f - halo) * (1f - halo) * (1f - halo)
++            haloPaint.color = ColorUtils.setAlphaComponent(roadPaint.color, (0.35f * (1f - halo) * 255).toInt())
++            cookie(x, y, (10.7f + 13f * grown) * density)
++            canvas.drawPath(path, haloPaint)
++        }
++        cookie(x, y, 11.3f * density)
++        canvas.drawPath(path, markPaint)
++        canvas.drawPath(path, edgePaint)
++        canvas.save()
++        canvas.rotate(90f, x, y)
++        pointer?.draw(canvas, x, y, 5.6f * density)
++        canvas.restore()
++
++        if (isShown) postInvalidateOnAnimation()
++    }
++
++    private fun wave(px: Float, start: Float, end: Float): Float {
++        val ends = min(1f, (end - px) / (20.7f * density)) * min(1f, (px - start) / (11.9f * density) + 0.2f)
++        return 3.9f * density * ends * sin((px - start) / (29f * density) * 2 * PI.toFloat() - phase)
++    }
++
++    private fun cookie(cx: Float, cy: Float, radius: Float) {
++        path.reset()
++        for (i in 0 until 96) {
++            val angle = i * 2 * PI.toFloat() / 96
++            val r = radius * (1f + 0.09f * cos(8 * (angle - spin)))
++            if (i == 0) path.moveTo(cx + r * cos(angle), cy + r * sin(angle)) else path.lineTo(cx + r * cos(angle), cy + r * sin(angle))
++        }
++        path.close()
++    }
++
++    private fun Drawable.draw(canvas: Canvas, cx: Float, cy: Float, half: Float) {
++        setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
++        draw(canvas)
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/SlideText.kt b/lawnchair/src/app/lawnchair/nova/SlideText.kt
+new file mode 100644
+index 0000000..3212ef7
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/SlideText.kt
+@@ -0,0 +1,36 @@
++package app.lawnchair.nova
++
++import android.view.animation.PathInterpolator
++import android.widget.TextView
++
++private val leave = PathInterpolator(0.3f, 0f, 1f, 1f)
++private val arrive = PathInterpolator(0.2f, 0f, 0f, 1f)
++
++/**
++ * Cambio de texto de las tarjetas del cajón (launcher_xiaomi): el viejo sale a la
++ * izquierda y el nuevo entra desde la derecha. [text] se pide al momento de
++ * ponerlo, así siempre queda el último.
++ */
++internal fun TextView.slideTo(animated: Boolean, delay: Long, text: () -> CharSequence) {
++    animate().cancel()
++    if (!animated) {
++        this.text = text()
++        alpha = 1f
++        translationX = 0f
++        return
++    }
++    val density = resources.displayMetrics.density
++    animate()
++        .alpha(0f).translationX(-27f * density)
++        .setStartDelay(delay).setDuration(170).setInterpolator(leave)
++        .withEndAction {
++            this.text = text()
++            translationX = 38f * density
++            animate()
++                .alpha(1f).translationX(0f)
++                .setStartDelay(0).setDuration(380).setInterpolator(arrive)
++                .withEndAction(null)
++                .start()
++        }
++        .start()
++}
+diff --git a/quickstep/res/layout/floating_header_content.xml b/quickstep/res/layout/floating_header_content.xml
+index 0172837..c007753 100644
+--- a/quickstep/res/layout/floating_header_content.xml
++++ b/quickstep/res/layout/floating_header_content.xml
+@@ -7,7 +7,13 @@
+         android:importantForAccessibility="yes"
+         android:layout_height="wrap_content" />
+ 
+-    <!-- Cuadro multimedia y pestañas del cajón (launcher_xiaomi) -->
++    <!-- Navegación de Maps, cuadro multimedia y pestañas del cajón (launcher_xiaomi) -->
++    <app.lawnchair.nova.NavCardRow
++        android:id="@+id/nova_nav_row"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="@dimen/nova_media_card_margin_top" />
++
+     <app.lawnchair.nova.MediaCardRow
+         android:id="@+id/nova_media_row"
+         android:layout_width="match_parent"

@@ -9,7 +9,10 @@ que aparece su inicio, un servicio de accesibilidad abre Lawnchair encima.
   cámara, grupos del cajón, cuadro multimedia, navegación de Maps, widgets en las barras, Privado,
   «Preguntarle a Luna» en la búsqueda, «De un vistazo» más arriba).
 - `apply.py`: aplica `patches/`, copia `overlay/` sobre Lawnchair y registra el servicio en el manifest.
-- `.github/workflows/apk.yml`: baja Lawnchair (versión fija), aplica el modo y arma el APK.
+- `.github/workflows/apk.yml`: baja Lawnchair (versión fija), aplica el modo y arma dos APK: `lawnchair-poco`
+  (el de siempre, de prueba) y `lawnchair-poco-final` (el mismo, achicado y más ligero).
+  Tienen el mismo paquete y la misma firma, así que uno se instala encima del otro.
+- `comprobar_apks.py`: revisa eso mismo y que al final no le falte nada de lo que añade este repo.
 - `signing/debug.keystore`: firma de depuración fija (contraseña `android`), solo
   para que cada APK nuevo se instale encima del anterior.
 

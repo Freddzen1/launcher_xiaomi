@@ -1,0 +1,432 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+index b4d73d3..b023c49 100644
+--- a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+@@ -28,6 +28,7 @@ import android.os.Build
+ import android.os.Handler
+ import android.os.Looper
+ import android.util.AttributeSet
++import android.util.Log
+ import android.view.LayoutInflater
+ import android.view.View
+ import android.view.ViewGroup
+@@ -65,12 +66,19 @@ import kotlinx.coroutines.flow.onEach
+  * Lee las sesiones de medios con MediaSessionManager. Android solo se las da a una
+  * app con acceso a las notificaciones, así que usa el mismo servicio que los puntos
+  * de notificación de Lawnchair: sin ese acceso el cuadro no aparece.
++ *
++ * Pedirle la canción a Android trae también la portada entera, así que se pide una vez y
++ * se guarda hasta que la app avise que cambió. Todo lo que viene de otra app va en
++ * [guarded]: si algo falla, el cuadro se esconde y el launcher sigue.
+  */
+ class MediaCardRow @JvmOverloads constructor(
+     context: Context,
+     attrs: AttributeSet? = null,
+ ) : FrameLayout(context, attrs), FloatingHeaderRow {
+ 
++    /** Lo que se muestra de una canción. La portada es una sola copia, la que se ve. */
++    private class Song(val title: String?, val artist: String?, val duration: Long, val art: Bitmap?)
++
+     private val handler = Handler(Looper.getMainLooper())
+     private val sessionManager = context.getSystemService(MediaSessionManager::class.java)
+     private val listenerComponent = ComponentName(context, NotificationListener::class.java)
+@@ -102,9 +110,14 @@ class MediaCardRow @JvmOverloads constructor(
+     private var scope: CoroutineScope? = null
+     private var listening = false
+     private var controller: MediaController? = null
++
++    // Lo último que dijo la app; así no hay que preguntarle a Android cada vez.
++    private var song: Song? = null
++    private var playback: PlaybackState? = null
+     private var hasMedia = false
+     private var lastArt: Bitmap? = null
+     private var lastArtSong: String? = null
++    private var shownActions: List<Any>? = null
+     private var lastAppIconPackage: String? = null
+     private var appIconTinted = false
+     private var shownTitle: CharSequence = ""
+@@ -122,25 +135,30 @@ class MediaCardRow @JvmOverloads constructor(
+     private val controlsHeight = resources.getDimensionPixelSize(R.dimen.nova_media_controls_height)
+ 
+     private val deviceCallback = object : AudioDeviceCallback() {
+-        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = updateDevice()
+-        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = updateDevice()
++        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = guarded { updateDevice() }
++        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = guarded { updateDevice() }
+     }
+ 
+     private val sessionsListener = MediaSessionManager.OnActiveSessionsChangedListener { sessions ->
+-        pickController(sessions.orEmpty())
++        guarded { pickController(sessions.orEmpty()) }
+     }
+ 
+     private val controllerCallback = object : MediaController.Callback() {
+-        override fun onMetadataChanged(metadata: MediaMetadata?) = update()
+-        override fun onPlaybackStateChanged(state: PlaybackState?) {
++        override fun onMetadataChanged(metadata: MediaMetadata?) = guarded {
++            song = metadata?.let(::readSong)
++            update()
++        }
++        override fun onPlaybackStateChanged(state: PlaybackState?) = guarded {
++            playback = state
+             // Si otra app empezó a sonar, cambiar a ella.
+-            if (state?.state != PlaybackState.STATE_PLAYING) refreshSessions() else update()
++            if (state?.state != PlaybackState.STATE_PLAYING) refreshSessions() else updatePlayback()
+         }
+-        override fun onSessionDestroyed() = refreshSessions()
++        override fun onAudioInfoChanged(info: MediaController.PlaybackInfo) = guarded { updateDevice() }
++        override fun onSessionDestroyed() = guarded { refreshSessions(fresh = true) }
+     }
+ 
+     private val ticker = object : Runnable {
+-        override fun run() {
++        override fun run() = guarded {
+             updateProgress()
+             if (isPlaying()) handler.postDelayed(this, 1000)
+         }
+@@ -182,34 +200,41 @@ class MediaCardRow @JvmOverloads constructor(
+         device.background = deviceBackground
+ 
+         playPause.setOnClickListener {
+-            val transport = controller?.transportControls ?: return@setOnClickListener
+-            if (isPlaying()) {
+-                transport.pause()
+-            } else {
+-                transport.play()
+-                glow.burst(
+-                    playPause.centerXIn(card),
+-                    playPause.centerYIn(card),
+-                    accent,
+-                )
++            guarded {
++                controller?.transportControls?.let { transport ->
++                    if (isPlaying()) {
++                        transport.pause()
++                    } else {
++                        transport.play()
++                        glow.burst(
++                            playPause.centerXIn(card),
++                            playPause.centerYIn(card),
++                            accent,
++                        )
++                    }
++                }
+             }
+         }
+         previous.setOnClickListener {
+-            nudge(previous, -1f)
+-            controller?.transportControls?.skipToPrevious()
++            guarded {
++                nudge(previous, -1f)
++                controller?.transportControls?.skipToPrevious()
++            }
+         }
+         next.setOnClickListener {
+-            nudge(next, 1f)
+-            controller?.transportControls?.skipToNext()
++            guarded {
++                nudge(next, 1f)
++                controller?.transportControls?.skipToNext()
++            }
+         }
+-        device.setOnClickListener { openOutputSwitcher() }
++        device.setOnClickListener { guarded { openOutputSwitcher() } }
+         device.contentDescription = context.getString(R.string.nova_media_output)
+-        card.setOnClickListener { openPlayer() }
++        card.setOnClickListener { guarded { openPlayer() } }
+         card.setOnLongClickListener {
+             MediaCard.setCollapsed(context, !MediaCard.collapsed.value)
+             true
+         }
+-        progress.onSeek = { position -> controller?.transportControls?.seekTo(position) }
++        progress.onSeek = { position -> guarded { controller?.transportControls?.seekTo(position) } }
+ 
+         MediaCard.init(context)
+         paintFixed()
+@@ -217,6 +242,17 @@ class MediaCardRow @JvmOverloads constructor(
+         visibility = GONE
+     }
+ 
++    /** Nada de lo que venga de otra app puede cerrar el launcher: si falla, el cuadro se esconde. */
++    private inline fun guarded(block: () -> Unit) {
++        try {
++            block()
++        } catch (t: Throwable) {
++            Log.w(TAG, "No se pudo mostrar la música", t)
++            runCatching { handler.removeCallbacks(ticker) }
++            runCatching { setHasMedia(false) }
++        }
++    }
++
+     // ── Sesiones ─────────────────────────────────────────────────────────
+ 
+     override fun onAttachedToWindow() {
+@@ -224,12 +260,12 @@ class MediaCardRow @JvmOverloads constructor(
+         val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+         scope = newScope
+         MediaCard.enabled.onEach { enabled ->
+-            if (enabled) startListening() else stopListening()
++            guarded { if (enabled) startListening() else stopListening() }
+         }.launchIn(newScope)
+-        MediaCard.collapsed.onEach { applyCollapsed(it) }.launchIn(newScope)
++        MediaCard.collapsed.onEach { guarded { applyCollapsed(it) } }.launchIn(newScope)
+         // El ícono teñido sale del aviso de la app, que a veces llega después.
+         NotificationManager.INSTANCE.get(context).notifications.onEach {
+-            if (hasMedia && !appIconTinted) controller?.let(::updateAppIcon)
++            guarded { if (hasMedia && !appIconTinted) controller?.let(::updateAppIcon) }
+         }.launchIn(newScope)
+         runCatching { audioManager?.registerAudioDeviceCallback(deviceCallback, handler) }
+     }
+@@ -238,7 +274,7 @@ class MediaCardRow @JvmOverloads constructor(
+         scope?.cancel()
+         scope = null
+         runCatching { audioManager?.unregisterAudioDeviceCallback(deviceCallback) }
+-        stopListening()
++        guarded { stopListening() }
+         super.onDetachedFromWindow()
+     }
+ 
+@@ -246,7 +282,7 @@ class MediaCardRow @JvmOverloads constructor(
+         super.onWindowVisibilityChanged(visibility)
+         // Al volver al launcher, revisar por si el acceso o la música cambiaron.
+         if (visibility == VISIBLE && MediaCard.enabled.value) {
+-            if (listening) refreshSessions() else startListening()
++            guarded { if (listening) refreshSessions(fresh = true) else startListening() }
+         }
+     }
+ 
+@@ -259,7 +295,7 @@ class MediaCardRow @JvmOverloads constructor(
+ 
+     private fun startListening() {
+         if (listening || sessionManager == null) {
+-            refreshSessions()
++            refreshSessions(fresh = true)
+             return
+         }
+         try {
+@@ -269,7 +305,7 @@ class MediaCardRow @JvmOverloads constructor(
+             // Sin acceso a las notificaciones: no hay cuadro.
+             listening = false
+         }
+-        refreshSessions()
++        refreshSessions(fresh = true)
+     }
+ 
+     private fun stopListening() {
+@@ -277,80 +313,107 @@ class MediaCardRow @JvmOverloads constructor(
+             runCatching { sessionManager?.removeOnActiveSessionsChangedListener(sessionsListener) }
+             listening = false
+         }
+-        setController(null)
++        setController(null, null)
+     }
+ 
+-    private fun refreshSessions() {
+-        if (!MediaCard.enabled.value) return setController(null)
++    /** Busca qué suena. Con [fresh] vuelve a pedir la canción aunque ya la tenga. */
++    private fun refreshSessions(fresh: Boolean = false) {
++        if (!MediaCard.enabled.value) return setController(null, null)
+         val sessions = try {
+             sessionManager?.getActiveSessions(listenerComponent).orEmpty()
+         } catch (_: SecurityException) {
+             emptyList()
+         }
+-        pickController(sessions)
+-    }
+-
+-    private fun pickController(sessions: List<MediaController>) {
+-        if (!MediaCard.enabled.value) return setController(null)
+-        val withMedia = sessions.filter { it.metadata != null }
+-        val chosen = withMedia.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+-            ?: withMedia.firstOrNull { it.sessionToken == controller?.sessionToken }
+-            ?: withMedia.firstOrNull { it.playbackState?.state == PlaybackState.STATE_PAUSED }
+-        setController(chosen)
++        pickController(sessions, fresh)
++    }
++
++    /** La que está sonando; si no, la que ya se veía; si no, una en pausa. */
++    private fun pickController(sessions: List<MediaController>, fresh: Boolean = false) {
++        if (!MediaCard.enabled.value) return setController(null, null)
++        val token = controller?.sessionToken
++        val states = sessions.map { it to it.playbackState?.state }
++        val order = states.filter { it.second == PlaybackState.STATE_PLAYING } +
++            states.filter { it.first.sessionToken == token } +
++            states.filter { it.second == PlaybackState.STATE_PAUSED }
++        for ((session, _) in order) {
++            val known = song.takeIf { !fresh && session.sessionToken == token }
++            val found = known ?: session.metadata?.let(::readSong) ?: continue
++            return setController(session, found)
++        }
++        setController(null, null)
++    }
++
++    private fun readSong(data: MediaMetadata): Song {
++        val art = data.getBitmap(MediaMetadata.METADATA_KEY_ART)
++            ?: data.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
++            ?: data.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
++        return Song(
++            title = data.getString(MediaMetadata.METADATA_KEY_TITLE)
++                ?: data.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE),
++            artist = data.getString(MediaMetadata.METADATA_KEY_ARTIST)
++                ?: data.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
++                ?: data.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE),
++            duration = data.getLong(MediaMetadata.METADATA_KEY_DURATION),
++            // Android entrega una copia nueva cada vez: si el dibujo es el mismo, se queda la de antes.
++            art = lastArt?.takeIf { art != null && it.sameAs(art) } ?: art,
++        )
+     }
+ 
+-    private fun setController(newController: MediaController?) {
++    private fun setController(newController: MediaController?, newSong: Song?) {
+         if (newController?.sessionToken != controller?.sessionToken) {
+             controller?.unregisterCallback(controllerCallback)
+             controller = newController
+             newController?.registerCallback(controllerCallback, handler)
+         }
++        song = newSong
++        playback = controller?.playbackState
+         update()
+     }
+ 
+-    private fun isPlaying() = controller?.playbackState?.state == PlaybackState.STATE_PLAYING
++    private fun isPlaying() = playback?.state == PlaybackState.STATE_PLAYING
+ 
+     // ── Vista ────────────────────────────────────────────────────────────
+ 
++    /** Cambió la canción o la app. */
+     private fun update() {
+         val current = controller
+-        val metadata = current?.metadata
+-        val nowHasMedia = current != null && metadata != null
+-        setHasMedia(nowHasMedia)
+-        if (!nowHasMedia) {
++        val now = song
++        if (current == null || now == null) {
++            setHasMedia(false)
+             handler.removeCallbacks(ticker)
+             return
+         }
++        setHasMedia(true)
+ 
+-        val name = metadata!!.getString(MediaMetadata.METADATA_KEY_TITLE)
+-            ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+-            ?: appLabel(current!!.packageName)
+-        val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
+-            ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+-            ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+-            ?: appLabel(current!!.packageName)
++        val name = now.title ?: appLabel(current.packageName)
++        val artist = now.artist ?: appLabel(current.packageName)
+         showTexts(name, artist)
+ 
+-        val bitmap = metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
+-            ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+-            ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
++        val bitmap = now.art
+         if (bitmap !== lastArt) {
+             lastArt = bitmap
+             // La misma canción puede mandar su portada otra vez: ahí no se anima.
+-            val song = "$name\n$artist"
+-            showArt(bitmap, animated = song != lastArtSong)
+-            lastArtSong = song
++            val key = "$name\n$artist"
++            showArt(bitmap, animated = key != lastArtSong)
++            lastArtSong = key
+             if (bitmap != null) {
+                 Palette.from(bitmap).maximumColorCount(16).generate { palette ->
+-                    if (bitmap === lastArt) applyColors(palette)
++                    guarded { if (bitmap === lastArt) applyColors(palette) }
+                 }
+             } else {
+                 applyColors(null)
+             }
+         }
+-        if (current!!.packageName != lastAppIconPackage || !appIconTinted) updateAppIcon(current)
++        if (current.packageName != lastAppIconPackage || !appIconTinted) updateAppIcon(current)
++        updateDevice()
++        updatePlayback()
++    }
+ 
+-        val actions = current!!.playbackState?.actions ?: 0L
++    /** Empezó, se detuvo o saltó a otro punto: aquí no se toca la portada ni los textos. */
++    private fun updatePlayback() {
++        val current = controller ?: return
++        if (!hasMedia) return
++        val actions = playback?.actions ?: 0L
+         previous.isEnabled = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L
+         next.isEnabled = actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L
+         previous.alpha = if (previous.isEnabled) 1f else 0.4f
+@@ -360,7 +423,6 @@ class MediaCardRow @JvmOverloads constructor(
+ 
+         playPause.playing = isPlaying()
+         updateCustomActions(current)
+-        updateDevice()
+ 
+         updateProgress()
+         handler.removeCallbacks(ticker)
+@@ -426,7 +488,8 @@ class MediaCardRow @JvmOverloads constructor(
+     private fun updateAppIcon(current: MediaController) {
+         val changed = current.packageName != lastAppIconPackage
+         lastAppIconPackage = current.packageName
+-        val single = playbackIcon(current) ?: singleColorIcon(current.packageName)
++        // El del ícono de la app no cambia: basta con buscarlo una vez.
++        val single = playbackIcon(current) ?: if (changed) singleColorIcon(current.packageName) else null
+         if (single != null) {
+             appIconTinted = true
+             appIcon.setImageDrawable(single.mutate())
+@@ -463,9 +526,8 @@ class MediaCardRow @JvmOverloads constructor(
+     }
+ 
+     private fun updateProgress() {
+-        val current = controller ?: return
+-        val duration = current.metadata?.getLong(MediaMetadata.METADATA_KEY_DURATION) ?: 0L
+-        val state = current.playbackState
++        val duration = song?.duration ?: 0L
++        val state = playback
+         var position = state?.position ?: 0L
+         if (state != null && state.state == PlaybackState.STATE_PLAYING && state.lastPositionUpdateTime > 0) {
+             val elapsed = android.os.SystemClock.elapsedRealtime() - state.lastPositionUpdateTime
+@@ -477,8 +539,14 @@ class MediaCardRow @JvmOverloads constructor(
+ 
+     /** Botones extra de la app (por ejemplo me gusta y aleatorio), hasta dos. */
+     private fun updateCustomActions(current: MediaController) {
+-        val actions = current.playbackState?.customActions.orEmpty()
++        val actions = playback?.customActions.orEmpty()
++        // La app avisa seguido sin cambiar sus botones: solo se cargan si son otros.
++        val key = listOf<Any>(current.packageName) + actions.take(customButtons.size).flatMap {
++            listOf(it.action, it.icon, it.name?.toString().orEmpty())
++        }
++        if (key == shownActions) return
+         val resources = runCatching { context.packageManager.getResourcesForApplication(current.packageName) }.getOrNull()
++        shownActions = key.takeIf { resources != null }
+         customButtons.forEachIndexed { index, button ->
+             val action = actions.getOrNull(index)
+             val icon = if (action != null && resources != null) {
+@@ -494,12 +562,18 @@ class MediaCardRow @JvmOverloads constructor(
+                 button.setImageDrawable(icon)
+                 button.contentDescription = action.name
+                 button.setOnClickListener {
+-                    controller?.transportControls?.sendCustomAction(action, action.extras)
++                    guarded { sendCustomAction(action.action) }
+                 }
+             }
+         }
+     }
+ 
++    /** Manda el botón con los datos de ahora, que la app puede haber cambiado. */
++    private fun sendCustomAction(name: String) {
++        val action = playback?.customActions.orEmpty().firstOrNull { it.action == name } ?: return
++        controller?.transportControls?.sendCustomAction(action, action.extras)
++    }
++
+     /** Dónde suena: la app transmite a otro equipo, auriculares o este teléfono. */
+     private fun updateDevice() {
+         val current = controller ?: return
+@@ -694,6 +768,7 @@ class MediaCardRow @JvmOverloads constructor(
+     override fun getFocusedChild(): View? = super.getFocusedChild()
+ 
+     companion object {
++        private const val TAG = "MediaCardRow"
+         private const val DEFAULT_BACKGROUND = 0xFF3A3A3A.toInt()
+         private const val DEFAULT_ACCENT = 0xFFE3E3E3.toInt()
+         private const val DEFAULT_VEIL = 0xA8000000.toInt()

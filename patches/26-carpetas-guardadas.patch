@@ -1,0 +1,177 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/AppCategories.kt b/lawnchair/src/app/lawnchair/nova/AppCategories.kt
+new file mode 100644
+index 0000000..c30f5e9
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/AppCategories.kt
+@@ -0,0 +1,127 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import android.content.SharedPreferences
++import app.lawnchair.flowerpot.Flowerpot
++import com.android.launcher3.R
++import com.android.launcher3.model.data.AppInfo
++import com.android.launcher3.util.ApplicationInfoWrapper
++
++/**
++ * De qué categoría es cada app, para las carpetas automáticas del cajón (launcher_xiaomi).
++ *
++ * Averiguarlo obliga a leer todas las reglas de Lawnchair y a preguntarle a Android por
++ * las apps que quedan sin categoría, y el cajón lo pide cada vez que arma su lista. Aquí
++ * se guarda por app, también entre un arranque y otro: solo se averigua lo de las nuevas.
++ * Se olvida todo al actualizar el launcher, al cambiar de idioma o al apagar las carpetas.
++ */
++internal object AppCategories {
++
++    private const val FILE = "launcher_xiaomi_categories"
++    private const val KEY_STAMP = "stamp"
++
++    // Prefijos de lo guardado: categoría con su nombre, del sistema, o ninguna de las dos.
++    private const val CATEGORY = "c:"
++    private const val SYSTEM = "s"
++    private const val NONE = "n"
++
++    private var stamp: String? = null
++    private var rulesRead = false
++    private val known = HashMap<String, String>()
++
++    /**
++     * Las carpetas: primero por categoría (Juegos, Redes sociales…); lo que no tiene
++     * categoría va a «Google» o «Sistema» si es de ahí. Sin ordenar y sin quitar las chicas.
++     */
++    @Synchronized
++    fun group(context: Context, apps: List<AppInfo>): Map<String, List<AppInfo>> {
++        val prefs = context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
++        load(context, prefs)
++        learn(context, prefs, apps)
++
++        // Si un paquete trae varias entradas, la categoría es de la última, como en Lawnchair.
++        val owner = apps.filter { it.targetPackage != null }.associateBy { it.targetPackage!! }
++        val groups = LinkedHashMap<String, MutableList<AppInfo>>()
++        val google = mutableListOf<AppInfo>()
++        val system = mutableListOf<AppInfo>()
++        for (info in apps) {
++            val name = info.targetPackage ?: continue
++            val kind = known[name] ?: continue
++            when {
++                kind.startsWith(CATEGORY) && owner[name] === info ->
++                    groups.getOrPut(kind.removePrefix(CATEGORY)) { mutableListOf() } += info
++                name.startsWith("com.google.") -> google += info
++                isSystem(context, kind, info) -> system += info
++            }
++        }
++        if (google.isNotEmpty()) groups["Google"] = google
++        if (system.isNotEmpty()) groups[context.getString(R.string.nova_category_system)] = system
++        return groups
++    }
++
++    /** Olvida lo guardado: la próxima vez se averigua todo de nuevo. */
++    @Synchronized
++    fun forget(context: Context) {
++        known.clear()
++        stamp = null
++        context.applicationContext.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().clear().apply()
++    }
++
++    private fun load(context: Context, prefs: SharedPreferences) {
++        val now = stampOf(context)
++        if (stamp == now) return
++        known.clear()
++        stamp = now
++        if (prefs.getString(KEY_STAMP, null) != now) return
++        prefs.all.forEach { (name, kind) -> if (name != KEY_STAMP && kind is String) known[name] = kind }
++    }
++
++    /** Averigua lo que falta, y solo eso. Una app reinstalada conserva lo que ya se sabía. */
++    private fun learn(context: Context, prefs: SharedPreferences, apps: List<AppInfo>) {
++        val missing = apps.filter { it.targetPackage != null && it.targetPackage !in known }
++        if (missing.isEmpty()) return
++        val found = HashMap<String, String>()
++        Flowerpot.Manager.getInstance(context).categorizeApps(missing).forEach { (title, list) ->
++            if (title != "Other") list.forEach { found[it.targetPackage!!] = CATEGORY + title }
++        }
++        missing.forEach { info ->
++            val name = info.targetPackage!!
++            if (name in found) return@forEach
++            val google = name.startsWith("com.google.")
++            found[name] = if (!google && askIfSystem(context, info)) SYSTEM else NONE
++        }
++        known += found
++
++        val edit = prefs.edit()
++        if (prefs.getString(KEY_STAMP, null) != stamp) edit.clear().putString(KEY_STAMP, stamp)
++        found.forEach { (name, kind) ->
++            // Lawnchair mira qué apps abren fotos, correo y demás solo al leer las reglas. De
++            // una instalada después, un «sin categoría» no es seguro: se repite al reiniciar.
++            if (!rulesRead || kind.startsWith(CATEGORY)) edit.putString(name, kind)
++        }
++        edit.apply()
++        rulesRead = true
++    }
++
++    /** Las otras entradas de un paquete con categoría no guardan si son del sistema. */
++    private fun isSystem(context: Context, kind: String, info: AppInfo): Boolean = when (kind) {
++        SYSTEM -> true
++        NONE -> false
++        else -> askIfSystem(context, info)
++    }
++
++    private fun askIfSystem(context: Context, info: AppInfo): Boolean {
++        val intent = info.intent ?: return false
++        return runCatching { ApplicationInfoWrapper(context, intent).isSystem() }.getOrDefault(false)
++    }
++
++    /** Cambia al actualizar el launcher (pueden cambiar las reglas) o el idioma (los nombres). */
++    private fun stampOf(context: Context): String {
++        val updated = updateTime
++            ?: context.packageManager.getPackageInfo(context.packageName, 0).lastUpdateTime.also { updateTime = it }
++        return "$updated ${context.resources.configuration.locales.toLanguageTags()}"
++    }
++
++    // El launcher se reinicia al actualizarse, así que no cambia mientras corre.
++    private var updateTime: Long? = null
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+index c538b69..ca835a0 100644
+--- a/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
++++ b/lawnchair/src/app/lawnchair/nova/DrawerTabs.kt
+@@ -68,6 +68,8 @@ object DrawerTabs {
+     fun setAutoFolders(value: Boolean) {
+         _autoFolders.value = value
+         prefs().edit().putBoolean(KEY_AUTO_FOLDERS, value).apply()
++        // Apagarlas y prenderlas vuelve a averiguar las categorías.
++        if (!value) AppCategories.forget(appContext)
+     }
+ 
+     private val _hasHidden = MutableStateFlow(false)
+@@ -156,28 +158,11 @@ object DrawerTabs {
+     fun autoCategories(
+         context: Context,
+         apps: List<com.android.launcher3.model.data.AppInfo>,
+-    ): List<Pair<String, List<com.android.launcher3.model.data.AppInfo>>> {
+-        val byCategory = app.lawnchair.flowerpot.Flowerpot.Manager.getInstance(context).categorizeApps(apps)
+-        val groups = byCategory.filterKeys { it != "Other" }.toMutableMap()
+-        val google = mutableListOf<com.android.launcher3.model.data.AppInfo>()
+-        val system = mutableListOf<com.android.launcher3.model.data.AppInfo>()
+-        byCategory["Other"].orEmpty().forEach { info ->
+-            val pkg = info.targetPackage ?: return@forEach
+-            val intent = info.intent
+-            when {
+-                pkg.startsWith("com.google.") -> google += info
+-                intent != null && runCatching {
+-                    com.android.launcher3.util.ApplicationInfoWrapper(context, intent).isSystem()
+-                }.getOrDefault(false) -> system += info
+-            }
+-        }
+-        if (google.isNotEmpty()) groups["Google"] = google
+-        if (system.isNotEmpty()) groups[context.getString(com.android.launcher3.R.string.nova_category_system)] = system
+-        return groups
++    ): List<Pair<String, List<com.android.launcher3.model.data.AppInfo>>> =
++        AppCategories.group(context, apps)
+             .filterValues { it.size > 1 }
+             .map { (title, list) -> title to list }
+             .sortedBy { it.first.lowercase() }
+-    }
+ 
+     private fun prefs() = appContext.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+ 

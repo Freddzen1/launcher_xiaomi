@@ -1,0 +1,42 @@
+diff --git a/build.gradle b/build.gradle
+index d0421b5..4aff2c0 100644
+--- a/build.gradle
++++ b/build.gradle
+@@ -236,6 +236,13 @@ android {
+         }
+ 
+         release {
++            // Versión final de launcher_xiaomi: mismo nombre de paquete que la de siempre, para
++            // instalarse encima sin perder los ajustes, y los mismos límites de Recientes.
++            applicationIdSuffix ".debug"
++            manifestPlaceholders.quickstepMinSdk = "0"
++            manifestPlaceholders.quickstepMaxSdk = "100000"
++            buildConfigField "int", "QUICKSTEP_MIN_SDK", "0"
++            buildConfigField "int", "QUICKSTEP_MAX_SDK", "100000"
+             resValue("string", "derived_app_name", "Lawnchair")
+             minifyEnabled true
+             shrinkResources true
+diff --git a/lawnchair/res/raw/nova_keep.xml b/lawnchair/res/raw/nova_keep.xml
+new file mode 100644
+index 0000000..adb8362
+--- /dev/null
++++ b/lawnchair/res/raw/nova_keep.xml
+@@ -0,0 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- Textos que el código busca por su nombre (launcher_xiaomi): la versión final no los
++     puede quitar. Son los nombres de las carpetas por categoría y los del modo POCO. -->
++<resources xmlns:tools="http://schemas.android.com/tools"
++    tools:keep="@string/category_*,@string/poco_overlay_*,@string/nova_*" />
+diff --git a/proguard.pro b/proguard.pro
+index ae9c025..cc30866 100644
+--- a/proguard.pro
++++ b/proguard.pro
+@@ -40,3 +40,8 @@
+ # This shouldn't concern us much
+ -dontwarn androidx.window.extensions.**
+ -dontwarn androidx.window.sidecar.**
++
++# launcher_xiaomi: lo que añade el fork se queda entero y con su nombre (música, Maps,
++# pestañas, carpetas, Privado, widgets en las barras, Reemplazar, Luna y el modo POCO).
++-keep class app.lawnchair.nova.** { *; }
++-keep class app.lawnchair.poco.** { *; }

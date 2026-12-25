@@ -1,0 +1,133 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/ManeuverView.kt b/lawnchair/src/app/lawnchair/nova/ManeuverView.kt
+index ec6e293..11f60f1 100644
+--- a/lawnchair/src/app/lawnchair/nova/ManeuverView.kt
++++ b/lawnchair/src/app/lawnchair/nova/ManeuverView.kt
+@@ -170,7 +170,7 @@ class ManeuverView @JvmOverloads constructor(
+ 
+         removeCallbacks(nextFrame)
+         if (!isShown) return
+-        if (turn >= 0f || nearLevel > 0.01f || near) postInvalidateOnAnimation() else postDelayed(nextFrame, SLOW_FRAME)
++        if (turn >= 0f || nearLevel > 0.01f || near) postInvalidateOnAnimation() else postSlowFrame(nextFrame)
+     }
+ 
+     private fun drawArrow(canvas: Canvas, which: NavArrow?, cx: Float, cy: Float, alpha: Float) {
+@@ -202,9 +202,6 @@ class ManeuverView @JvmOverloads constructor(
+         private val FIGURES = arrayOf(Figure(9, 0.055f), Figure(4, 0.115f), Figure(6, 0.08f))
+         private const val STEPS = 180
+ 
+-        // Al girar despacio bastan unos 30 cuadros por segundo.
+-        private const val SLOW_FRAME = 33L
+-
+         fun smooth(value: Float): Float {
+             val t = value.coerceIn(0f, 1f)
+             return t * t * (3f - 2f * t)
+diff --git a/lawnchair/src/app/lawnchair/nova/RoadView.kt b/lawnchair/src/app/lawnchair/nova/RoadView.kt
+index 452ceb4..f182e83 100644
+--- a/lawnchair/src/app/lawnchair/nova/RoadView.kt
++++ b/lawnchair/src/app/lawnchair/nova/RoadView.kt
+@@ -19,8 +19,8 @@ import kotlin.math.sin
+ 
+ /**
+  * El avance del viaje como un camino (launcher_xiaomi): lo recorrido ondula igual que
+- * la música, lo que falta son puntitos y al final está la bandera. Con el cajón cerrado
+- * no se mueve.
++ * la música, lo que falta son puntitos y al final está la bandera. Va a unos 30 cuadros
++ * por segundo, y a los que dé la pantalla mientras avanza. Con el cajón cerrado no se mueve.
+  */
+ class RoadView @JvmOverloads constructor(
+     context: Context,
+@@ -53,6 +53,7 @@ class RoadView @JvmOverloads constructor(
+     private var spin = 0f
+     private var lastFrame = 0L
+     private var movedAt = 0L
++    private val nextFrame = Runnable { invalidate() }
+ 
+     fun setColors(road: Int, dots: Int, mark: Int, onMark: Int, edge: Int, goal: Int, onGoal: Int) {
+         roadPaint.color = road
+@@ -92,6 +93,7 @@ class RoadView @JvmOverloads constructor(
+     }
+ 
+     override fun onDetachedFromWindow() {
++        removeCallbacks(nextFrame)
+         animator?.end()
+         super.onDetachedFromWindow()
+     }
+@@ -145,7 +147,9 @@ class RoadView @JvmOverloads constructor(
+         pointer?.draw(canvas, x, y, 5.6f * density)
+         canvas.restore()
+ 
+-        if (isShown) postInvalidateOnAnimation()
++        removeCallbacks(nextFrame)
++        if (!isShown) return
++        if (halo < 1f || animator?.isRunning == true) postInvalidateOnAnimation() else postSlowFrame(nextFrame)
+     }
+ 
+     private fun wave(px: Float, start: Float, end: Float): Float {
+diff --git a/lawnchair/src/app/lawnchair/nova/SlowFrame.kt b/lawnchair/src/app/lawnchair/nova/SlowFrame.kt
+new file mode 100644
+index 0000000..810be6b
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/SlowFrame.kt
+@@ -0,0 +1,16 @@
++package app.lawnchair.nova
++
++import android.view.View
++
++// Medio cuadro menos que 33 ms: así cae siempre en el refresco que toca, a 60, 90 o 120 Hz.
++private const val WAIT = 25L
++
++/**
++ * Pide el próximo cuadro de un adorno que se mueve despacio (launcher_xiaomi), a unos 30
++ * por segundo y junto con el refresco de la pantalla. En ese tiempo la onda avanza medio
++ * dp, menos de lo que se nota, y una pantalla de 120 Hz dibuja la cuarta parte.
++ */
++internal fun View.postSlowFrame(next: Runnable) {
++    removeCallbacks(next)
++    postOnAnimationDelayed(next, WAIT)
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt b/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt
+index 420fb7b..036e63c 100644
+--- a/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt
++++ b/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt
+@@ -24,7 +24,8 @@ import kotlin.math.sin
+  * escuchada es una onda que se mueve mientras suena y se aplana poco a poco al
+  * pausar, el resto una línea recta, y el punto actual una rayita vertical. Se
+  * puede arrastrar para adelantar. Al cambiar de canción la rayita vuelve al
+- * inicio deslizándose. Solo se redibuja mientras algo se mueve y se ve.
++ * inicio deslizándose. Solo se redibuja mientras algo se mueve y se ve: la onda sola va
++ * a unos 30 cuadros por segundo; crecer, aplanarse y arrastrar, a los que dé la pantalla.
+  */
+ class WavyProgressView @JvmOverloads constructor(
+     context: Context,
+@@ -77,6 +78,7 @@ class WavyProgressView @JvmOverloads constructor(
+     private var holdUntil = 0L
+     private var jump = 0f
+     private var jumpAnimator: ValueAnimator? = null
++    private val nextFrame = Runnable { invalidate() }
+ 
+     init {
+         setColor(Color.WHITE)
+@@ -153,9 +155,14 @@ class WavyProgressView @JvmOverloads constructor(
+             thumbWidth / 2, thumbWidth / 2, thumbPaint,
+         )
+ 
+-        if (moving && isShown) postInvalidateOnAnimation()
++        removeCallbacks(nextFrame)
++        if (!moving || !isShown) return
++        if (settling) postInvalidateOnAnimation() else postSlowFrame(nextFrame)
+     }
+ 
++    /** La onda todavía crece o se aplana. */
++    private val settling get() = height01 != (if (playing && !dragging) 1f else 0f)
++
+     /** Mueve la onda según el tiempo que pasó. Devuelve si falta otro cuadro. */
+     private fun advance(): Boolean {
+         val now = SystemClock.uptimeMillis()
+@@ -176,6 +183,7 @@ class WavyProgressView @JvmOverloads constructor(
+     }
+ 
+     override fun onDetachedFromWindow() {
++        removeCallbacks(nextFrame)
+         jumpAnimator?.end()
+         super.onDetachedFromWindow()
+     }

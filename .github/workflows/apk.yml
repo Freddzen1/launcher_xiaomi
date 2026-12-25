@@ -1,7 +1,7 @@
 name: Lawnchair POCO
 
 # Baja Lawnchair (versión fija), le aplica el «modo encima de POCO» de
-# overlay/ y arma el APK. El repo es público: los builds no gastan minutos.
+# overlay/ y arma los APK. El repo es público: los builds no gastan minutos.
 
 on:
   push:
@@ -53,12 +53,29 @@ jobs:
           mkdir -p ~/.android
           cp ours/signing/debug.keystore ~/.android/debug.keystore
 
-      - name: Armar el APK
+      # Dos APK con el mismo código: el de siempre (de prueba) y el final, más liviano.
+      - name: Armar los dos APK
         working-directory: lawnchair
-        run: ./gradlew assembleLawnWithQuickstepGithubDebug --no-daemon
+        run: ./gradlew assembleLawnWithQuickstepGithubDebug assembleLawnWithQuickstepGithubRelease --no-daemon
+
+      - name: Ponerles nombre
+        run: |
+          mkdir -p siempre final
+          cp lawnchair/build/outputs/apk/*/debug/*.apk siempre/launcher-de-siempre.apk
+          cp lawnchair/build/outputs/apk/*/release/*.apk final/launcher-final.apk
 
       - uses: actions/upload-artifact@v4
         with:
           name: lawnchair-poco
-          path: lawnchair/build/outputs/apk/**/*.apk
+          path: siempre/launcher-de-siempre.apk
+          retention-days: 14
+
+      # Mismo paquete y misma firma, para instalarlo encima sin perder el inicio.
+      - name: Comprobar que el final va encima del de siempre
+        run: python3 ours/comprobar_apks.py siempre/launcher-de-siempre.apk final/launcher-final.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lawnchair-poco-final
+          path: final/launcher-final.apk
           retention-days: 14

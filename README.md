@@ -20,12 +20,15 @@ que aparece su inicio, un servicio de accesibilidad abre Lawnchair encima.
 ## «De un vistazo» propio
 
 Los parches 27 y 28 ponen uno propio en lugar del de Lawnchair, con dos diseños (Clásico y
-Expresivo), tarjetas (ruta, linterna, calendario, lluvia, música, saludo, batería y más) y
+Galletas), tarjetas (ruta, linterna, calendario, lluvia, música, saludo, batería y más) y
 contadores de lo que falta abrir. Las ideas son de
 [Smartspacer](https://github.com/KieronQuinn/Smartspacer); el código es de aquí.
 
 - Los datitos salen de dos en dos, con el clima de primero, y los demás al deslizar (parche 32). Las
   animaciones son cortas, salen solo cuando algo cambia y respetan las del celular si están apagadas.
+- Galletas (parche 33) va siempre en oscuro: el saludo y la fecha arriba, cada datito en su galleta y la
+  música en un disco chiquito junto al clima. Tocar el disco pausa o sigue. Gira mientras suena, a 24
+  cuadros por segundo y solo si se ve; en ahorro de batería se queda quieto.
 - Se ajusta en Ajustes → De un vistazo. En la última fila se vuelve al de Lawnchair.
 - Cada permiso se pide solo al prender lo que lo necesita. Sin él, esa parte no sale y nada más cambia.
 - El clima se lee del widget de la app de Google, escondido. A internet sale solo la lluvia por

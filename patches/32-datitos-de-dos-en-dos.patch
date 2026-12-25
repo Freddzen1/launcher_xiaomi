@@ -375,7 +375,7 @@ index 0000000..07c2827
 +    }
 +}
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
-index 848a530..7d273b8 100644
+index 848a530..c3e4fe6 100644
 --- a/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
 @@ -25,6 +25,8 @@ internal class GlancePage(
@@ -400,7 +400,19 @@ index 848a530..7d273b8 100644
  
      private class Shown(val page: GlancePage, val view: View)
  
-@@ -57,6 +63,8 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+@@ -43,6 +49,11 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+     private var pages: List<GlancePage> = emptyList()
+     private var waiting: List<GlancePage>? = null
+     private var dragging = false
++
++    /** Por si el paginador se queda sin avisar que ya paró: con el dedo afuera y en su sitio, paró. */
++    private val moving: Boolean
++        get() = dragging && (pager.touched || pager.width == 0 || pager.scrollX % pager.width != 0)
++    private val retry = Runnable { showWaiting() }
+     private var running: ValueAnimator? = null
+     private val travel = TRAVEL * resources.displayMetrics.density
+ 
+@@ -57,34 +68,43 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
                  dots.setPosition(position + positionOffset)
              }
  
@@ -408,27 +420,42 @@ index 848a530..7d273b8 100644
 +
              override fun onPageScrollStateChanged(state: Int) {
                  dragging = state != ViewPager.SCROLL_STATE_IDLE
-                 if (!dragging) {
-@@ -70,10 +78,18 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+-                if (!dragging) {
+-                    waiting?.let {
+-                        waiting = null
+-                        show(it)
+-                    }
+-                }
++                if (!dragging) showWaiting()
+             }
+         })
          addView(pager, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
      }
  
 +    val isEmpty: Boolean get() = pages.isEmpty()
 +
      fun toFirst() {
-         if (!dragging && pages.isNotEmpty()) pager.setCurrentItem(0, false)
-     }
- 
+-        if (!dragging && pages.isNotEmpty()) pager.setCurrentItem(0, false)
++        if (!moving && pages.isNotEmpty()) pager.setCurrentItem(0, false)
++    }
++
 +    /** Lo que esperaba a que su página estuviera a la vista. */
 +    fun settle() {
 +        val page = pages.getOrNull(pager.currentItem) ?: return
 +        peek.settle(adapter.alive.firstOrNull { it.page.isSame(page) }?.view)
-+    }
-+
+     }
+ 
      fun show(newPages: List<GlancePage>) {
          // Mientras se desliza no se toca nada.
-         if (dragging) {
-@@ -84,7 +100,8 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+-        if (dragging) {
++        removeCallbacks(retry)
++        if (moving) {
+             waiting = newPages
++            postDelayed(retry, RETRY_TIME)
+             return
+         }
++        waiting = null
+         val before = pages.getOrNull(pager.currentItem)
          val isNew = newPages.firstOrNull()?.let { first -> first.jumps && pages.none { it.key == first.key } } ?: false
          val target = when {
              before == null || isNew -> 0
@@ -438,15 +465,21 @@ index 848a530..7d273b8 100644
          }
          pages = newPages
          adapter.notifyDataSetChanged()
-@@ -93,6 +110,7 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+@@ -93,6 +113,13 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
          dots.setPosition(target.toFloat())
          val after = newPages.getOrNull(target)
          if (before != null && (after == null || !after.isSame(before)) && isShown) swap(before)
 +        settle()
++    }
++
++    private fun showWaiting() {
++        val next = waiting ?: return
++        waiting = null
++        show(next)
      }
  
      /** La de antes sube y se va; la de ahora entra de abajo. */
-@@ -143,6 +161,9 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+@@ -143,6 +170,9 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
  
      private inner class Adapter : PagerAdapter() {
  
@@ -456,7 +489,7 @@ index 848a530..7d273b8 100644
          override fun getCount() = pages.size
  
          override fun isViewFromObject(view: View, item: Any) = (item as Shown).view === view
-@@ -156,11 +177,12 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+@@ -156,11 +186,12 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
                  View(context)
              }
              container.addView(view)
@@ -471,6 +504,36 @@ index 848a530..7d273b8 100644
          }
  
          override fun getItemPosition(item: Any): Int {
+@@ -183,9 +214,21 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+      */
+     private class QuietPager(context: Context) : ViewPager(context) {
+ 
++        /** Con el dedo encima. */
++        var touched = false
++            private set
++
+         private val isEmpty: Boolean
+             get() = (adapter?.count ?: 0) == 0
+ 
++        override fun dispatchTouchEvent(event: MotionEvent): Boolean {
++            when (event.actionMasked) {
++                MotionEvent.ACTION_DOWN -> touched = true
++                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> touched = false
++            }
++            return super.dispatchTouchEvent(event)
++        }
++
+         override fun canScroll(v: View, checkV: Boolean, dx: Int, x: Int, y: Int) = false
+ 
+         override fun onInterceptTouchEvent(event: MotionEvent) = !isEmpty && super.onInterceptTouchEvent(event)
+@@ -197,6 +240,7 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+     private companion object {
+         const val TRAVEL = 34f
+         const val SWAP_TIME = 460L
++        const val RETRY_TIME = 700L
+         val SMOOTH = PathInterpolator(0.2f, 0f, 0f, 1f)
+     }
+ }
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
 index 92ea64d..e3e358f 100644
 --- a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
@@ -917,10 +980,10 @@ index cd086fe..f9fad1b 100644
          const val DOTS_HEIGHT = 6f
          const val PLAY_SCALE = 0.72f
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
-index 52d1aba..e5b11fa 100644
+index 52d1aba..f7011a4 100644
 --- a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
-@@ -1,6 +1,7 @@
+@@ -1,10 +1,12 @@
  package app.lawnchair.nova.glance
  
  import android.annotation.SuppressLint
@@ -928,7 +991,12 @@ index 52d1aba..e5b11fa 100644
  import android.content.Context
  import android.content.res.Configuration
  import android.graphics.Rect
-@@ -20,6 +21,7 @@ import com.android.launcher3.CheckLongPressHelper
+ import android.graphics.RectF
++import android.os.PowerManager
+ import android.os.SystemClock
+ import android.util.AttributeSet
+ import android.util.Log
+@@ -20,6 +22,7 @@ import com.android.launcher3.CheckLongPressHelper
  import com.android.launcher3.InvariantDeviceProfile
  import com.android.launcher3.R
  import com.android.launcher3.logging.StatsLogManager
@@ -936,7 +1004,7 @@ index 52d1aba..e5b11fa 100644
  import com.android.launcher3.views.OptionsPopupView
  import kotlin.math.min
  import kotlin.math.roundToInt
-@@ -121,6 +123,19 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -121,6 +124,19 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
      private var skin: GlanceSkin? = null
      private var hiddenAt = 0L
  
@@ -956,7 +1024,7 @@ index 52d1aba..e5b11fa 100644
      /** Lo que mide el de Lawnchair. */
      val usualHeight = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
  
-@@ -149,11 +164,29 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -149,11 +165,29 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
          if (isVisible) start() else stop()
      }
  
@@ -986,7 +1054,7 @@ index 52d1aba..e5b11fa 100644
      private fun start() {
          if (scope != null) return
          // Después de un rato afuera, se empieza por lo más importante.
-@@ -164,6 +197,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+@@ -164,6 +198,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
              Glance.config.onEach { config -> guarded { setDesign(config.design) } }.launchIn(newScope)
              GlanceCenter.get(context).state.onEach { state -> guarded { skin?.show(state) } }.launchIn(newScope)
          }
@@ -994,3 +1062,12 @@ index 52d1aba..e5b11fa 100644
      }
  
      private fun stop() {
+@@ -171,6 +206,8 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         scope?.cancel()
+         scope = null
+         hiddenAt = SystemClock.elapsedRealtime()
++        // Si se apaga y se prende rápido, Android puede no avisar.
++        if (context.getSystemService(PowerManager::class.java)?.isInteractive == false) slept = true
+     }
+ 
+     /** Pase lo que pase aquí, el launcher sigue: en el peor caso no se ve «De un vistazo». */

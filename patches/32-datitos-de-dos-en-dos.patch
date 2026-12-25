@@ -1,0 +1,881 @@
+diff --git a/lawnchair/res/values/nova_glance_strings.xml b/lawnchair/res/values/nova_glance_strings.xml
+index f80d28b..2ab304e 100644
+--- a/lawnchair/res/values/nova_glance_strings.xml
++++ b/lawnchair/res/values/nova_glance_strings.xml
+@@ -13,7 +13,7 @@
+     <string name="nova_glance_jumping">Saltan al frente: la de arriba gana</string>
+     <string name="nova_glance_jumping_hint">Mantén presionadas las rayitas para cambiar el orden.</string>
+     <string name="nova_glance_sliding">Para deslizar</string>
+-    <string name="nova_glance_with_date">Junto a la fecha</string>
++    <string name="nova_glance_with_date">Fecha y datitos: salen de dos en dos</string>
+     <string name="nova_glance_counters">Contadores: salen solo si hay algo sin abrir</string>
+     <string name="nova_glance_counters_hint">Solo se lee el número. El texto de tus mensajes no se guarda ni sale del celular.</string>
+     <string name="nova_glance_optional">Si los prendes</string>
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
+index 1592d49..8a9bce4 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
+@@ -224,20 +224,45 @@ internal class GlanceDots(context: Context) : View(context) {
+ 
+     override fun onDraw(canvas: Canvas) {
+         if (count < 2) return
+-        val dot = (if (long) 4.7f else 6f) * density
+-        val gap = (if (long) 3.9f else 5.9f) * density
+-        val extra = if (long) 7.7f * density else 0f
+-        val top = (height - dot) / 2
+-        var x = 0f
++        if (long) drawLong(canvas) else drawRound(canvas)
++    }
++
++    private fun drawRound(canvas: Canvas) {
++        val dot = 6f * density
++        for (index in 0 until count) {
++            val x = index * (dot + 5.9f * density)
++            drawDot(canvas, x, x + dot, dot, 0.5f + 0.5f * max(0f, 1 - kotlin.math.abs(index - position)))
++        }
++    }
++
++    /** El largo estira la punta hasta el siguiente y después recoge la cola. */
++    private fun drawLong(canvas: Canvas) {
++        val dot = 4.7f * density
++        val extra = 7.7f * density
++        val pace = dot + 3.9f * density
++        val current = position.toInt().coerceIn(0, count - 1)
++        val moved = (position - current).coerceIn(0f, 1f)
+         for (index in 0 until count) {
+-            val near = max(0f, 1 - kotlin.math.abs(index - position))
+-            val length = dot + extra * near
+-            val edge = 0.7f * density
+-            canvas.drawRoundRect(x - edge, top - edge, x + length + edge, top + dot + edge, dot, dot, shadow)
+-            paint.color = ColorUtils.setAlphaComponent(tone, (255 * (0.5f + 0.5f * near)).toInt())
+-            canvas.drawRoundRect(x, top, x + length, top + dot, dot / 2, dot / 2, paint)
+-            x += length + gap
++            if (index == current && moved == 0f) continue
++            val x = index * pace + if (index > current) extra else 0f
++            drawDot(canvas, x, x + dot, dot, 0.5f)
+         }
++        val tail = (current + smooth((moved - 0.4f) / 0.6f)) * pace
++        val tip = (current + smooth(moved / 0.6f)) * pace + dot + extra
++        drawDot(canvas, tail, tip, dot, 1f)
++    }
++
++    private fun smooth(value: Float): Float {
++        val step = value.coerceIn(0f, 1f)
++        return step * step * (3 - 2 * step)
++    }
++
++    private fun drawDot(canvas: Canvas, start: Float, end: Float, dot: Float, strength: Float) {
++        val top = (height - dot) / 2
++        val edge = 0.7f * density
++        canvas.drawRoundRect(start - edge, top - edge, end + edge, top + dot + edge, dot, dot, shadow)
++        paint.color = ColorUtils.setAlphaComponent(tone, (255 * strength).toInt())
++        canvas.drawRoundRect(start, top, end, top + dot, dot / 2, dot / 2, paint)
+     }
+ }
+ 
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
+index 6cae499..df6e45d 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
+@@ -18,7 +18,13 @@ internal class GlanceBit(
+     val label: String,
+     val tap: GlanceTap? = null,
+ ) {
+-    val content: Any get() = listOf(id, icon?.key, text)
++    companion object {
++        /** El clima, que en los dos diseños es el primer dato. */
++        const val SKY = "sky"
++
++        /** Cuántos salen a la vez; los demás van en las páginas que siguen. */
++        const val TOGETHER = 2
++    }
+ }
+ 
+ /** El clima de ahora. */
+@@ -32,9 +38,7 @@ internal class GlanceSky(
+     val sky: Sky = Sky.CLOUD,
+     val tap: GlanceTap = { it.openWeather() },
+ ) {
+-    val content: Any get() = listOf(temperature, unit, picture?.key ?: sky)
+-
+-    fun drawable(size: Int): Drawable = picture?.copyDrawable() ?: SkyDrawable(sky, size)
++    fun icon(size: Int): GlanceIcon = picture ?: GlanceIcon(SkyDrawable(sky, size), sky, tinted = false)
+ }
+ 
+ /** Una tarjeta, con lo que necesitan los dos diseños. */
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
+new file mode 100644
+index 0000000..dddee3b
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
+@@ -0,0 +1,263 @@
++package app.lawnchair.nova.glance
++
++import android.animation.ValueAnimator
++import android.annotation.SuppressLint
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.Rect
++import android.graphics.drawable.Drawable
++import android.view.View
++import android.view.animation.LinearInterpolator
++import android.widget.FrameLayout
++import android.widget.ImageView
++import android.widget.TextView
++import androidx.core.animation.doOnEnd
++import kotlin.math.cos
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.pow
++import kotlin.math.roundToInt
++
++/*
++ * Las animaciones pequeñitas del prototipo aprobado. Duran menos de un segundo, salen solo
++ * cuando algo cambia y no se repiten. Con las animaciones del celular apagadas, nada se mueve.
++ */
++
++/**
++ * El clima se asoma una vez cada que se enciende la pantalla, cuando su página está a la vista.
++ * Se mueve el ícono entero: el de Google llega como una sola foto.
++ */
++internal class GlancePeek {
++
++    private val icons = LinkedHashSet<Icon>()
++    private var waiting = false
++
++    fun ask() {
++        if (!ValueAnimator.areAnimatorsEnabled()) return
++        waiting = true
++        icons.forEach { it.hide() }
++    }
++
++    /** [page] es la que se ve ahora. Si no tiene el clima, se espera a que se deslice hasta él. */
++    fun settle(page: View?) {
++        if (!waiting || page == null) return
++        val icon = icons.firstOrNull { it.isInside(page) } ?: return
++        waiting = false
++        icons.toList().forEach { if (it === icon) it.play(DELAY) else it.rest() }
++    }
++
++    @SuppressLint("ViewConstructor")
++    inner class Icon(context: Context) : ImageView(context) {
++
++        private val rise = RISE * resources.displayMetrics.density
++        private var running: ValueAnimator? = null
++
++        /** Llegó otro dibujo. */
++        fun changed() {
++            if (!waiting && isShown) play(0)
++        }
++
++        fun play(delay: Long) {
++            rest()
++            if (!ValueAnimator.areAnimatorsEnabled()) return
++            place(0f)
++            running = ValueAnimator.ofFloat(0f, 1f).apply {
++                duration = TIME
++                startDelay = delay
++                interpolator = LinearInterpolator()
++                addUpdateListener { place(it.animatedValue as Float) }
++                doOnEnd { rest() }
++                start()
++            }
++        }
++
++        fun rest() {
++            val last = running
++            running = null
++            last?.cancel()
++            place(1f)
++        }
++
++        fun hide() {
++            rest()
++            alpha = 0f
++        }
++
++        fun isInside(page: View): Boolean {
++            var above = parent
++            while (above is View) {
++                if (above === page) return true
++                above = above.parent
++            }
++            return false
++        }
++
++        private fun place(step: Float) {
++            val left = 1 - step
++            translationY = left.pow(3) * rise
++            rotation = if (left <= 0f) 0f else -SWING * left * left * cos(SWAY * step)
++            alpha = min(1f, step * 2.6f)
++        }
++
++        override fun onAttachedToWindow() {
++            super.onAttachedToWindow()
++            icons += this
++            if (waiting) hide()
++        }
++
++        override fun onDetachedFromWindow() {
++            icons -= this
++            rest()
++            super.onDetachedFromWindow()
++        }
++    }
++
++    private companion object {
++        const val DELAY = 120L
++        const val TIME = 850L
++        const val RISE = 13f
++        const val SWING = 16f
++        const val SWAY = 9.5f
++    }
++}
++
++/** Un texto corto que, al cambiar, sale por arriba mientras el nuevo entra de abajo. */
++@SuppressLint("ViewConstructor")
++internal class GlanceRoll(context: Context, private val make: () -> TextView) : FrameLayout(context) {
++
++    /** Avance del salto, de 0 a 1, para quien quiera acompañarlo. */
++    var onStep: ((Float) -> Unit)? = null
++
++    private val now = make()
++    private var old: TextView? = null
++    private var step = 1f
++    private var running: ValueAnimator? = null
++    private val density = resources.displayMetrics.density
++    private val window = Rect()
++
++    init {
++        clipChildren = false
++        addView(now, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
++    }
++
++    fun show(text: String, moves: Boolean) {
++        val before = now.text.toString()
++        if (before == text) return
++        running?.end()
++        now.text = text
++        if (!moves || !isShown || width == 0 || !ValueAnimator.areAnimatorsEnabled()) return
++        old = make().also {
++            it.text = before
++            addView(it, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
++        }
++        running = ValueAnimator.ofFloat(0f, 1f).apply {
++            duration = TIME
++            interpolator = LinearInterpolator()
++            addUpdateListener { place(it.animatedValue as Float) }
++            doOnEnd { rest() }
++            start()
++        }
++        place(0f)
++    }
++
++    private fun place(value: Float) {
++        val leaving = old ?: return
++        step = value
++        val travel = TRAVEL * density
++        leaving.translationY = -eased() * travel
++        leaving.alpha = max(0f, 1 - value * 2.2f)
++        // Llega un poquito más arriba y se acomoda.
++        val back = value - 1
++        now.translationY = -(2.2f * back.pow(3) + 1.2f * back * back) * travel
++        now.alpha = min(1f, value * 2)
++        clip()
++        if (leaving.measuredWidth != now.measuredWidth || leaving.measuredWidth == 0) requestLayout()
++        onStep?.invoke(value)
++    }
++
++    private fun rest() {
++        old?.let { removeView(it) }
++        old = null
++        running = null
++        step = 1f
++        now.translationY = 0f
++        now.alpha = 1f
++        clipBounds = null
++        onStep?.invoke(1f)
++    }
++
++    private fun eased() = 1 - (1 - step).pow(3)
++
++    /** Los dos se ven solo dentro del renglón; a los lados queda aire para la sombra. */
++    private fun clip() {
++        val side = (WINDOW * density).roundToInt()
++        window.set(-side, height / 2 - side, width + side, height / 2 + side)
++        clipBounds = window
++    }
++
++    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
++        super.onMeasure(widthMeasureSpec, heightMeasureSpec)
++        val leaving = old ?: return
++        val width = leaving.measuredWidth + (now.measuredWidth - leaving.measuredWidth) * eased()
++        setMeasuredDimension(min(width.roundToInt(), measuredWidth), measuredHeight)
++    }
++
++    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
++        super.onLayout(changed, left, top, right, bottom)
++        if (old != null) clip()
++    }
++
++    override fun onDetachedFromWindow() {
++        running?.end()
++        super.onDetachedFromWindow()
++    }
++
++    private companion object {
++        const val TIME = 550L
++        const val TRAVEL = 13f
++        const val WINDOW = 11f
++    }
++}
++
++/** Un dato: ícono y texto. Cuando cambia, se mueve solo lo que cambió y no se arma otra vez. */
++@SuppressLint("ViewConstructor")
++internal class GlanceChunk(
++    context: Context,
++    bit: GlanceBit,
++    peek: GlancePeek,
++    iconSize: Int,
++    gap: Int,
++    private val paint: (GlanceIcon) -> Drawable,
++    text: () -> TextView,
++) : GlanceRow(context) {
++
++    val roll = GlanceRoll(context) { text().also { it.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO } }
++    private val image: ImageView? = bit.icon?.let { if (bit.id == GlanceBit.SKY) peek.Icon(context) else ImageView(context) }
++    private var key: Any? = null
++
++    init {
++        image?.let { add(it, iconSize, iconSize) }
++        add(roll, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, if (image == null) 0 else gap)
++        show(bit, moves = false)
++    }
++
++    /** [moves]: si lo que cambie se anima. */
++    fun show(bit: GlanceBit, moves: Boolean) {
++        contentDescription = bit.label
++        roll.show(bit.text, moves)
++        val icon = bit.icon ?: return
++        val before = key
++        if (before == icon.key) return
++        key = icon.key
++        if (samePhoto(before, icon.key)) return
++        image?.setImageDrawable(paint(icon))
++        if (moves) (image as? GlancePeek.Icon)?.changed()
++    }
++
++    /** Los widgets mandan la misma foto de nuevo cada que se actualizan. */
++    private fun samePhoto(one: Any?, two: Any): Boolean = try {
++        one is Bitmap && two is Bitmap && one.sameAs(two)
++    } catch (t: Throwable) {
++        false
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
+index 848a530..9ebec40 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
+@@ -25,6 +25,8 @@ internal class GlancePage(
+     val fill: (View) -> Unit,
+     /** Si se puede armar otra vez para verla irse (un widget no). */
+     val animates: Boolean = true,
++    /** Si una página se acaba, se pasa a la última de su grupo. */
++    val group: String = key,
+ ) {
+     fun isSame(other: GlancePage) = key == other.key && version == other.version
+ }
+@@ -34,7 +36,11 @@ internal class GlancePage(
+  * algo cambia. Si una página falla, queda vacía y las demás siguen.
+  */
+ @SuppressLint("ViewConstructor")
+-internal class GlancePager(context: Context, private val dots: GlanceDots) : FrameLayout(context) {
++internal class GlancePager(
++    context: Context,
++    private val dots: GlanceDots,
++    private val peek: GlancePeek,
++) : FrameLayout(context) {
+ 
+     private class Shown(val page: GlancePage, val view: View)
+ 
+@@ -57,6 +63,8 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+                 dots.setPosition(position + positionOffset)
+             }
+ 
++            override fun onPageSelected(position: Int) = settle()
++
+             override fun onPageScrollStateChanged(state: Int) {
+                 dragging = state != ViewPager.SCROLL_STATE_IDLE
+                 if (!dragging) {
+@@ -74,6 +82,12 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+         if (!dragging && pages.isNotEmpty()) pager.setCurrentItem(0, false)
+     }
+ 
++    /** Lo que esperaba a que su página estuviera a la vista. */
++    fun settle() {
++        val page = pages.getOrNull(pager.currentItem) ?: return
++        peek.settle(adapter.alive.firstOrNull { it.page.isSame(page) }?.view)
++    }
++
+     fun show(newPages: List<GlancePage>) {
+         // Mientras se desliza no se toca nada.
+         if (dragging) {
+@@ -84,7 +98,8 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+         val isNew = newPages.firstOrNull()?.let { first -> first.jumps && pages.none { it.key == first.key } } ?: false
+         val target = when {
+             before == null || isNew -> 0
+-            else -> newPages.indexOfFirst { it.key == before.key }.coerceAtLeast(0)
++            else -> newPages.indexOfFirst { it.key == before.key }.takeIf { it >= 0 }
++                ?: newPages.indexOfLast { it.group == before.group }.coerceAtLeast(0)
+         }
+         pages = newPages
+         adapter.notifyDataSetChanged()
+@@ -93,6 +108,7 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+         dots.setPosition(target.toFloat())
+         val after = newPages.getOrNull(target)
+         if (before != null && (after == null || !after.isSame(before)) && isShown) swap(before)
++        settle()
+     }
+ 
+     /** La de antes sube y se va; la de ahora entra de abajo. */
+@@ -143,6 +159,9 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+ 
+     private inner class Adapter : PagerAdapter() {
+ 
++        /** Las páginas que están armadas ahora. */
++        val alive = ArrayList<Shown>()
++
+         override fun getCount() = pages.size
+ 
+         override fun isViewFromObject(view: View, item: Any) = (item as Shown).view === view
+@@ -156,11 +175,12 @@ internal class GlancePager(context: Context, private val dots: GlanceDots) : Fra
+                 View(context)
+             }
+             container.addView(view)
+-            return Shown(page, view)
++            return Shown(page, view).also { alive += it }
+         }
+ 
+         override fun destroyItem(container: ViewGroup, position: Int, item: Any) {
+-            container.removeView((item as Shown).view)
++            alive -= item as Shown
++            container.removeView(item.view)
+         }
+ 
+         override fun getItemPosition(item: Any): Int {
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+index 92ea64d..e3e358f 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+@@ -374,7 +374,7 @@ private fun GlancePreview() {
+             Box(
+                 modifier = Modifier
+                     .fillMaxWidth()
+-                    .height(124.dp)
++                    .height(132.dp)
+                     .clip(MaterialTheme.shapes.extraLarge)
+                     .background(Brush.linearGradient(listOf(Color(0xFF3A3D4A), Color(0xFF16171C)))),
+                 contentAlignment = Alignment.Center,
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
+index cd086fe..e66a1d9 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
+@@ -27,7 +27,9 @@ import app.lawnchair.ui.preferences.PreferenceActivity
+ import app.lawnchair.ui.preferences.navigation.Smartspace
+ import com.android.launcher3.R
+ import com.android.launcher3.util.Themes
++import kotlin.math.PI
+ import kotlin.math.min
++import kotlin.math.sin
+ 
+ /** Un diseño de «De un vistazo». Las medidas van en dp y salen del prototipo aprobado. */
+ @SuppressLint("ViewConstructor")
+@@ -39,7 +41,8 @@ internal abstract class GlanceSkin(
+ ) : FrameLayout(context) {
+ 
+     protected val dots = GlanceDots(context)
+-    protected val pager = GlancePager(context, dots)
++    protected val peek = GlancePeek()
++    protected val pager = GlancePager(context, dots, peek)
+     protected val textColor = Themes.getAttrColor(context, R.attr.workspaceTextColor)
+ 
+     init {
+@@ -55,6 +58,35 @@ internal abstract class GlanceSkin(
+ 
+     fun toFirst() = pager.toFirst()
+ 
++    /** Se acaba de encender la pantalla con el inicio a la vista. */
++    fun welcome() {
++        peek.ask()
++        pager.settle()
++    }
++
++    /** Los datos, de dos en dos y con el clima de primero: cada par va en su página. */
++    protected fun pairs(state: GlanceState, withUnit: Boolean): List<List<GlanceBit>> =
++        (listOfNotNull(skyBit(state, withUnit)) + state.bits).chunked(GlanceBit.TOGETHER)
++
++    protected fun skyBit(state: GlanceState, withUnit: Boolean): GlanceBit? {
++        val sky = state.sky
++        return when {
++            sky != null -> GlanceBit(
++                id = GlanceBit.SKY,
++                icon = sky.icon(dp(20f)),
++                text = "${sky.temperature}°" + if (withUnit) sky.unit else "",
++                label = sky.label,
++                tap = sky.tap,
++            )
++
++            state.ask != null -> context.getString(state.ask).let {
++                GlanceBit("ask", context.glanceIcon(R.drawable.nova_glance_place), it, it, ::openSettings)
++            }
++
++            else -> null
++        }
++    }
++
+     /** En los ajustes, si no hay ninguna tarjeta ahora, se ve una de muestra que lo dice. */
+     protected fun cards(state: GlanceState): List<GlanceCard> =
+         if (previewMode && state.jumping.isEmpty()) listOf(sample()) else state.jumping
+@@ -141,22 +173,23 @@ internal class ClassicSkin(context: Context, previewMode: Boolean, before: Int,
+     }
+ 
+     override fun show(state: GlanceState) {
+-        val pages = cards(state).map { card -> cardPage(card, state) } + datePage(state) +
++        val dates = pairs(state, withUnit = true).ifEmpty { listOf(emptyList<GlanceBit>()) }
++            .mapIndexed { index, bits -> datePage(state, index, bits) }
++        val pages = cards(state).map { card -> cardPage(card, state) } + dates +
+             state.sliding.map { card ->
+                 if (card.kind == GlanceKind.WIDGET) widgetPage(card, 2f, 78f) else cardPage(card, state)
+             }
+         pager.show(pages)
+     }
+ 
+-    private fun datePage(state: GlanceState) = GlancePage(
+-        key = "date",
++    /** Todas llevan la fecha: al deslizar, parece que solo cambian los datos. */
++    private fun datePage(state: GlanceState, index: Int, bits: List<GlanceBit>) = GlancePage(
++        key = "date $index",
++        group = "date",
+         version = "",
+         jumps = false,
+         create = { Page() },
+-        fill = { view ->
+-            val bits = listOfNotNull(skyBit(state)) + state.bits
+-            (view as Page).fill(state.date, null, bits, null, ::openCalendar, null)
+-        },
++        fill = { view -> (view as Page).fill(state.date, null, bits, null, ::openCalendar, null, moves = true) },
+     )
+ 
+     private fun cardPage(card: GlanceCard, state: GlanceState) = GlancePage(
+@@ -166,36 +199,18 @@ internal class ClassicSkin(context: Context, previewMode: Boolean, before: Int,
+         create = { Page() },
+         fill = { view ->
+             val main = card.line.takeIf { it.isNotEmpty() }?.let { GlanceBit("line", card.icon, it, it) }
+-            val sky = if (card.withWeather) skyBit(state).takeIf { state.sky != null } else null
++            val sky = if (card.withWeather) skyBit(state, withUnit = true).takeIf { state.sky != null } else null
+             val rest = if (main == null) listOfNotNull(sky) + card.bits else listOfNotNull(sky)
+-            (view as Page).fill(card.title, main, rest, card.cover, card.tap, card.tap)
++            (view as Page).fill(card.title, main, rest, card.cover, card.tap, card.tap, moves = false)
+         },
+     )
+ 
+-    private fun skyBit(state: GlanceState): GlanceBit? {
+-        val sky = state.sky
+-        return when {
+-            sky != null -> GlanceBit(
+-                id = "sky",
+-                icon = GlanceIcon(sky.drawable(dp(20f)), sky.content, tinted = false),
+-                text = "${sky.temperature}°${sky.unit}",
+-                label = sky.label,
+-                tap = sky.tap,
+-            )
+-
+-            state.ask != null -> context.getString(state.ask).let {
+-                GlanceBit("sky", context.glanceIcon(R.drawable.nova_glance_place), it, it, ::openSettings)
+-            }
+-
+-            else -> null
+-        }
+-    }
+-
+     private inner class Page : FrameLayout(context) {
+         private val title = text(R.layout.nova_glance_title, 18.4f, textColor)
+         private val row = GlanceRow(context)
+         private var art: ImageView? = null
+         private var shown: Any? = null
++        private var shownCover: Bitmap? = null
+ 
+         init {
+             clipChildren = false
+@@ -216,14 +231,20 @@ internal class ClassicSkin(context: Context, previewMode: Boolean, before: Int,
+             cover: Bitmap?,
+             titleTap: GlanceTap?,
+             pageTap: GlanceTap?,
++            moves: Boolean,
+         ) {
+-            val all = listOfNotNull(main) + bits
+-            val content = listOf(name, main != null, all.map { it.content }, cover)
+-            if (content != shown) {
+-                shown = content
++            if (title.text.toString() != name) {
+                 title.text = name
+                 title.contentDescription = name
++            }
++            if (cover !== shownCover) {
++                shownCover = cover
+                 showCover(cover)
++            }
++            val all = listOfNotNull(main) + bits
++            val shape = all.map { bit -> Triple(bit.id, bit.icon == null, bit === main) }
++            if (shape != shown) {
++                shown = shape
+                 row.removeAllViews()
+                 row.stretch = null
+                 all.forEachIndexed { index, bit ->
+@@ -231,27 +252,25 @@ internal class ClassicSkin(context: Context, previewMode: Boolean, before: Int,
+                     row.add(chunk, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, if (index == 0) 0 else dp(10.7f))
+                     if (bit === main) row.stretch = chunk
+                 }
++            } else {
++                all.forEachIndexed { index, bit -> (row.getChildAt(index) as GlanceChunk).show(bit, moves) }
+             }
+             all.forEachIndexed { index, bit -> row.getChildAt(index)?.onTap(if (bit === main) pageTap else bit.tap) }
+             title.onTap(titleTap)
+             onTap(pageTap)
+         }
+ 
+-        private fun chunk(bit: GlanceBit) = GlanceRow(context).apply {
+-            contentDescription = bit.label
+-            bit.icon?.let { icon ->
+-                val image = ImageView(context)
+-                image.setImageDrawable(
+-                    DoubleShadowIconDrawable(icon.copyDrawable(), context).also { if (icon.tinted) it.setTint(textColor) },
+-                )
+-                add(image, dp(17.8f), dp(17.8f))
+-            }
+-            val label = text(R.layout.nova_glance_text, 14f, textColor)
+-            label.text = bit.text
+-            label.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+-            add(label, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, dp(if (bit.icon == null) 0f else 4.4f))
+-            stretch = label
+-        }
++        private fun chunk(bit: GlanceBit) = GlanceChunk(
++            context,
++            bit,
++            peek,
++            iconSize = dp(17.8f),
++            gap = dp(4.4f),
++            paint = { icon ->
++                DoubleShadowIconDrawable(icon.copyDrawable(), context).also { if (icon.tinted) it.setTint(textColor) }
++            },
++            text = { text(R.layout.nova_glance_text, 14f, textColor) },
++        ).apply { stretch = roll }
+ 
+         private fun showCover(cover: Bitmap?) {
+             val shift = if (cover == null) 0 else dp(136f)
+@@ -295,32 +314,24 @@ internal class ClassicSkin(context: Context, previewMode: Boolean, before: Int,
+ }
+ 
+ /**
+- * El nuevo: la fecha y el clima no se mueven, y debajo hay un hueco que cambia según el
+- * momento, con cápsulas del color del fondo y figuras de Material You.
++ * El nuevo: la fecha no se mueve, y debajo hay un hueco que cambia según el momento, con
++ * cápsulas del color del fondo y figuras de Material You.
+  */
+ internal class ExpressiveSkin(context: Context, previewMode: Boolean, before: Int, after: Int) :
+     GlanceSkin(context, previewMode, before, after) {
+ 
+     private val colors = GlanceColors(context)
+-    private val head = GlanceRow(context)
+     private val date = text(R.layout.nova_glance_title, 17.5f, textColor)
+-    private val skyIcon = ImageView(context)
+-    private val skyText = text(R.layout.nova_glance_text, 15.7f, textColor)
+-    private var shownSky: Any? = null
+ 
+     init {
+         dots.long = true
+-        head.add(date, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
+-        head.add(skyIcon, dp(20f), dp(20f), dp(12f))
+-        head.add(skyText, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, dp(4.7f))
+-        head.stretch = date
+         addView(
+             pager,
+             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT).apply { topMargin = dp(SLOT_TOP - ROOM) },
+         )
+         addView(
+-            head,
+-            LayoutParams(LayoutParams.MATCH_PARENT, dp(HEAD_HEIGHT)).apply {
++            date,
++            LayoutParams(WRAP_CONTENT, dp(HEAD_HEIGHT)).apply {
+                 topMargin = dp(HEAD_CENTER - HEAD_HEIGHT / 2)
+                 marginStart = before + dp(MARGIN)
+                 marginEnd = after
+@@ -340,51 +351,23 @@ internal class ExpressiveSkin(context: Context, previewMode: Boolean, before: In
+ 
+     override fun show(state: GlanceState) {
+         if (date.text != state.date) date.text = state.date
+-        showSky(state)
+-        val bits = if (state.bits.isEmpty()) emptyList() else listOf(bitsPage(state.bits))
++        val known = (state.bits.map { it.id } + GlanceBit.SKY).toSet()
++        val bits = pairs(state, withUnit = false).mapIndexed { index, pair -> bitsPage(index, pair, known) }
+         val pages = cards(state).map(::cardPage) + bits +
+             state.sliding.map { card -> if (card.kind == GlanceKind.WIDGET) widgetPage(card, ROOM, 56f) else cardPage(card) }
+         pager.show(pages)
+     }
+ 
+-    private fun showSky(state: GlanceState) {
+-        val sky = state.sky
+-        // Lo que se abre al tocar puede cambiar aunque se vea igual.
+-        if (sky != null) skyText.onTap(sky.tap)
+-        val content = listOf(sky?.content, state.ask)
+-        if (content == shownSky) return
+-        shownSky = content
+-        when {
+-            sky != null -> {
+-                skyIcon.setImageDrawable(sky.drawable(dp(20f)))
+-                skyText.text = "${sky.temperature}°"
+-                skyText.contentDescription = sky.label
+-            }
+-
+-            state.ask != null -> {
+-                skyIcon.setImageDrawable(
+-                    context.glanceIcon(R.drawable.nova_glance_place)?.let {
+-                        DoubleShadowIconDrawable(it.copyDrawable(), context).apply { setTint(textColor) }
+-                    },
+-                )
+-                skyText.text = context.getString(state.ask)
+-                skyText.contentDescription = skyText.text
+-                skyText.onTap(::openSettings)
+-            }
+-        }
+-        val visibility = if (sky != null || state.ask != null) VISIBLE else GONE
+-        skyIcon.visibility = visibility
+-        skyText.visibility = visibility
+-    }
+-
+     // ── Datitos ──────────────────────────────────────────────────────────
+ 
+-    private fun bitsPage(bits: List<GlanceBit>) = GlancePage(
+-        key = "bits",
++    /** [known]: todos los que hay ahora, para reconocer al que llega. */
++    private fun bitsPage(index: Int, bits: List<GlanceBit>, known: Set<String>) = GlancePage(
++        key = "bits $index",
++        group = "bits",
+         version = "",
+         jumps = false,
+         create = { Pills() },
+-        fill = { (it as Pills).fill(bits) },
++        fill = { (it as Pills).fill(bits, known) },
+     )
+ 
+     /** Las pastillas unidas: por fuera redondas, por dentro con esquinas suaves. */
+@@ -406,24 +389,34 @@ internal class ExpressiveSkin(context: Context, previewMode: Boolean, before: In
+             )
+         }
+ 
+-        fun fill(bits: List<GlanceBit>) {
+-            val content = bits.map { it.content }
+-            if (content != shown) {
+-                shown = content
++        fun fill(bits: List<GlanceBit>, all: Set<String>) {
++            val shape = bits.map { it.id to (it.icon == null) }
++            if (shape != shown) {
++                shown = shape
+                 row.removeAllViews()
+                 bits.forEachIndexed { index, bit ->
+                     val view = pill(bit, first = index == 0, last = index == bits.lastIndex)
+                     row.add(view, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, if (index == 0) 0 else dp(3f))
+                     if (known.isNotEmpty() && bit.id !in known) appear(view)
+                 }
+-                known = bits.map { it.id }.toSet()
++            } else {
++                bits.forEachIndexed { index, bit -> (row.getChildAt(index) as GlanceChunk).show(bit, moves = true) }
+             }
++            known = all
+             bits.forEachIndexed { index, bit -> row.getChildAt(index)?.onTap(bit.tap) }
+         }
+ 
+-        private fun pill(bit: GlanceBit, first: Boolean, last: Boolean) = GlanceRow(context).apply {
+-            contentDescription = bit.label
++        private fun pill(bit: GlanceBit, first: Boolean, last: Boolean) = GlanceChunk(
++            context,
++            bit,
++            peek,
++            iconSize = dp(if (bit.id == GlanceBit.SKY) 20f else 17f),
++            gap = dp(4.5f),
++            paint = { icon -> icon.copyDrawable().also { if (icon.tinted) it.setTint(colors.figure) } },
++            text = { text(R.layout.nova_glance_card_title, 14f, colors.text) },
++        ).apply {
+             setPadding(dp(12f), 0, dp(12f), 0)
++            stretch = roll
+             val round = dp(PILL / 2).toFloat()
+             val soft = dp(7.7f).toFloat()
+             val opening = if (first) round else soft
+@@ -432,15 +425,12 @@ internal class ExpressiveSkin(context: Context, previewMode: Boolean, before: In
+             val (one, two) = if (rtl) closing to opening else opening to closing
+             background = pillShape(floatArrayOf(one, one, two, two, two, two, one, one))
+             elevation = dp(1.5f).toFloat()
+-            bit.icon?.let { icon ->
+-                val image = ImageView(context)
+-                image.setImageDrawable(icon.copyDrawable().also { if (icon.tinted) it.setTint(colors.figure) })
+-                add(image, dp(17f), dp(17f))
++            // La pastilla crece un poquito mientras salta su número.
++            roll.onStep = { step ->
++                val grown = 1 + POP * sin(PI * min(1f, step * 1.25f)).toFloat()
++                scaleX = grown
++                scaleY = grown
+             }
+-            val number = text(R.layout.nova_glance_card_title, 14f, colors.text)
+-            number.text = bit.text
+-            number.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+-            add(number, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, dp(4.5f))
+         }
+ 
+         private fun appear(view: View) {
+@@ -601,6 +591,7 @@ internal class ExpressiveSkin(context: Context, previewMode: Boolean, before: In
+         const val ROOM = 3f
+         const val CARD = 56f
+         const val PILL = 35f
++        const val POP = 0.07f
+         const val DOTS_AIR = 6.35f
+         const val DOTS_HEIGHT = 6f
+         const val PLAY_SCALE = 0.72f
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
+index 52d1aba..fe08aad 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
+@@ -5,6 +5,7 @@ import android.content.Context
+ import android.content.res.Configuration
+ import android.graphics.Rect
+ import android.graphics.RectF
++import android.os.PowerManager
+ import android.os.SystemClock
+ import android.util.AttributeSet
+ import android.util.Log
+@@ -120,6 +121,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+     private var design: GlanceDesign? = null
+     private var skin: GlanceSkin? = null
+     private var hiddenAt = 0L
++    private var slept = false
+ 
+     /** Lo que mide el de Lawnchair. */
+     val usualHeight = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
+@@ -163,7 +165,9 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         guarded {
+             Glance.config.onEach { config -> guarded { setDesign(config.design) } }.launchIn(newScope)
+             GlanceCenter.get(context).state.onEach { state -> guarded { skin?.show(state) } }.launchIn(newScope)
++            if (slept) skin?.welcome()
+         }
++        slept = false
+     }
+ 
+     private fun stop() {
+@@ -171,6 +175,8 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         scope?.cancel()
+         scope = null
+         hiddenAt = SystemClock.elapsedRealtime()
++        // Si dejó de verse porque se apagó la pantalla, y no por abrir una app.
++        slept = context.getSystemService(PowerManager::class.java)?.isInteractive == false
+     }
+ 
+     /** Pase lo que pase aquí, el launcher sigue: en el peor caso no se ve «De un vistazo». */

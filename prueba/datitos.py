@@ -1,7 +1,7 @@
 """De dos en dos, el clima abajo y las animaciones, en cámara lenta y apagadas."""
 KINDS = ["route", "torch", "calendar", "rain", "music", "greeting", "battery", "notices", "traffic", "google"]
 CUENTAS = ["whatsapp", "telegram", "outlook", "gmail", "twitter", "calls", "sms", "sun", "alarm"]
-Y = 98 * D // 160
+Y = {540: 80, 300: 95, 320: 48}[D] * D // 160  # justo por la fecha
 hora = int(time.time()) // 3600 * 3600
 CLIMA = '{"at":%d,"current":{"temperature_2m":17,"weather_code":2,"is_day":1},"hourly":{"time":[%s],"precipitation_probability":[%s]}}' % (
     int(time.time() * 1000), ",".join(str(hora + h * 3600) for h in range(24)), ",".join("10" for h in range(24)))
@@ -32,7 +32,7 @@ def paginas(cuantas, *esperados):
         if i < cuantas - 1: dedo()
     if LEER:
         for e in esperados:
-            if not any(e in x for x in todo): fallas.append(f"{n}: falta {e}")
+            if not any(e == x or len(e) > 2 and e in x for x in todo): fallas.append(f"{n}: falta {e}")
     cierres(n)
 
 
@@ -71,7 +71,7 @@ for d in DISENOS:
   if True:
     paso(d + ": las animaciones, 20 veces más lentas")
     caso(d, "a", ["greeting"], ["twitter"]); velocidad(20); k = d[:3].lower()
-    sh(f"input swipe {W * 9 // 10} {Y} {W * 2 // 10} {Y} 9000 >/dev/null 2>&1 &"); rafaga(f"a1_deslizar_{k}", 6); time.sleep(4)
+    sh(f"input swipe {W * 9 // 10} {Y} {W * 2 // 10} {Y} 2500 >/dev/null 2>&1 &"); rafaga(f"a1_deslizar_{k}", 6); time.sleep(3); caso(d, "a", ["greeting"], ["twitter"])
     velocidad(1); inicio(2); dedo(); arriba(f"a2_quieto_{k}"); velocidad(20)
     orden("com.twitter.android", "mas", 6); rafaga(f"a3_numero_{k}", 6); time.sleep(6)
     if LEER: print(lee("con uno más"))
@@ -90,4 +90,6 @@ for d in DISENOS:
     dormir(); rafaga(f"z3_enciende_{k}", 2, DESPIERTA)
     sh(f"input swipe {W // 10} {Y} {W * 9 // 10} {Y} 900"); time.sleep(1); arriba(f"z4_tarjeta_{k}"); sh(f"input swipe {W * 9 // 10} {Y} {W // 10} {Y} 900"); time.sleep(1); arriba(f"z5_vuelve_{k}")
     velocidad(1); cierres("apagadas " + k)
+sh(f"input tap {40 * D // 160} {Y}"); time.sleep(4); r = sh("dumpsys activity activities | grep -m1 -iE 'ResumedActivity'").strip(); print("al tocar la fecha:", r); foto("toca_la_fecha", ancho=200)
+if P in r: fallas.append("tocar la fecha no abrió nada")
 ajustes(5); foto("ajustes")

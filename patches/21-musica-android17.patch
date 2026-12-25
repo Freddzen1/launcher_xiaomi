@@ -1,0 +1,1319 @@
+diff --git a/lawnchair/res/drawable/nova_media_next.xml b/lawnchair/res/drawable/nova_media_next.xml
+index 5fd9287..a19023c 100644
+--- a/lawnchair/res/drawable/nova_media_next.xml
++++ b/lawnchair/res/drawable/nova_media_next.xml
+@@ -1,10 +1,13 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Material Symbols, skip_next (Apache 2.0) -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     android:width="24dp"
+     android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M6,18l8.5,-6L6,6v12zM16,6v12h2V6h-2z" />
++    android:viewportWidth="960"
++    android:viewportHeight="960">
++    <group android:translateY="960">
++        <path
++            android:fillColor="#FFFFFFFF"
++            android:pathData="M683.11-262.83v-434.34q0-14.68 9.69-24.37 9.7-9.7 24.37-9.7 14.68 0 24.37 9.7 9.7 9.69 9.7 24.37v434.34q0 14.68-9.7 24.37-9.69 9.7-24.37 9.7-14.67 0-24.37-9.7-9.69-9.69-9.69-24.37Zm-474.35-30.58v-373.18q0-15.67 10.2-24.87 10.19-9.19 23.87-9.19 5.47 0 10.19 1.74t9.2 4.98l268.26 185.58q7.95 5.48 11.43 12.94 3.48 7.45 3.48 15.41t-3.48 15.41q-3.48 7.46-11.43 12.94L262.22-266.07q-4.48 3.24-9.2 4.98-4.72 1.74-10.19 1.74-13.68 0-23.87-9.19-10.2-9.2-10.2-24.87ZM276.89-480Zm0 120.93L451.91-480 276.89-600.93v241.86Z" />
++    </group>
+ </vector>
+diff --git a/lawnchair/res/drawable/nova_media_pause.xml b/lawnchair/res/drawable/nova_media_pause.xml
+deleted file mode 100644
+index 10e8408..0000000
+--- a/lawnchair/res/drawable/nova_media_pause.xml
++++ /dev/null
+@@ -1,10 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M6,19h4V5H6v14zM14,5v14h4V5h-4z" />
+-</vector>
+diff --git a/lawnchair/res/drawable/nova_media_phone.xml b/lawnchair/res/drawable/nova_media_phone.xml
+index 7ac8f81..648c44a 100644
+--- a/lawnchair/res/drawable/nova_media_phone.xml
++++ b/lawnchair/res/drawable/nova_media_phone.xml
+@@ -5,6 +5,12 @@
+     android:viewportWidth="24"
+     android:viewportHeight="24">
+     <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99zM17,19H7V5h10v14z" />
++        android:pathData="M9,3h6c1.4,0 2.5,1.1 2.5,2.5v13c0,1.4 -1.1,2.5 -2.5,2.5H9c-1.4,0 -2.5,-1.1 -2.5,-2.5v-13C6.5,4.1 7.6,3 9,3z"
++        android:strokeWidth="2.2"
++        android:strokeColor="#FFFFFFFF" />
++    <path
++        android:pathData="M10.6,17.4h2.8"
++        android:strokeWidth="1.8"
++        android:strokeColor="#FFFFFFFF"
++        android:strokeLineCap="round" />
+ </vector>
+diff --git a/lawnchair/res/drawable/nova_media_play.xml b/lawnchair/res/drawable/nova_media_play.xml
+deleted file mode 100644
+index c4ba297..0000000
+--- a/lawnchair/res/drawable/nova_media_play.xml
++++ /dev/null
+@@ -1,10 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M8,5.14v14l11,-7z" />
+-</vector>
+diff --git a/lawnchair/res/drawable/nova_media_previous.xml b/lawnchair/res/drawable/nova_media_previous.xml
+index 8f99975..4c3d297 100644
+--- a/lawnchair/res/drawable/nova_media_previous.xml
++++ b/lawnchair/res/drawable/nova_media_previous.xml
+@@ -1,10 +1,13 @@
+ <?xml version="1.0" encoding="utf-8"?>
++<!-- Material Symbols, skip_previous (Apache 2.0) -->
+ <vector xmlns:android="http://schemas.android.com/apk/res/android"
+     android:width="24dp"
+     android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M6,6h2v12H6zM9.5,12l8.5,6V6z" />
++    android:viewportWidth="960"
++    android:viewportHeight="960">
++    <group android:translateY="960">
++        <path
++            android:fillColor="#FFFFFFFF"
++            android:pathData="M208.76-262.83v-434.34q0-14.68 9.7-24.37 9.69-9.7 24.37-9.7 14.67 0 24.37 9.7 9.69 9.69 9.69 24.37v434.34q0 14.68-9.69 24.37-9.7 9.7-24.37 9.7-14.68 0-24.37-9.7-9.7-9.69-9.7-24.37Zm489.02-3.24L429.52-451.65q-7.95-5.48-11.43-12.94-3.48-7.45-3.48-15.41t3.48-15.41q3.48-7.46 11.43-12.94l268.26-185.58q4.48-3.24 9.2-4.98 4.72-1.74 10.19-1.74 13.68 0 23.87 9.19 10.2 9.2 10.2 24.87v373.18q0 15.67-10.2 24.87-10.19 9.19-23.87 9.19-5.47 0-10.19-1.74t-9.2-4.98ZM683.11-480Zm0 120.93v-241.86L508.09-480l175.02 120.93Z" />
++    </group>
+ </vector>
+diff --git a/lawnchair/res/layout/nova_media_card_content.xml b/lawnchair/res/layout/nova_media_card_content.xml
+index 1bc1477..a725601 100644
+--- a/lawnchair/res/layout/nova_media_card_content.xml
++++ b/lawnchair/res/layout/nova_media_card_content.xml
+@@ -1,6 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- Cuadro multimedia del cajón (launcher_xiaomi). Lo infla MediaCardRow.
+-     La portada va de fondo en todo el cuadro, con un velo para leer el texto. -->
++     Al estilo del de Android 17: la portada va de fondo en todo el cuadro, con un
++     velo parejo encima para leer el texto. -->
+ <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@+id/nova_media_card"
+     android:layout_width="match_parent"
+@@ -13,30 +14,45 @@
+         android:importantForAccessibility="no"
+         android:scaleType="centerCrop" />
+ 
++    <!-- La portada nueva entra encima de la anterior al cambiar de canción. -->
++    <ImageView
++        android:id="@+id/nova_media_art_next"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no"
++        android:scaleType="centerCrop"
++        android:visibility="invisible" />
++
+     <View
+         android:id="@+id/nova_media_scrim"
+         android:layout_width="match_parent"
+         android:layout_height="match_parent" />
+ 
++    <app.lawnchair.nova.MediaGlowView
++        android:id="@+id/nova_media_glow"
++        android:layout_width="match_parent"
++        android:layout_height="match_parent"
++        android:importantForAccessibility="no" />
++
+     <LinearLayout
+         android:layout_width="match_parent"
+         android:layout_height="match_parent"
+         android:orientation="vertical"
+-        android:paddingStart="@dimen/nova_media_card_padding"
+         android:paddingTop="@dimen/nova_media_card_padding"
+-        android:paddingEnd="@dimen/nova_media_card_padding"
+         android:paddingBottom="@dimen/nova_media_card_padding_bottom">
+ 
+         <LinearLayout
+             android:layout_width="match_parent"
+             android:layout_height="@dimen/nova_media_top_row_height"
+             android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:paddingStart="@dimen/nova_media_card_padding"
++            android:paddingEnd="@dimen/nova_media_card_padding">
+ 
+             <ImageView
+                 android:id="@+id/nova_media_app_icon"
+-                android:layout_width="28dp"
+-                android:layout_height="28dp"
++                android:layout_width="26dp"
++                android:layout_height="26dp"
+                 android:importantForAccessibility="no"
+                 android:scaleType="fitCenter" />
+ 
+@@ -51,25 +67,24 @@
+                 android:layout_height="match_parent"
+                 android:gravity="center_vertical"
+                 android:orientation="horizontal"
+-                android:paddingStart="12dp"
+-                android:paddingEnd="14dp">
++                android:paddingStart="9dp"
++                android:paddingEnd="13dp">
+ 
+                 <ImageView
+                     android:id="@+id/nova_media_device_icon"
+-                    android:layout_width="18dp"
+-                    android:layout_height="18dp"
++                    android:layout_width="16dp"
++                    android:layout_height="16dp"
+                     android:importantForAccessibility="no" />
+ 
+                 <TextView
+                     android:id="@+id/nova_media_device_name"
+                     android:layout_width="wrap_content"
+                     android:layout_height="wrap_content"
+-                    android:layout_marginStart="6dp"
++                    android:layout_marginStart="4dp"
+                     android:ellipsize="end"
+                     android:maxWidth="160dp"
+                     android:maxLines="1"
+-                    android:textSize="14sp"
+-                    android:textStyle="bold" />
++                    android:textSize="14sp" />
+             </LinearLayout>
+         </LinearLayout>
+ 
+@@ -78,12 +93,15 @@
+             android:layout_height="0dp"
+             android:layout_weight="1"
+             android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:paddingStart="@dimen/nova_media_card_padding"
++            android:paddingTop="6dp"
++            android:paddingEnd="@dimen/nova_media_card_padding">
+ 
+             <LinearLayout
+                 android:layout_width="0dp"
+                 android:layout_height="wrap_content"
+-                android:layout_marginEnd="12dp"
++                android:layout_marginEnd="8dp"
+                 android:layout_weight="1"
+                 android:orientation="vertical">
+ 
+@@ -93,7 +111,7 @@
+                     android:layout_height="wrap_content"
+                     android:ellipsize="end"
+                     android:maxLines="1"
+-                    android:textSize="20sp"
++                    android:textSize="18sp"
+                     android:textStyle="bold" />
+ 
+                 <TextView
+@@ -102,15 +120,14 @@
+                     android:layout_height="wrap_content"
+                     android:ellipsize="end"
+                     android:maxLines="1"
+-                    android:textSize="16sp" />
++                    android:textSize="15sp" />
+             </LinearLayout>
+ 
+-            <ImageButton
++            <app.lawnchair.nova.MorphPlayButton
+                 android:id="@+id/nova_media_play_pause"
+                 android:layout_width="@dimen/nova_media_play_width"
+                 android:layout_height="@dimen/nova_media_play_height"
+-                android:contentDescription="@string/nova_media_play_pause"
+-                android:scaleType="center" />
++                android:contentDescription="@string/nova_media_play_pause" />
+         </LinearLayout>
+ 
+         <LinearLayout
+@@ -118,7 +135,9 @@
+             android:layout_width="match_parent"
+             android:layout_height="@dimen/nova_media_controls_height"
+             android:gravity="center_vertical"
+-            android:orientation="horizontal">
++            android:orientation="horizontal"
++            android:paddingStart="@dimen/nova_media_controls_side"
++            android:paddingEnd="@dimen/nova_media_controls_side">
+ 
+             <ImageButton
+                 android:id="@+id/nova_media_previous"
+@@ -133,8 +152,8 @@
+                 android:id="@+id/nova_media_progress"
+                 android:layout_width="0dp"
+                 android:layout_height="32dp"
+-                android:layout_marginStart="8dp"
+-                android:layout_marginEnd="8dp"
++                android:layout_marginStart="@dimen/nova_media_bar_side"
++                android:layout_marginEnd="@dimen/nova_media_bar_side"
+                 android:layout_weight="1" />
+ 
+             <ImageButton
+@@ -150,20 +169,20 @@
+                 android:id="@+id/nova_media_custom_1"
+                 android:layout_width="40dp"
+                 android:layout_height="40dp"
+-                android:layout_marginStart="12dp"
++                android:layout_marginStart="10dp"
+                 android:background="?android:attr/selectableItemBackgroundBorderless"
+-                android:scaleType="fitCenter"
+                 android:padding="8dp"
++                android:scaleType="fitCenter"
+                 android:visibility="gone" />
+ 
+             <ImageButton
+                 android:id="@+id/nova_media_custom_2"
+                 android:layout_width="40dp"
+                 android:layout_height="40dp"
+-                android:layout_marginStart="8dp"
++                android:layout_marginStart="10dp"
+                 android:background="?android:attr/selectableItemBackgroundBorderless"
+-                android:scaleType="fitCenter"
+                 android:padding="8dp"
++                android:scaleType="fitCenter"
+                 android:visibility="gone" />
+         </LinearLayout>
+     </LinearLayout>
+diff --git a/lawnchair/res/values/nova_dimens.xml b/lawnchair/res/values/nova_dimens.xml
+index fc1117f..4f3a60b 100644
+--- a/lawnchair/res/values/nova_dimens.xml
++++ b/lawnchair/res/values/nova_dimens.xml
+@@ -3,14 +3,16 @@
+ <resources>
+     <dimen name="nova_media_card_margin_top">8dp</dimen>
+     <dimen name="nova_media_card_padding">16dp</dimen>
+-    <dimen name="nova_media_card_padding_bottom">10dp</dimen>
++    <dimen name="nova_media_card_padding_bottom">0dp</dimen>
+     <dimen name="nova_media_card_radius">28dp</dimen>
+-    <dimen name="nova_media_top_row_height">36dp</dimen>
+-    <dimen name="nova_media_middle_height">64dp</dimen>
+-    <dimen name="nova_media_controls_height">44dp</dimen>
++    <dimen name="nova_media_top_row_height">28dp</dimen>
++    <dimen name="nova_media_middle_height">96dp</dimen>
++    <dimen name="nova_media_controls_height">42dp</dimen>
+     <dimen name="nova_media_play_width">76dp</dimen>
+     <dimen name="nova_media_play_height">56dp</dimen>
+-    <dimen name="nova_media_play_radius">20dp</dimen>
++    <!-- Aire a los lados de la fila de controles y de la barra. -->
++    <dimen name="nova_media_controls_side">5dp</dimen>
++    <dimen name="nova_media_bar_side">16dp</dimen>
+     <!-- Cuánto sube «De un vistazo» en el inicio (launcher_xiaomi) -->
+     <dimen name="nova_smartspace_raise">28dp</dimen>
+ </resources>
+diff --git a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+index 1097512..baad035 100644
+--- a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+@@ -1,18 +1,27 @@
+ package app.lawnchair.nova
+ 
++import android.animation.Animator
++import android.animation.AnimatorListenerAdapter
++import android.animation.ValueAnimator
+ import android.app.ActivityOptions
++import android.app.Notification
+ import android.content.ComponentName
+ import android.content.Context
+ import android.content.res.ColorStateList
+ import android.graphics.Bitmap
+ import android.graphics.Color
+ import android.graphics.Outline
++import android.graphics.Rect
++import android.graphics.drawable.AdaptiveIconDrawable
++import android.graphics.drawable.Drawable
+ import android.graphics.drawable.GradientDrawable
++import android.graphics.drawable.InsetDrawable
+ import android.media.AudioDeviceCallback
+ import android.media.AudioDeviceInfo
+ import android.media.AudioManager
+ import android.media.MediaMetadata
+ import android.media.session.MediaController
++import android.media.session.MediaSession
+ import android.media.session.MediaSessionManager
+ import android.media.session.PlaybackState
+ import android.os.Build
+@@ -21,13 +30,16 @@ import android.os.Looper
+ import android.util.AttributeSet
+ import android.view.LayoutInflater
+ import android.view.View
++import android.view.ViewGroup
+ import android.view.ViewOutlineProvider
++import android.view.animation.PathInterpolator
+ import android.widget.FrameLayout
+ import android.widget.ImageButton
+ import android.widget.ImageView
+ import android.widget.TextView
+ import androidx.core.graphics.ColorUtils
+ import androidx.palette.graphics.Palette
++import app.lawnchair.NotificationManager
+ import com.android.launcher3.R
+ import com.android.launcher3.allapps.FloatingHeaderRow
+ import com.android.launcher3.allapps.FloatingHeaderView
+@@ -41,11 +53,14 @@ import kotlinx.coroutines.flow.launchIn
+ import kotlinx.coroutines.flow.onEach
+ 
+ /**
+- * Cuadro multimedia del cajón (launcher_xiaomi): la portada de fondo en todo el
+- * cuadro, el ícono de la app, dónde suena (este teléfono o los auriculares),
+- * título y artista, pausa grande, anterior y siguiente, barra ondulada y los
+- * botones extra que dé la app (me gusta, aleatorio). Mantener presionado lo
+- * contrae y lo expande.
++ * Cuadro multimedia del cajón (launcher_xiaomi), al estilo del de Android 17: la
++ * portada de fondo con un velo parejo, el ícono de la app teñido, dónde suena
++ * (este teléfono o los auriculares), título y artista, pausa que cambia de forma,
++ * anterior y siguiente, barra ondulada y los botones extra que dé la app (me
++ * gusta, aleatorio). Mantener presionado lo contrae y lo expande.
++ *
++ * Al cambiar de canción el texto entra de lado y la portada y los colores se
++ * funden; al seguir sale un brillo del botón. Con el cajón cerrado nada se mueve.
+  *
+  * Lee las sesiones de medios con MediaSessionManager. Android solo se las da a una
+  * app con acceso a las notificaciones, así que usa el mismo servicio que los puntos
+@@ -62,16 +77,18 @@ class MediaCardRow @JvmOverloads constructor(
+ 
+     private val audioManager = context.getSystemService(AudioManager::class.java)
+ 
+-    private val card: View
++    private val card: ViewGroup
+     private val art: ImageView
++    private val artNext: ImageView
+     private val scrim: View
++    private val glow: MediaGlowView
+     private val appIcon: ImageView
+     private val device: View
+     private val deviceIcon: ImageView
+     private val deviceName: TextView
+     private val title: TextView
+     private val subtitle: TextView
+-    private val playPause: ImageButton
++    private val playPause: MorphPlayButton
+     private val controls: View
+     private val previous: ImageButton
+     private val next: ImageButton
+@@ -79,7 +96,6 @@ class MediaCardRow @JvmOverloads constructor(
+     private val customButtons: List<ImageButton>
+ 
+     private val cardBackground = GradientDrawable()
+-    private val playBackground = GradientDrawable()
+     private val deviceBackground = GradientDrawable()
+ 
+     private var parentHeader: FloatingHeaderView? = null
+@@ -88,8 +104,16 @@ class MediaCardRow @JvmOverloads constructor(
+     private var controller: MediaController? = null
+     private var hasMedia = false
+     private var lastArt: Bitmap? = null
++    private var lastArtSong: String? = null
+     private var lastAppIconPackage: String? = null
+-    private var onAccent = Color.BLACK
++    private var appIconTinted = false
++    private var shownTitle: CharSequence = ""
++    private var shownSubtitle: CharSequence = ""
++    private var accent = DEFAULT_ACCENT
++    private var veil = DEFAULT_VEIL
++    private var colorAnimator: ValueAnimator? = null
++    private val smooth = PathInterpolator(0.2f, 0f, 0f, 1f)
++    private val leave = PathInterpolator(0.3f, 0f, 1f, 1f)
+ 
+     private val marginTop = resources.getDimensionPixelSize(R.dimen.nova_media_card_margin_top)
+     private val padding = resources.getDimensionPixelSize(R.dimen.nova_media_card_padding)
+@@ -127,7 +151,9 @@ class MediaCardRow @JvmOverloads constructor(
+         LayoutInflater.from(context).inflate(R.layout.nova_media_card_content, this, true)
+         card = findViewById(R.id.nova_media_card)
+         art = findViewById(R.id.nova_media_art)
++        artNext = findViewById(R.id.nova_media_art_next)
+         scrim = findViewById(R.id.nova_media_scrim)
++        glow = findViewById(R.id.nova_media_glow)
+         appIcon = findViewById(R.id.nova_media_app_icon)
+         device = findViewById(R.id.nova_media_device)
+         deviceIcon = findViewById(R.id.nova_media_device_icon)
+@@ -153,22 +179,30 @@ class MediaCardRow @JvmOverloads constructor(
+                 outline.setRoundRect(0, 0, view.width, view.height, cardRadius)
+             }
+         }
+-        // Velo oscuro, más fuerte a la izquierda, donde va el texto.
+-        scrim.background = GradientDrawable(
+-            GradientDrawable.Orientation.LEFT_RIGHT,
+-            intArrayOf(0xB3000000.toInt(), 0x66000000, 0x33000000),
+-        )
+-        playBackground.cornerRadius = resources.getDimension(R.dimen.nova_media_play_radius)
+-        playPause.background = playBackground
+         deviceBackground.cornerRadius = resources.getDimension(R.dimen.nova_media_top_row_height) / 2
+         device.background = deviceBackground
+ 
+         playPause.setOnClickListener {
+             val transport = controller?.transportControls ?: return@setOnClickListener
+-            if (isPlaying()) transport.pause() else transport.play()
++            if (isPlaying()) {
++                transport.pause()
++            } else {
++                transport.play()
++                glow.burst(
++                    playPause.centerXIn(card),
++                    playPause.centerYIn(card),
++                    accent,
++                )
++            }
++        }
++        previous.setOnClickListener {
++            nudge(previous, -1f)
++            controller?.transportControls?.skipToPrevious()
++        }
++        next.setOnClickListener {
++            nudge(next, 1f)
++            controller?.transportControls?.skipToNext()
+         }
+-        previous.setOnClickListener { controller?.transportControls?.skipToPrevious() }
+-        next.setOnClickListener { controller?.transportControls?.skipToNext() }
+         device.setOnClickListener { openOutputSwitcher() }
+         device.contentDescription = context.getString(R.string.nova_media_output)
+         card.setOnClickListener { openPlayer() }
+@@ -179,6 +213,7 @@ class MediaCardRow @JvmOverloads constructor(
+         progress.onSeek = { position -> controller?.transportControls?.seekTo(position) }
+ 
+         MediaCard.init(context)
++        paintFixed()
+         applyColors(null)
+         visibility = GONE
+     }
+@@ -193,6 +228,10 @@ class MediaCardRow @JvmOverloads constructor(
+             if (enabled) startListening() else stopListening()
+         }.launchIn(newScope)
+         MediaCard.collapsed.onEach { applyCollapsed(it) }.launchIn(newScope)
++        // El ícono teñido sale del aviso de la app, que a veces llega después.
++        NotificationManager.INSTANCE.get(context).notifications.onEach {
++            if (hasMedia && !appIconTinted) controller?.let(::updateAppIcon)
++        }.launchIn(newScope)
+         runCatching { audioManager?.registerAudioDeviceCallback(deviceCallback, handler) }
+     }
+ 
+@@ -212,6 +251,13 @@ class MediaCardRow @JvmOverloads constructor(
+         }
+     }
+ 
++    override fun onVisibilityAggregated(isVisible: Boolean) {
++        super.onVisibilityAggregated(isVisible)
++        // Con el cajón cerrado no se mueve ni se calcula nada.
++        handler.removeCallbacks(ticker)
++        if (isVisible && hasMedia) ticker.run()
++    }
++
+     private fun startListening() {
+         if (listening || sessionManager == null) {
+             refreshSessions()
+@@ -277,33 +323,33 @@ class MediaCardRow @JvmOverloads constructor(
+             return
+         }
+ 
+-        title.text = metadata!!.getString(MediaMetadata.METADATA_KEY_TITLE)
++        val name = metadata!!.getString(MediaMetadata.METADATA_KEY_TITLE)
+             ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_TITLE)
+             ?: appLabel(current!!.packageName)
+         val artist = metadata.getString(MediaMetadata.METADATA_KEY_ARTIST)
+             ?: metadata.getString(MediaMetadata.METADATA_KEY_ALBUM_ARTIST)
+             ?: metadata.getString(MediaMetadata.METADATA_KEY_DISPLAY_SUBTITLE)
+-        subtitle.text = artist ?: appLabel(current!!.packageName)
++            ?: appLabel(current!!.packageName)
++        showTexts(name, artist)
+ 
+         val bitmap = metadata.getBitmap(MediaMetadata.METADATA_KEY_ART)
+             ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART)
+             ?: metadata.getBitmap(MediaMetadata.METADATA_KEY_DISPLAY_ICON)
+         if (bitmap !== lastArt) {
+             lastArt = bitmap
++            // La misma canción puede mandar su portada otra vez: ahí no se anima.
++            val song = "$name\n$artist"
++            showArt(bitmap, animated = song != lastArtSong)
++            lastArtSong = song
+             if (bitmap != null) {
+-                art.setImageBitmap(bitmap)
+-                Palette.from(bitmap).maximumColorCount(16).generate { palette -> applyColors(palette) }
++                Palette.from(bitmap).maximumColorCount(16).generate { palette ->
++                    if (bitmap === lastArt) applyColors(palette)
++                }
+             } else {
+-                art.setImageDrawable(null)
+                 applyColors(null)
+             }
+         }
+-        if (current!!.packageName != lastAppIconPackage) {
+-            lastAppIconPackage = current.packageName
+-            appIcon.setImageDrawable(
+-                runCatching { context.packageManager.getApplicationIcon(current.packageName) }.getOrNull(),
+-            )
+-        }
++        if (current!!.packageName != lastAppIconPackage || !appIconTinted) updateAppIcon(current)
+ 
+         val actions = current!!.playbackState?.actions ?: 0L
+         previous.isEnabled = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L
+@@ -313,13 +359,132 @@ class MediaCardRow @JvmOverloads constructor(
+         progress.seekable = actions and PlaybackState.ACTION_SEEK_TO != 0L
+         progress.playing = isPlaying()
+ 
+-        playPause.setImageResource(if (isPlaying()) R.drawable.nova_media_pause else R.drawable.nova_media_play)
++        playPause.playing = isPlaying()
+         updateCustomActions(current)
+         updateDevice()
+ 
+         updateProgress()
+         handler.removeCallbacks(ticker)
+-        if (isPlaying()) handler.postDelayed(ticker, 1000)
++        if (isPlaying() && isShown) handler.postDelayed(ticker, 1000)
++    }
++
++    /** El texto viejo sale a la izquierda y el nuevo entra desde la derecha. */
++    private fun showTexts(name: CharSequence, artist: CharSequence) {
++        if (name.toString() == shownTitle.toString() && artist.toString() == shownSubtitle.toString()) return
++        val animated = isShown && shownTitle.isNotEmpty()
++        shownTitle = name
++        shownSubtitle = artist
++        slideText(title, animated, 0L) { shownTitle }
++        slideText(subtitle, animated, 40L) { shownSubtitle }
++    }
++
++    private fun slideText(view: TextView, animated: Boolean, delay: Long, text: () -> CharSequence) {
++        view.animate().cancel()
++        if (!animated) {
++            view.text = text()
++            view.alpha = 1f
++            view.translationX = 0f
++            return
++        }
++        val density = resources.displayMetrics.density
++        view.animate()
++            .alpha(0f).translationX(-27f * density)
++            .setStartDelay(delay).setDuration(170).setInterpolator(leave)
++            .withEndAction {
++                view.text = text()
++                view.translationX = 38f * density
++                view.animate()
++                    .alpha(1f).translationX(0f)
++                    .setStartDelay(0).setDuration(380).setInterpolator(smooth)
++                    .withEndAction(null)
++                    .start()
++            }
++            .start()
++    }
++
++    /** La portada nueva se funde sobre la anterior, acercándose un poco. */
++    private fun showArt(bitmap: Bitmap?, animated: Boolean) {
++        artNext.animate().cancel()
++        if (!animated || bitmap == null || art.drawable == null || !isShown) {
++            art.setImageBitmap(bitmap)
++            clearNextArt()
++            return
++        }
++        artNext.setImageBitmap(bitmap)
++        artNext.alpha = 0f
++        artNext.scaleX = 1.1f
++        artNext.scaleY = 1.1f
++        artNext.visibility = VISIBLE
++        artNext.animate()
++            .alpha(1f).scaleX(1f).scaleY(1f)
++            .setDuration(CHANGE_TIME).setInterpolator(smooth)
++            .setListener(object : AnimatorListenerAdapter() {
++                override fun onAnimationEnd(animation: Animator) {
++                    // También llega si se cancela: la siguiente se funde sobre esta.
++                    art.setImageBitmap(bitmap)
++                    clearNextArt()
++                }
++            })
++            .start()
++    }
++
++    private fun clearNextArt() {
++        artNext.visibility = INVISIBLE
++        artNext.setImageDrawable(null)
++    }
++
++    /** Empujoncito de anterior y siguiente al tocarlos. */
++    private fun nudge(view: View, side: Float) {
++        val shift = side * 5f * resources.displayMetrics.density
++        view.animate().translationX(shift).setDuration(90).setInterpolator(smooth)
++            .withEndAction {
++                view.animate().translationX(0f).setDuration(220).setInterpolator(smooth).withEndAction(null).start()
++            }
++            .start()
++    }
++
++    /**
++     * El ícono de la app teñido con el color de la portada, como lo pone el sistema:
++     * el de su aviso de reproducción, o el de un solo color del ícono de la app. Si
++     * no hay ninguno, el de siempre a color.
++     */
++    private fun updateAppIcon(current: MediaController) {
++        val changed = current.packageName != lastAppIconPackage
++        lastAppIconPackage = current.packageName
++        val single = playbackIcon(current) ?: singleColorIcon(current.packageName)
++        if (single != null) {
++            appIconTinted = true
++            appIcon.setImageDrawable(single.mutate())
++            appIcon.imageTintList = ColorStateList.valueOf(accent)
++        } else if (changed) {
++            appIconTinted = false
++            appIcon.imageTintList = null
++            appIcon.setImageDrawable(
++                runCatching { context.packageManager.getApplicationIcon(current.packageName) }.getOrNull(),
++            )
++        }
++    }
++
++    private fun playbackIcon(current: MediaController): Drawable? = runCatching {
++        NotificationManager.INSTANCE.get(context).notifications.value
++            .firstOrNull { it.packageName == current.packageName && mediaToken(it.notification) == current.sessionToken }
++            ?.notification?.smallIcon?.loadDrawable(context)
++    }.getOrNull()
++
++    private fun mediaToken(notification: Notification): MediaSession.Token? =
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
++            notification.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION, MediaSession.Token::class.java)
++        } else {
++            @Suppress("DEPRECATION")
++            notification.extras.getParcelable(Notification.EXTRA_MEDIA_SESSION)
++        }
++
++    private fun singleColorIcon(packageName: String): Drawable? {
++        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
++        val icon = runCatching { context.packageManager.getApplicationIcon(packageName) }.getOrNull()
++        val layer = (icon as? AdaptiveIconDrawable)?.monochrome ?: return null
++        // La capa trae un margen grande alrededor; se recorta para que no salga chiquita.
++        return InsetDrawable(layer, -0.35f)
+     }
+ 
+     private fun updateProgress() {
+@@ -331,9 +496,7 @@ class MediaCardRow @JvmOverloads constructor(
+             val elapsed = android.os.SystemClock.elapsedRealtime() - state.lastPositionUpdateTime
+             position += (elapsed * state.playbackSpeed).toLong()
+         }
+-        if (duration > 0) position = position.coerceIn(0, duration)
+-        progress.max = duration.coerceAtLeast(1)
+-        progress.progress = position
++        progress.setPosition(position, duration)
+         progress.visibility = if (duration > 0) VISIBLE else INVISIBLE
+     }
+ 
+@@ -411,30 +574,77 @@ class MediaCardRow @JvmOverloads constructor(
+     }
+ 
+     private fun applyColors(palette: Palette?) {
+-        val backgroundSwatch = palette?.darkMutedSwatch ?: palette?.mutedSwatch ?: palette?.dominantSwatch
+-        cardBackground.setColor(backgroundSwatch?.rgb ?: DEFAULT_BACKGROUND)
+-        // Color vivo de la portada para la pausa y el chip, como en Android 13+.
+-        val accent = palette?.vibrantSwatch?.rgb
+-            ?: palette?.lightVibrantSwatch?.rgb
+-            ?: palette?.dominantSwatch?.rgb
+-            ?: DEFAULT_ACCENT
+-        onAccent = if (ColorUtils.calculateLuminance(accent) > 0.4) ON_LIGHT else Color.WHITE
+-        playBackground.setColor(accent)
+-        playPause.imageTintList = ColorStateList.valueOf(onAccent)
+-        deviceBackground.setColor(accent)
++        val base = (palette?.darkMutedSwatch ?: palette?.mutedSwatch ?: palette?.dominantSwatch)?.rgb
++            ?: DEFAULT_BACKGROUND
++        cardBackground.setColor(base)
++        // Color vivo de la portada para la pausa, el chip y el ícono de la app.
++        val newAccent = readable(
++            palette?.vibrantSwatch?.rgb
++                ?: palette?.lightVibrantSwatch?.rgb
++                ?: palette?.dominantSwatch?.rgb
++                ?: DEFAULT_ACCENT,
++        )
++        // Velo parejo en todo el cuadro, apenas teñido con la portada.
++        val newVeil = ColorUtils.setAlphaComponent(ColorUtils.blendARGB(Color.BLACK, base, 0.25f), VEIL_ALPHA)
++
++        colorAnimator?.cancel()
++        if (!isShown) {
++            paint(newAccent, newVeil)
++            return
++        }
++        val oldAccent = accent
++        val oldVeil = veil
++        colorAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
++            duration = CHANGE_TIME
++            interpolator = smooth
++            addUpdateListener {
++                val step = it.animatedValue as Float
++                paint(ColorUtils.blendARGB(oldAccent, newAccent, step), ColorUtils.blendARGB(oldVeil, newVeil, step))
++            }
++            start()
++        }
++    }
++
++    /** Aclara un color oscuro hasta que se lea sobre el velo. */
++    private fun readable(color: Int): Int {
++        var result = ColorUtils.setAlphaComponent(color, 0xFF)
++        repeat(8) {
++            if (ColorUtils.calculateLuminance(result) >= 0.32) return result
++            result = ColorUtils.blendARGB(result, Color.WHITE, 0.15f)
++        }
++        return result
++    }
++
++    private fun paint(newAccent: Int, newVeil: Int) {
++        accent = newAccent
++        veil = newVeil
++        scrim.setBackgroundColor(newVeil)
++        val onAccent = ColorUtils.blendARGB(newAccent, Color.BLACK, 0.88f)
++        playPause.setColors(newAccent, onAccent)
++        deviceBackground.setColor(newAccent)
+         deviceIcon.imageTintList = ColorStateList.valueOf(onAccent)
+         deviceName.setTextColor(onAccent)
++        if (appIconTinted) appIcon.imageTintList = ColorStateList.valueOf(newAccent)
++    }
+ 
+-        val text = Color.WHITE
+-        title.setTextColor(text)
+-        subtitle.setTextColor(ColorUtils.setAlphaComponent(text, 0xE6))
+-        val tint = ColorStateList.valueOf(text)
++    /** Lo que va siempre en blanco. */
++    private fun paintFixed() {
++        title.setTextColor(Color.WHITE)
++        subtitle.setTextColor(ColorUtils.setAlphaComponent(Color.WHITE, 0xEB))
++        val tint = ColorStateList.valueOf(Color.WHITE)
+         previous.imageTintList = tint
+         next.imageTintList = tint
+         customButtons.forEach { it.imageTintList = tint }
+-        progress.setColor(text)
++        progress.setColor(Color.WHITE)
+     }
+ 
++    private fun View.centerXIn(parent: ViewGroup): Float = boundsIn(parent).exactCenterX()
++
++    private fun View.centerYIn(parent: ViewGroup): Float = boundsIn(parent).exactCenterY()
++
++    private fun View.boundsIn(parent: ViewGroup): Rect =
++        Rect(0, 0, width, height).also { parent.offsetDescendantRectToMyCoords(this, it) }
++
+     private fun applyCollapsed(collapsed: Boolean) {
+         controls.visibility = if (collapsed) GONE else VISIBLE
+         if (hasMedia) {
+@@ -511,7 +721,9 @@ class MediaCardRow @JvmOverloads constructor(
+     companion object {
+         private const val DEFAULT_BACKGROUND = 0xFF3A3A3A.toInt()
+         private const val DEFAULT_ACCENT = 0xFFE3E3E3.toInt()
+-        private const val ON_LIGHT = 0xFF1B1B1B.toInt()
++        private const val DEFAULT_VEIL = 0xA8000000.toInt()
++        private const val VEIL_ALPHA = 0xA8
++        private const val CHANGE_TIME = 550L
+ 
+         // De más a menos preferido para decir «auriculares».
+         private val HEADSET_TYPES = listOf(
+diff --git a/lawnchair/src/app/lawnchair/nova/MediaGlowView.kt b/lawnchair/src/app/lawnchair/nova/MediaGlowView.kt
+new file mode 100644
+index 0000000..7d3b92b
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/MediaGlowView.kt
+@@ -0,0 +1,111 @@
++package app.lawnchair.nova
++
++import android.animation.Animator
++import android.animation.AnimatorListenerAdapter
++import android.animation.ValueAnimator
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.graphics.RadialGradient
++import android.graphics.Shader
++import android.util.AttributeSet
++import android.view.View
++import android.view.animation.LinearInterpolator
++import androidx.core.graphics.ColorUtils
++import kotlin.math.PI
++import kotlin.math.cos
++import kotlin.math.sin
++import kotlin.random.Random
++
++/**
++ * Brillo que sale del botón de pausa cuando la música sigue (launcher_xiaomi):
++ * una onda de luz del color de la portada con unas chispas. Dura poco más de un
++ * segundo y después la vista no dibuja nada.
++ */
++class MediaGlowView @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : View(context, attrs) {
++
++    private class Spark(val angle: Float, val reach: Float, val shift: Float)
++
++    private val density = resources.displayMetrics.density
++    private val lightPaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val sparkPaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val sparks = Random(7).let { random ->
++        List(SPARKS) {
++            Spark(random.nextFloat() * 2 * PI.toFloat(), 0.72f + 0.30f * random.nextFloat(), it * 2.1f)
++        }
++    }
++
++    private var animator: ValueAnimator? = null
++    private var time = -1f
++    private var centerX = 0f
++    private var centerY = 0f
++    private var color = 0
++
++    /** Lanza el brillo desde ese punto. Si no se ve, no hace nada. */
++    fun burst(x: Float, y: Float, tint: Int) {
++        if (!isShown || !ValueAnimator.areAnimatorsEnabled()) return
++        centerX = x
++        centerY = y
++        color = tint
++        animator?.cancel()
++        animator = ValueAnimator.ofFloat(0f, 1f).apply {
++            duration = DURATION
++            interpolator = LinearInterpolator()
++            addUpdateListener {
++                time = it.animatedValue as Float
++                invalidate()
++            }
++            addListener(object : AnimatorListenerAdapter() {
++                override fun onAnimationEnd(animation: Animator) {
++                    time = -1f
++                    invalidate()
++                }
++            })
++            start()
++        }
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++        val t = time
++        if (t <= 0f || width == 0) return
++        val left = 1f - t
++        val radius = (width * 0.9f * (1f - left * left * left)).coerceAtLeast(1f)
++        val strength = if (t < 0.2f) 1f else 1f - (t - 0.2f) / 0.8f
++
++        lightPaint.shader = RadialGradient(
++            centerX, centerY, radius,
++            intArrayOf(alpha(0.10f * strength), alpha(0.12f * strength), alpha(0.42f * strength), alpha(0.30f * strength), alpha(0f)),
++            floatArrayOf(0f, 0.45f, 0.80f, 0.88f, 1f),
++            Shader.TileMode.CLAMP,
++        )
++        canvas.drawCircle(centerX, centerY, radius, lightPaint)
++
++        val light = ColorUtils.blendARGB(color, 0xFFFFFFFF.toInt(), 0.6f)
++        for (spark in sparks) {
++            val twinkle = 0.5f + 0.5f * sin(t * 32f + spark.shift)
++            sparkPaint.color = ColorUtils.setAlphaComponent(light, (0.85f * strength * twinkle * 255).toInt().coerceIn(0, 255))
++            canvas.drawCircle(
++                centerX + radius * spark.reach * cos(spark.angle),
++                centerY + radius * spark.reach * sin(spark.angle),
++                0.8f * density,
++                sparkPaint,
++            )
++        }
++    }
++
++    private fun alpha(value: Float) = ColorUtils.setAlphaComponent(color, (value * 255).toInt().coerceIn(0, 255))
++
++    override fun onDetachedFromWindow() {
++        animator?.cancel()
++        super.onDetachedFromWindow()
++    }
++
++    companion object {
++        private const val DURATION = 1250L
++        private const val SPARKS = 90
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/MorphPlayButton.kt b/lawnchair/src/app/lawnchair/nova/MorphPlayButton.kt
+new file mode 100644
+index 0000000..762874a
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/MorphPlayButton.kt
+@@ -0,0 +1,143 @@
++package app.lawnchair.nova
++
++import android.animation.ValueAnimator
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Color
++import android.graphics.Paint
++import android.graphics.Path
++import android.util.AttributeSet
++import android.view.View
++import android.view.accessibility.AccessibilityNodeInfo
++import android.view.animation.OvershootInterpolator
++import android.view.animation.PathInterpolator
++
++/**
++ * Botón de pausa del cuadro multimedia (launcher_xiaomi), como el de Android 17:
++ * ancho y de esquinas redondeadas mientras suena, y redondo en pausa. El cambio
++ * lleva un rebote corto y las dos barras se vuelven el triángulo. Solo se redibuja
++ * mientras cambia.
++ */
++class MorphPlayButton @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : View(context, attrs) {
++
++    private val density = resources.displayMetrics.density
++    private val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.FILL_AND_STROKE
++        strokeJoin = Paint.Join.ROUND
++        strokeWidth = 2f * density
++    }
++    private val path = Path()
++
++    // 1 = sonando (ancho, dos barras), 0 = en pausa (redondo, triángulo).
++    private var shape = 0f
++    private var glyph = 0f
++    private var press = 0f
++    private var wasPressed = false
++    private var shapeAnimator: ValueAnimator? = null
++    private var glyphAnimator: ValueAnimator? = null
++    private var pressAnimator: ValueAnimator? = null
++
++    var playing = false
++        set(value) {
++            if (field == value) return
++            field = value
++            val target = if (value) 1f else 0f
++            shapeAnimator?.cancel()
++            glyphAnimator?.cancel()
++            if (!isShown) {
++                shape = target
++                glyph = target
++                invalidate()
++                return
++            }
++            shapeAnimator = animate(shape, target, 420, OvershootInterpolator(1.8f)) { shape = it }
++            glyphAnimator = animate(glyph, target, 240, PathInterpolator(0.2f, 0f, 0f, 1f)) { glyph = it }
++        }
++
++    fun setColors(background: Int, foreground: Int) {
++        shapePaint.color = background
++        glyphPaint.color = foreground
++        invalidate()
++    }
++
++    private fun animate(
++        from: Float,
++        to: Float,
++        time: Long,
++        curve: android.animation.TimeInterpolator,
++        set: (Float) -> Unit,
++    ): ValueAnimator = ValueAnimator.ofFloat(from, to).apply {
++        duration = time
++        interpolator = curve
++        addUpdateListener {
++            set(it.animatedValue as Float)
++            invalidate()
++        }
++        start()
++    }
++
++    override fun drawableStateChanged() {
++        super.drawableStateChanged()
++        if (isPressed == wasPressed) return
++        wasPressed = isPressed
++        pressAnimator?.cancel()
++        pressAnimator = animate(press, if (isPressed) 1f else 0f, 140, PathInterpolator(0.2f, 0f, 0f, 1f)) { press = it }
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++        val cx = width / 2f
++        val cy = height / 2f
++        val w = lerp(44f, 63f, shape) * density + 5f * density * press
++        val h = (44f - 3f * press) * density
++        val radius = lerp(22f, 15.5f, shape.coerceIn(0f, 1f)) * density
++        canvas.drawRoundRect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, radius, radius, shapePaint)
++
++        val unit = density / 3f
++        for (piece in 0..1) {
++            path.reset()
++            for (corner in 0..3) {
++                val i = piece * 8 + corner * 2
++                val x = cx + lerp(PLAY[i], PAUSE[i], glyph) * unit
++                val y = cy + lerp(PLAY[i + 1], PAUSE[i + 1], glyph) * unit
++                if (corner == 0) path.moveTo(x, y) else path.lineTo(x, y)
++            }
++            path.close()
++            canvas.drawPath(path, glyphPaint)
++        }
++    }
++
++    override fun onDetachedFromWindow() {
++        shapeAnimator?.end()
++        glyphAnimator?.end()
++        pressAnimator?.end()
++        super.onDetachedFromWindow()
++    }
++
++    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
++        super.onInitializeAccessibilityNodeInfo(info)
++        info.className = "android.widget.Button"
++    }
++
++    init {
++        setColors(Color.WHITE, Color.BLACK)
++    }
++
++    private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
++
++    companion object {
++        // Dos piezas de cuatro esquinas (x, y): juntas son el triángulo o las barras.
++        private val PLAY = floatArrayOf(
++            -20f, -24f, 1f, -12f, 1f, 12f, -20f, 24f,
++            1f, -12f, 22f, 0f, 22f, 0f, 1f, 12f,
++        )
++        private val PAUSE = floatArrayOf(
++            -19f, -21f, -9f, -21f, -9f, 21f, -19f, 21f,
++            9f, -21f, 19f, -21f, 19f, 21f, 9f, 21f,
++        )
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt b/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt
+index df7d72e..420fb7b 100644
+--- a/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt
++++ b/lawnchair/src/app/lawnchair/nova/WavyProgressView.kt
+@@ -1,5 +1,6 @@
+ package app.lawnchair.nova
+ 
++import android.animation.ValueAnimator
+ import android.content.Context
+ import android.graphics.Canvas
+ import android.graphics.Color
+@@ -10,15 +11,20 @@ import android.util.AttributeSet
+ import android.view.MotionEvent
+ import android.view.View
+ import android.view.accessibility.AccessibilityNodeInfo
++import android.view.animation.PathInterpolator
+ import androidx.core.graphics.ColorUtils
+ import com.android.launcher3.R
+ import kotlin.math.PI
++import kotlin.math.abs
++import kotlin.math.exp
+ import kotlin.math.sin
+ 
+ /**
+- * Barra de avance ondulada (launcher_xiaomi), como la de Android 13+: la parte
+- * ya escuchada es una onda que se mueve mientras suena, el resto una línea recta,
+- * y el punto actual una rayita vertical. Se puede arrastrar para adelantar.
++ * Barra de avance ondulada (launcher_xiaomi), como la de Android: la parte ya
++ * escuchada es una onda que se mueve mientras suena y se aplana poco a poco al
++ * pausar, el resto una línea recta, y el punto actual una rayita vertical. Se
++ * puede arrastrar para adelantar. Al cambiar de canción la rayita vuelve al
++ * inicio deslizándose. Solo se redibuja mientras algo se mueve y se ve.
+  */
+ class WavyProgressView @JvmOverloads constructor(
+     context: Context,
+@@ -28,19 +34,6 @@ class WavyProgressView @JvmOverloads constructor(
+     /** Se llama al soltar el dedo, con la posición elegida en milisegundos. */
+     var onSeek: ((Long) -> Unit)? = null
+ 
+-    var max: Long = 1
+-        set(value) {
+-            field = value.coerceAtLeast(1)
+-            invalidate()
+-        }
+-
+-    var progress: Long = 0
+-        set(value) {
+-            if (dragging) return
+-            field = value.coerceIn(0, max)
+-            invalidate()
+-        }
+-
+     var seekable = true
+ 
+     /** Con la música sonando, la onda se mueve. */
+@@ -52,12 +45,16 @@ class WavyProgressView @JvmOverloads constructor(
+             invalidate()
+         }
+ 
++    private var max = 1L
++    private var progress = 0L
++
+     private val density = resources.displayMetrics.density
+-    private val strokeWidth = 3.5f * density
+-    private val amplitude = 3f * density
+-    private val wavelength = 20f * density
++    private val strokeWidth = 3f * density
++    private val amplitude = 3.2f * density
++    private val wavelength = 20.7f * density
++    private val gap = 5.4f * density
+     private val thumbWidth = 4f * density
+-    private val thumbHeight = 20f * density
++    private val thumbHeight = 16f * density
+ 
+     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+         style = Paint.Style.STROKE
+@@ -74,70 +71,113 @@ class WavyProgressView @JvmOverloads constructor(
+ 
+     private var phase = 0f
+     private var lastFrame = 0L
++    private var height01 = 0f
+     private var dragging = false
+     private var dragFraction = 0f
++    private var holdUntil = 0L
++    private var jump = 0f
++    private var jumpAnimator: ValueAnimator? = null
+ 
+     init {
+         setColor(Color.WHITE)
+         contentDescription = context.getString(R.string.nova_media_progress)
+     }
+ 
++    /** Posición y duración en milisegundos. Un salto grande se ve deslizándose. */
++    fun setPosition(position: Long, duration: Long) {
++        // Recién soltado el dedo, la app aún puede dar la posición vieja.
++        if (dragging || SystemClock.uptimeMillis() < holdUntil && duration == max) return
++        val before = fraction() + jump
++        max = duration.coerceAtLeast(1)
++        progress = position.coerceIn(0, max)
++        val distance = before - fraction()
++        if (abs(distance) > 0.04f && isShown) slideFrom(distance)
++        invalidate()
++    }
++
+     fun setColor(color: Int) {
+         wavePaint.color = color
+         thumbPaint.color = color
+-        trackPaint.color = ColorUtils.setAlphaComponent(color, 0x66)
++        trackPaint.color = ColorUtils.setAlphaComponent(color, 0x61)
+         invalidate()
+     }
+ 
++    private fun fraction() = (progress.toFloat() / max).coerceIn(0f, 1f)
++
++    private fun slideFrom(distance: Float) {
++        jumpAnimator?.cancel()
++        jump = distance
++        jumpAnimator = ValueAnimator.ofFloat(distance, 0f).apply {
++            duration = 450
++            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
++            addUpdateListener {
++                jump = it.animatedValue as Float
++                invalidate()
++            }
++            start()
++        }
++    }
++
+     override fun onDraw(canvas: Canvas) {
+         super.onDraw(canvas)
+         val start = paddingLeft + thumbWidth
+         val end = width - paddingRight - thumbWidth
+         if (end <= start) return
++        val moving = advance()
+         val centerY = height / 2f
+-        val fraction = if (dragging) dragFraction else progress.toFloat() / max
+-        val x = start + (end - start) * fraction.coerceIn(0f, 1f)
++        val shown = if (dragging) dragFraction else fraction() + jump
++        val x = start + (end - start) * shown.coerceIn(0f, 1f)
+ 
+         // Resto de la canción: línea recta.
+-        if (end > x + thumbWidth * 2) {
+-            canvas.drawLine(x + thumbWidth * 2, centerY, end, centerY, trackPaint)
+-        }
++        if (end > x + gap) canvas.drawLine(x + gap, centerY, end, centerY, trackPaint)
+ 
+-        // Ya escuchado: onda.
+-        val waveEnd = x - thumbWidth * 2
++        // Ya escuchado: onda, más baja en las dos puntas.
++        val waveEnd = x - gap
+         if (waveEnd > start) {
+             path.reset()
+             val step = density * 2
+             var px = start
+-            path.moveTo(px, centerY + waveY(px))
++            path.moveTo(px, centerY + waveY(px, start, waveEnd))
+             while (px < waveEnd) {
+                 px = (px + step).coerceAtMost(waveEnd)
+-                path.lineTo(px, centerY + waveY(px))
++                path.lineTo(px, centerY + waveY(px, start, waveEnd))
+             }
+             canvas.drawPath(path, wavePaint)
+         }
+ 
+-        // Punto actual: rayita vertical.
++        // Punto actual: rayita vertical, más alta al arrastrarla.
++        val half = (if (dragging) thumbHeight * 1.3f else thumbHeight) / 2
+         canvas.drawRoundRect(
+-            x - thumbWidth / 2, centerY - thumbHeight / 2,
+-            x + thumbWidth / 2, centerY + thumbHeight / 2,
++            x - thumbWidth / 2, centerY - half,
++            x + thumbWidth / 2, centerY + half,
+             thumbWidth / 2, thumbWidth / 2, thumbPaint,
+         )
+ 
+-        if (playing && !dragging && isShown) {
+-            val now = SystemClock.uptimeMillis()
+-            if (lastFrame != 0L) phase += (now - lastFrame) * WAVE_SPEED
+-            phase %= (2 * PI).toFloat()
+-            lastFrame = now
+-            postInvalidateOnAnimation()
+-        } else {
+-            lastFrame = 0L
+-        }
++        if (moving && isShown) postInvalidateOnAnimation()
++    }
++
++    /** Mueve la onda según el tiempo que pasó. Devuelve si falta otro cuadro. */
++    private fun advance(): Boolean {
++        val now = SystemClock.uptimeMillis()
++        val elapsed = if (lastFrame == 0L) 0L else (now - lastFrame).coerceAtMost(64)
++        val target = if (playing && !dragging) 1f else 0f
++        height01 += (target - height01) * (1f - exp(-elapsed / 130f))
++        if (abs(target - height01) < 0.01f) height01 = target
++        phase = (phase + elapsed * WAVE_SPEED * height01) % (2 * PI).toFloat()
++        val moving = height01 > 0f || height01 != target
++        lastFrame = if (moving) now else 0L
++        return moving
+     }
+ 
+-    private fun waveY(px: Float): Float {
+-        val amp = if (playing) amplitude else amplitude * 0.5f
+-        return amp * sin(px / wavelength * 2 * PI.toFloat() - phase)
++    private fun waveY(px: Float, start: Float, end: Float): Float {
++        val ends = ((end - px) / (18 * density) + 0.15f).coerceAtMost(1f) *
++            ((px - start) / (9 * density) + 0.25f).coerceAtMost(1f)
++        return amplitude * height01 * ends * sin(px / wavelength * 2 * PI.toFloat() - phase)
++    }
++
++    override fun onDetachedFromWindow() {
++        jumpAnimator?.end()
++        super.onDetachedFromWindow()
+     }
+ 
+     override fun onTouchEvent(event: MotionEvent): Boolean {
+@@ -148,6 +188,7 @@ class WavyProgressView @JvmOverloads constructor(
+         when (event.actionMasked) {
+             MotionEvent.ACTION_DOWN -> {
+                 parent?.requestDisallowInterceptTouchEvent(true)
++                jumpAnimator?.end()
+                 dragging = true
+                 dragFraction = fraction
+                 invalidate()
+@@ -158,9 +199,10 @@ class WavyProgressView @JvmOverloads constructor(
+             }
+             MotionEvent.ACTION_UP -> {
+                 dragging = false
+-                val position = (max * fraction).toLong()
+-                progress = position
+-                onSeek?.invoke(position)
++                progress = (max * fraction).toLong()
++                holdUntil = SystemClock.uptimeMillis() + 700
++                invalidate()
++                onSeek?.invoke(progress)
+                 parent?.requestDisallowInterceptTouchEvent(false)
+             }
+             MotionEvent.ACTION_CANCEL -> {
+@@ -182,6 +224,6 @@ class WavyProgressView @JvmOverloads constructor(
+ 
+     companion object {
+         // Radianes por milisegundo.
+-        private const val WAVE_SPEED = 0.004f
++        private const val WAVE_SPEED = 0.0046f
+     }
+ }

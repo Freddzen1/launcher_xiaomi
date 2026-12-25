@@ -7,7 +7,8 @@ que aparece su inicio, un servicio de accesibilidad abre Lawnchair encima.
 - `overlay/`: los archivos nuevos (servicio, ajustes, textos).
 - `patches/`: cambios sobre el código de Lawnchair, como diffs de git (recorte de la
   cámara, grupos del cajón, cuadro multimedia, navegación de Maps, widgets en las barras, Privado,
-  «Preguntarle a Luna» en la búsqueda, «De un vistazo» propio, buscador del cajón).
+  «Preguntarle a Luna» en la búsqueda, «De un vistazo» propio, buscador del cajón, dock más cerca de la
+  barra de abajo).
 - `apply.py`: aplica `patches/`, copia `overlay/` sobre Lawnchair y registra el servicio en el manifest.
 - `.github/workflows/apk.yml`: baja Lawnchair (versión fija), aplica el modo y arma dos APK: `lawnchair-poco`
   (el de siempre, de prueba) y `lawnchair-poco-final` (el mismo, achicado y más ligero).

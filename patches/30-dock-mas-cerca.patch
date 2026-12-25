@@ -1,0 +1,29 @@
+diff --git a/src/com/android/launcher3/DeviceProfile.java b/src/com/android/launcher3/DeviceProfile.java
+index 2d711a3..5eb686b 100644
+--- a/src/com/android/launcher3/DeviceProfile.java
++++ b/src/com/android/launcher3/DeviceProfile.java
+@@ -942,6 +942,24 @@ public class DeviceProfile {
+                     + hotseatBarBottomSpacePx
+                     + space
+                     + extraRowsHeight;
++            // launcher_xiaomi: hueco fijo entre los íconos del dock y la barra de abajo. La cuenta de
++            // arriba suma medio ícono, así que el hueco crecía con el tamaño de los íconos. Con
++            // varias páginas se queda igual, porque ahí debajo van los puntos.
++            if (isQsbEnable && numHotseatPages == 1) {
++                // Hasta dónde llega lo que se ve, desde el centro de la celda: el ícono o su
++                // nombre, que con íconos grandes queda encima del ícono.
++                int belowCenter = Math.round(hotseatIconSizePx * ICON_VISIBLE_AREA_FACTOR / 2);
++                if (isLabelInDock) {
++                    belowCenter = Math.max(belowCenter,
++                            hotseatIconSizePx / 2 + iconDrawablePaddingPx + iconTextHeight);
++                }
++                hotseatBarSizePx = Math.min(hotseatBarSizePx, extraRowsHeight
++                        + hotseatCellHeightPx / 2
++                        + belowCenter
++                        + pxFromDp(6, mMetrics)
++                        + getHotseatProfile().getQsbVisualHeight()
++                        + hotseatBarBottomSpacePx);
++            }
+         }
+         var isHotseatEnabled = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.isHotseatEnabled());
+         if (!isHotseatEnabled) {

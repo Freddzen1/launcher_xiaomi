@@ -105,10 +105,10 @@ index 6cae499..df6e45d 100644
  /** Una tarjeta, con lo que necesitan los dos diseños. */
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
 new file mode 100644
-index 0000000..dddee3b
+index 0000000..07c2827
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
-@@ -0,0 +1,263 @@
+@@ -0,0 +1,265 @@
 +package app.lawnchair.nova.glance
 +
 +import android.animation.ValueAnimator
@@ -117,6 +117,7 @@ index 0000000..dddee3b
 +import android.graphics.Bitmap
 +import android.graphics.Rect
 +import android.graphics.drawable.Drawable
++import android.util.Log
 +import android.view.View
 +import android.view.animation.LinearInterpolator
 +import android.widget.FrameLayout
@@ -154,6 +155,7 @@ index 0000000..dddee3b
 +        if (!waiting || page == null) return
 +        val icon = icons.firstOrNull { it.isInside(page) } ?: return
 +        waiting = false
++        Log.d(TAG, "De un vistazo: se asoma el clima")
 +        icons.toList().forEach { if (it === icon) it.play(DELAY) else it.rest() }
 +    }
 +
@@ -841,41 +843,80 @@ index cd086fe..e66a1d9 100644
          const val DOTS_HEIGHT = 6f
          const val PLAY_SCALE = 0.72f
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
-index 52d1aba..fe08aad 100644
+index 52d1aba..e5b11fa 100644
 --- a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
-@@ -5,6 +5,7 @@ import android.content.Context
+@@ -1,6 +1,7 @@
+ package app.lawnchair.nova.glance
+ 
+ import android.annotation.SuppressLint
++import android.app.KeyguardManager
+ import android.content.Context
  import android.content.res.Configuration
  import android.graphics.Rect
- import android.graphics.RectF
-+import android.os.PowerManager
- import android.os.SystemClock
- import android.util.AttributeSet
- import android.util.Log
-@@ -120,6 +121,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
-     private var design: GlanceDesign? = null
+@@ -20,6 +21,7 @@ import com.android.launcher3.CheckLongPressHelper
+ import com.android.launcher3.InvariantDeviceProfile
+ import com.android.launcher3.R
+ import com.android.launcher3.logging.StatsLogManager
++import com.android.launcher3.util.ScreenOnTracker
+ import com.android.launcher3.views.OptionsPopupView
+ import kotlin.math.min
+ import kotlin.math.roundToInt
+@@ -121,6 +123,19 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
      private var skin: GlanceSkin? = null
      private var hiddenAt = 0L
-+    private var slept = false
  
++    /** Se apagó la pantalla y el inicio no se ha visto desde entonces. */
++    private var slept = false
++    private val screen = object : ScreenOnTracker.ScreenOnListener {
++        // Avisan desde otro hilo.
++        override fun onScreenOnChanged(isOn: Boolean) {
++            post { if (isOn) wake() else slept = true }
++        }
++
++        override fun onUserPresent() {
++            post { wake() }
++        }
++    }
++
      /** Lo que mide el de Lawnchair. */
      val usualHeight = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
-@@ -163,7 +165,9 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
-         guarded {
+ 
+@@ -149,11 +164,29 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         if (isVisible) start() else stop()
+     }
+ 
++    override fun onAttachedToWindow() {
++        super.onAttachedToWindow()
++        guarded { ScreenOnTracker.INSTANCE.get(context).addListener(screen) }
++    }
++
+     override fun onDetachedFromWindow() {
++        guarded { ScreenOnTracker.INSTANCE.get(context).removeListener(screen) }
+         stop()
+         super.onDetachedFromWindow()
+     }
+ 
++    /** No siempre se esconde el inicio al apagar la pantalla: si seguía a la vista, avisa ella. */
++    private fun wake() {
++        val locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
++        if (scope != null && !locked) welcome()
++    }
++
++    private fun welcome() {
++        if (!slept) return
++        slept = false
++        guarded { skin?.welcome() }
++    }
++
+     private fun start() {
+         if (scope != null) return
+         // Después de un rato afuera, se empieza por lo más importante.
+@@ -164,6 +197,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
              Glance.config.onEach { config -> guarded { setDesign(config.design) } }.launchIn(newScope)
              GlanceCenter.get(context).state.onEach { state -> guarded { skin?.show(state) } }.launchIn(newScope)
-+            if (slept) skin?.welcome()
          }
-+        slept = false
++        welcome()
      }
  
      private fun stop() {
-@@ -171,6 +175,8 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
-         scope?.cancel()
-         scope = null
-         hiddenAt = SystemClock.elapsedRealtime()
-+        // Si dejó de verse porque se apagó la pantalla, y no por abrir una app.
-+        slept = context.getSystemService(PowerManager::class.java)?.isInteractive == false
-     }
- 
-     /** Pase lo que pase aquí, el launcher sigue: en el peor caso no se ve «De un vistazo». */

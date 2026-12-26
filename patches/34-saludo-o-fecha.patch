@@ -1,0 +1,444 @@
+diff --git a/lawnchair/res/values/nova_glance_strings.xml b/lawnchair/res/values/nova_glance_strings.xml
+index 76cb1ff..71d7e3e 100644
+--- a/lawnchair/res/values/nova_glance_strings.xml
++++ b/lawnchair/res/values/nova_glance_strings.xml
+@@ -44,8 +44,8 @@
+     <string name="nova_glance_greeting">Saludo</string>
+     <string name="nova_glance_greeting_summary">Un rato, en la mañana, tarde y noche. Toca para poner tu nombre.</string>
+     <string name="nova_glance_greeting_named">Un rato, en la mañana, tarde y noche. Te dice %1$s.</string>
+-    <string name="nova_glance_greeting_top">Arriba, con la fecha. Toca para poner tu nombre.</string>
+-    <string name="nova_glance_greeting_top_named">Arriba, con la fecha. Te dice %1$s.</string>
++    <string name="nova_glance_greeting_top">Media hora, en lugar de la fecha. Toca para poner tu nombre.</string>
++    <string name="nova_glance_greeting_top_named">Media hora, en lugar de la fecha. Te dice %1$s.</string>
+     <string name="nova_glance_greeting_name">¿Cómo te saludo?</string>
+     <string name="nova_glance_battery">Batería</string>
+     <string name="nova_glance_battery_summary">Al cargar o si baja de 15 %</string>
+@@ -65,6 +65,7 @@
+     <!-- Datitos -->
+     <string name="nova_glance_date">Fecha</string>
+     <string name="nova_glance_date_summary">Siempre a la vista</string>
++    <string name="nova_glance_date_turns">Se turna con el saludo</string>
+     <string name="nova_glance_weather">Clima</string>
+     <string name="nova_glance_weather_summary">Toca para elegir tu ciudad</string>
+     <string name="nova_glance_weather_place">%1$s · Open-Meteo, sin cuenta. Toca para cambiar la ciudad.</string>
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
+index 0784684..8e8cc86 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
+@@ -11,6 +11,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
+ import kotlinx.coroutines.SupervisorJob
+ import kotlinx.coroutines.delay
+ import kotlinx.coroutines.flow.Flow
++import kotlinx.coroutines.flow.MutableStateFlow
+ import kotlinx.coroutines.flow.SharingStarted
+ import kotlinx.coroutines.flow.combine
+ import kotlinx.coroutines.flow.flatMapLatest
+@@ -37,6 +38,7 @@ internal class GlanceCenter private constructor(private val context: Context) {
+             CoroutineExceptionHandler { _, error -> Log.w(TAG, "De un vistazo", error) },
+     )
+     private val sources = GlanceSources(context)
++    private val looks = MutableStateFlow(0)
+ 
+     // Lo último de cada fuente, para que al volver al inicio no se vea todo vacío un momento.
+     private val last = HashMap<String, GlancePiece>()
+@@ -50,10 +52,15 @@ internal class GlanceCenter private constructor(private val context: Context) {
+         }
+         .shareIn(scope, SharingStarted.WhileSubscribed(REST), replay = 1)
+ 
++    /** Se encendió la pantalla con el inicio ya a la vista: puede que toque saludar. */
++    fun look() {
++        looks.value++
++    }
++
+     private fun build(config: GlanceConfig): Flow<GlanceState> {
+         val on = LinkedHashMap<String, Flow<GlancePiece>>()
+-        // Siempre está: hace que la fecha cambie a medianoche.
+-        on[CLOCK] = sources.clock()
++        // Siempre está: hace que la fecha cambie a medianoche, y que salga y se vaya el saludo.
++        on[CLOCK] = looks.flatMapLatest { sources.clock() }
+         val place = config.place
+         val withSky = config.isOn(GlanceExtra.WEATHER)
+         val withRain = config.isOn(GlanceKind.RAIN)
+@@ -89,7 +96,7 @@ internal class GlanceCenter private constructor(private val context: Context) {
+         GlanceKind.TORCH -> sources.torch()
+         GlanceKind.CALENDAR -> sources.calendar()
+         GlanceKind.MUSIC -> GlanceMusic.watch(context)
+-        GlanceKind.GREETING -> sources.greeting(config)
++        GlanceKind.GREETING -> looks.flatMapLatest { sources.greeting(config) }
+         GlanceKind.BATTERY -> sources.battery()
+         GlanceKind.NOTICES -> sources.notices(config.noticesPackage)
+         GlanceKind.TRAFFIC -> GlanceTraffic.watch(context)
+@@ -130,7 +137,7 @@ internal class GlanceCenter private constructor(private val context: Context) {
+         val bitOrder = GlanceCounter.entries.map { it.id } + listOf(GlanceExtra.SUN.id, GlanceExtra.ALARM.id)
+         return GlanceState(
+             date = sources.date(),
+-            hello = if (config.isOn(GlanceKind.GREETING)) sources.hello(config) else null,
++            hello = if (config.isOn(GlanceKind.GREETING)) sources.helloNow(config) else null,
+             sky = sky,
+             bits = bitOrder.mapNotNull { pieces[it]?.bit },
+             jumping = config.order.flatMap { cards[it].orEmpty() },
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
+index ee3bbde..a8d3fb0 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
+@@ -29,7 +29,8 @@ import kotlin.math.min
+ import kotlin.math.sin
+ 
+ /**
+- * El de las galletas: el saludo y la fecha arriba, y debajo un hueco que cambia según el momento.
++ * El de las galletas: arriba una línea, donde el saludo y la fecha se turnan, y debajo un hueco
++ * que cambia según el momento.
+  * Cada datito es una galleta oscura con su número y su ícono en una esquina; la música es un
+  * disco al lado del clima, y las tarjetas llevan su galleta al frente.
+  */
+@@ -37,11 +38,13 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+     GlanceSkin(context, previewMode, before, after) {
+ 
+     private val colors = GlanceColors(context)
+-    private val hello = text(R.layout.nova_glance_title, HELLO, textColor, weight = 600)
+-    private val date = text(R.layout.nova_glance_title, DATE, textColor)
+-    private var greets: Boolean? = null
+     private var hadMusic = false
+ 
++    /** El saludo o la fecha: el que estaba sube y el otro entra de abajo. */
++    private val heading = GlanceRoll(context, travel = 17f, opening = LINE / 2) {
++        text(R.layout.nova_glance_title, 17.5f, textColor, weight = 600)
++    }
++
+     /** Deja pasar el dedo a las páginas, para que también se deslice por encima de la fecha. */
+     private val head = object : FrameLayout(context) {
+         override fun dispatchTouchEvent(event: MotionEvent) = pager.isEmpty && super.dispatchTouchEvent(event)
+@@ -54,11 +57,11 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+         spin.sees = { pager.sees(it) && launcher?.isInState(LauncherState.NORMAL) != false }
+         addView(pager, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+         head.clipChildren = false
+-        head.addView(hello, LayoutParams(WRAP_CONTENT, dp(LINE)))
+-        head.addView(date, LayoutParams(WRAP_CONTENT, dp(LINE)))
++        head.addView(heading, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+         addView(
+             head,
+-            LayoutParams(LayoutParams.MATCH_PARENT, dp(SLOT_CENTER - RADIUS)).apply {
++            LayoutParams(LayoutParams.MATCH_PARENT, dp(LINE)).apply {
++                topMargin = dp(LINE_CENTER - LINE / 2)
+                 marginStart = before + dp(MARGIN)
+                 marginEnd = after
+             },
+@@ -69,36 +72,14 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+                 marginStart = before + dp(MARGIN + 1)
+             },
+         )
+-        hello.onTap(::openCalendar)
+-        date.onTap(::openCalendar)
+-        arrange(false)
++        heading.onTap(::openCalendar)
+     }
+ 
+     /** Para que los puntos no queden pegados a la tarjeta. */
+     override val below = dp(DOTS_AIR)
+ 
+-    /** El saludo ocupa casi todo lo que antes quedaba vacío arriba. */
+-    override val air: Int get() = if (greets == true) dp(HELLO_AIR) else super.air
+-
+-    /** Con el saludo, la fecha va debajo y más chiquita; sin él, sola y en su tamaño de siempre. */
+-    private fun arrange(withHello: Boolean) {
+-        if (greets == withHello) return
+-        greets = withHello
+-        hello.visibility = if (withHello) VISIBLE else GONE
+-        date.size(if (withHello) DATE_BELOW else DATE)
+-        center(hello, HELLO_CENTER)
+-        center(date, if (withHello) HELLO_CENTER + DATE_DROP * (1 + (growth - 1) * 0.8f) else DATE_CENTER)
+-        requestLayout()
+-    }
+-
+-    private fun center(view: View, at: Float) {
+-        view.layoutParams = (view.layoutParams as LayoutParams).apply { topMargin = dp(at) - dp(LINE) / 2 }
+-    }
+-
+     override fun show(state: GlanceState) {
+-        arrange(state.hello != null)
+-        state.hello?.let { if (hello.text.toString() != it) hello.text = it }
+-        if (date.text.toString() != state.date) date.text = state.date
++        heading.show(state.hello ?: state.date, moves = true)
+ 
+         val song = state.jumping.firstOrNull { it.kind == GlanceKind.MUSIC }
+         val sky = skyBit(state, withUnit = false)
+@@ -117,7 +98,7 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+         hadMusic = song != null
+     }
+ 
+-    /** Cada página lleva este pedazo debajo del saludo y la fecha, que al tocarlo hace lo que ellos. */
++    /** Cada página lleva este pedazo debajo del saludo o la fecha, que al tocarlo hace lo que ellos. */
+     private fun FrameLayout.addDateZone() {
+         val zone = View(context)
+         zone.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+@@ -442,15 +423,7 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+     private companion object {
+         const val MARGIN = 10f
+         const val LINE = 26f
+-
+-        // El saludo y la fecha: tamaño y dónde queda el centro de cada uno.
+-        const val HELLO = 17.5f
+-        const val HELLO_CENTER = 10.8f
+-        const val HELLO_AIR = 2f
+-        const val DATE = 17.5f
+-        const val DATE_CENTER = 26.7f
+-        const val DATE_BELOW = 13.6f
+-        const val DATE_DROP = 18.6f
++        const val LINE_CENTER = 26.7f
+         const val ZONE_WIDTH = 170f
+ 
+         // El hueco de abajo.
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
+index 5df95a9..ba5a281 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
+@@ -89,7 +89,7 @@ internal class GlancePiece(
+ internal class GlanceState(
+     /** «Jue, 24 dic». */
+     val date: String,
+-    /** «Buenas tardes», para el diseño que lo lleva arriba. */
++    /** «Buenas tardes», mientras toca, para el diseño que lo pone en lugar de la fecha. */
+     val hello: String?,
+     val sky: GlanceSky?,
+     val bits: List<GlanceBit>,
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
+index 0fe54c3..390a14a 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
+@@ -144,6 +144,9 @@ internal class GlanceRoll(
+     private val density = resources.displayMetrics.density
+     private val window = Rect()
+ 
++    /** Mide lo que su texto. Si ocupa todo el renglón, no hay que acomodar nada mientras cambia. */
++    private val fits: Boolean get() = layoutParams?.width == LayoutParams.WRAP_CONTENT
++
+     init {
+         clipChildren = false
+         addView(now, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+@@ -180,7 +183,7 @@ internal class GlanceRoll(
+         now.translationY = -(2.2f * back.pow(3) + 1.2f * back * back) * way
+         now.alpha = min(1f, value * 2)
+         clip()
+-        if (leaving.measuredWidth != now.measuredWidth || leaving.measuredWidth == 0) requestLayout()
++        if (fits && leaving.measuredWidth != now.measuredWidth || leaving.measuredWidth == 0) requestLayout()
+         onStep?.invoke(value)
+     }
+ 
+@@ -206,7 +209,7 @@ internal class GlanceRoll(
+ 
+     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
+-        val leaving = old ?: return
++        val leaving = old?.takeIf { fits } ?: return
+         val width = leaving.measuredWidth + (now.measuredWidth - leaving.measuredWidth) * eased()
+         setMeasuredDimension(min(width.roundToInt(), measuredWidth), measuredHeight)
+     }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+index 8ce6ed5..461e656 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+@@ -576,7 +576,13 @@ private fun Bits(config: GlanceConfig, status: GlanceStatus?, requests: GlanceRe
+     PreferenceGroup(heading = stringResource(R.string.nova_glance_with_date)) {
+         GlanceRowItem(
+             label = stringResource(R.string.nova_glance_date),
+-            summary = stringResource(R.string.nova_glance_date_summary),
++            summary = stringResource(
++                if (GlanceKind.GREETING in config.design.loose && config.isOn(GlanceKind.GREETING)) {
++                    R.string.nova_glance_date_turns
++                } else {
++                    R.string.nova_glance_date_summary
++                },
++            ),
+             icon = R.drawable.nova_glance_date,
+             checked = true,
+             enabled = false,
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
+index 2ad3884..cbf8b73 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
+@@ -50,9 +50,6 @@ internal abstract class GlanceSkin(
+     /** Cuánto más abajo que el bloque de Lawnchair llega este diseño, en píxeles. */
+     open val below: Int = 0
+ 
+-    /** Lo que hay vacío arriba de los textos, en píxeles. */
+-    open val air: Int = resources.getDimensionPixelSize(R.dimen.nova_glance_air)
+-
+     /** Con el inicio a la vista y la pantalla prendida: solo entonces gira el disco. */
+     var awake by spin::awake
+ 
+@@ -141,9 +138,8 @@ internal abstract class GlanceSkin(
+     protected fun dp(value: Float) = (value * resources.displayMetrics.density + 0.5f).toInt()
+ 
+     /** El texto crece con el del celular, pero no más de lo que cabe. */
+-    protected val growth: Float get() = min(resources.configuration.fontScale, MAX_GROWTH)
+-
+     protected fun TextView.size(value: Float) {
++        val growth = min(resources.configuration.fontScale, MAX_GROWTH)
+         setTextSize(TypedValue.COMPLEX_UNIT_PX, value * growth * resources.displayMetrics.density)
+         setLineSpacing(0f, 1f)
+     }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
+index c40ffc9..2ebdaad 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
+@@ -3,6 +3,7 @@ package app.lawnchair.nova.glance
+ import android.Manifest
+ import android.annotation.SuppressLint
+ import android.app.AlarmManager
++import android.app.KeyguardManager
+ import android.content.ContentUris
+ import android.content.Context
+ import android.content.Intent
+@@ -16,6 +17,7 @@ import android.os.BatteryManager
+ import android.os.Build
+ import android.os.Handler
+ import android.os.Looper
++import android.os.PowerManager
+ import android.provider.CalendarContract
+ import android.provider.CalendarContract.Instances
+ import android.service.notification.StatusBarNotification
+@@ -133,29 +135,49 @@ internal class GlanceSources(private val context: Context) {
+         else -> R.string.nova_glance_evening
+     }
+ 
++    private fun hourAt(now: Long) = Calendar.getInstance().apply { timeInMillis = now }.get(Calendar.HOUR_OF_DAY)
++
+     /** «Buenas tardes», con el nombre si lo puso. */
+-    fun hello(config: GlanceConfig, hour: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)): String {
++    private fun hello(config: GlanceConfig, now: Long): String {
++        val hello = text(helloAt(hourAt(now)))
+         val name = config.userName.trim()
+-        return if (name.isEmpty()) text(helloAt(hour)) else "${text(helloAt(hour))}, $name"
++        return if (name.isEmpty()) hello else "$hello, $name"
+     }
+ 
+-    /** Sale un rato la primera vez que se ve el inicio en la mañana, la tarde y la noche. */
+-    fun greeting(config: GlanceConfig): Flow<GlancePiece> = minutes.map { now ->
++    /**
++     * La parte del día, mientras toque saludar: el saludo dura [time] desde la primera vez que se
++     * ve el inicio en la mañana, la tarde o la noche.
++     */
++    private fun greetingPart(now: Long, time: Long): String? {
+         val calendar = Calendar.getInstance().apply { timeInMillis = now }
+         val hour = calendar.get(Calendar.HOUR_OF_DAY)
+-        val hello = helloAt(hour)
+         // La noche sigue pasada la medianoche: cuenta como la del día anterior.
+         if (hour < 5) calendar.add(Calendar.DAY_OF_YEAR, -1)
+-        val part = "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}-$hello"
++        val part = "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}-${helloAt(hour)}"
+         val prefs = Glance.prefs(context)
+         val since = if (prefs.getString(GREETED, null) == part) {
+             prefs.getLong(GREETED_AT, 0L)
+         } else {
++            if (!isSeen()) return null
+             prefs.edit().putString(GREETED, part).putLong(GREETED_AT, now).apply()
+             now
+         }
+-        if (now - since !in 0 until GREETING_TIME) return@map GlancePiece.EMPTY
++        return part.takeIf { now - since in 0 until time }
++    }
++
++    /** Con la pantalla apagada o bloqueada el inicio puede seguir detrás, y se saludaría a nadie. */
++    private fun isSeen() = context.getSystemService(PowerManager::class.java)?.isInteractive != false &&
++        context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked != true
+ 
++    /** El saludo que va en lugar de la fecha, si toca. */
++    fun helloNow(config: GlanceConfig): String? {
++        val now = System.currentTimeMillis()
++        return if (greetingPart(now, HELLO_TIME) != null) hello(config, now) else null
++    }
++
++    /** La tarjeta del saludo, para el diseño Clásico. */
++    fun greeting(config: GlanceConfig): Flow<GlancePiece> = minutes.map { now ->
++        val part = greetingPart(now, GREETING_TIME) ?: return@map GlancePiece.EMPTY
+         val sun = config.place?.let { SunTimes.next(now, it.latitude, it.longitude) }
+         val detail = if (sun == null) {
+             DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), now)
+@@ -166,7 +188,7 @@ internal class GlanceSources(private val context: Context) {
+         GlancePiece(
+             card = GlanceCard(
+                 kind = GlanceKind.GREETING,
+-                title = hello(config, hour),
++                title = hello(config, now),
+                 line = if (sun == null) detail else "",
+                 detail = detail,
+                 icon = context.glanceIcon(R.drawable.nova_glance_wave),
+@@ -426,6 +448,7 @@ internal class GlanceSources(private val context: Context) {
+     companion object {
+         private const val STARTED = 10 * MINUTE
+         private const val GREETING_TIME = 20 * MINUTE
++        private const val HELLO_TIME = 30 * MINUTE
+         private const val GREETED = "greeted"
+         private const val GREETED_AT = "greeted_at"
+         private const val LOW_BATTERY = 15
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
+index 12e1926..dd7792f 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
+@@ -24,7 +24,6 @@ import com.android.launcher3.R
+ import com.android.launcher3.logging.StatsLogManager
+ import com.android.launcher3.util.ScreenOnTracker
+ import com.android.launcher3.views.OptionsPopupView
+-import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
+ import kotlinx.coroutines.CoroutineScope
+@@ -64,7 +63,7 @@ class GlanceContainer @JvmOverloads constructor(
+         val centered = (height - glance.usualHeight * scale) / 2
+         val lowest = height - glance.height * scale
+         glance.translationY = min(centered, lowest) - lowest / 2
+-        if (!previewMode) raise(this, glance, glance.air)
++        if (!previewMode) raise(this, glance)
+     }
+ 
+     private fun openOptions() {
+@@ -107,13 +106,10 @@ class GlanceContainer @JvmOverloads constructor(
+          */
+         @JvmStatic
+         fun raise(item: View, block: View) {
+-            raise(item, block, item.resources.getDimensionPixelSize(R.dimen.nova_glance_air))
+-        }
+-
+-        private fun raise(item: View, block: View, air: Int) {
+             val resources = item.resources
+             val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+-            val room = item.top + block.y + block.pivotY * (1 - block.scaleY) + air * block.scaleY
++            val room = item.top + block.y + block.pivotY * (1 - block.scaleY) +
++                resources.getDimension(R.dimen.nova_glance_air) * block.scaleY
+             item.translationY = if (landscape) 0f else -min(resources.getDimension(R.dimen.nova_glance_raise), room).coerceAtLeast(0f)
+         }
+     }
+@@ -141,9 +137,6 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         }
+     }
+ 
+-    /** Lo que hay vacío arriba de los textos. */
+-    val air: Int get() = skin?.air ?: 0
+-
+     /** Lo que mide el de Lawnchair. */
+     val usualHeight = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
+ 
+@@ -191,6 +184,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         val locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+         if (scope == null || locked) return
+         skin?.awake = true
++        guarded { GlanceCenter.get(context).look() }
+         welcome()
+     }
+ 
+@@ -242,13 +236,11 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         val tall = usualHeight + (skin?.below ?: 0)
+         val room = MeasureSpec.getSize(heightMeasureSpec)
+         val width = MeasureSpec.getSize(widthMeasureSpec)
+-        // Con el saludo no queda aire arriba: tiene que caber desde ahí hasta los puntos.
+-        val needed = max(usualHeight, tall - air)
+-        val scale = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0 || room >= needed) {
++        val scale = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0 || room >= usualHeight) {
+             1f
+         } else {
+             // En pantallas bajitas se achica entero, igual que el de Lawnchair.
+-            room.toFloat() / needed
++            room.toFloat() / usualHeight
+         }
+         super.onMeasure(
+             MeasureSpec.makeMeasureSpec((width / scale).roundToInt(), MeasureSpec.EXACTLY),

@@ -184,6 +184,39 @@ index 51c18f2..80e80e6 100644
      )
  
      @JvmField val shade_panel_bg_color = Surface.setAlpha(0.32f)
+diff --git a/lawnchair/src/app/lawnchair/theme/drawable/DrawableTokens.kt b/lawnchair/src/app/lawnchair/theme/drawable/DrawableTokens.kt
+index 71fd764..b2e0b9d 100644
+--- a/lawnchair/src/app/lawnchair/theme/drawable/DrawableTokens.kt
++++ b/lawnchair/src/app/lawnchair/theme/drawable/DrawableTokens.kt
+@@ -133,8 +133,16 @@ object DrawableTokens {
+             context,
+             R.drawable.all_apps_tabs_background,
+         )
+-        // Mismo tono que la barra del buscador (launcher_xiaomi).
+-        unselected?.setTint(ColorTokens.SearchTone.resolveColor(context, scheme, uiColorMode))
++        // Mismo tono que la barra del buscador (launcher_xiaomi). El fondo que trae la pestaña sin elegir
++        // es casi transparente y se lo comería, así que se usa la forma de la elegida, que es sólida.
++        val tone = ColorTokens.SearchTone.resolveColor(context, scheme, uiColorMode)
++        unselected?.setTint(tone)
++        val resting = RippleDrawable(
++            AppCompatResources.getColorStateList(context, R.color.accent_ripple_color),
++            AppCompatResources.getDrawable(context, R.drawable.all_apps_tabs_background_selected)
++                ?.mutate()?.apply { setTint(tone) },
++            null,
++        )
+ 
+         val selected = AppCompatResources.getDrawable(
+             context,
+@@ -146,7 +154,8 @@ object DrawableTokens {
+ 
+         selected?.setTint(selectedColor)
+ 
+-        list.addState(intArrayOf(-android.R.attr.state_selected), unselected)
++        list.addState(intArrayOf(-android.R.attr.state_selected, android.R.attr.state_focused), unselected)
++        list.addState(intArrayOf(-android.R.attr.state_selected), resting)
+         list.addState(intArrayOf(android.R.attr.state_selected), selected)
+ 
+         list
 diff --git a/quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java b/quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java
 index 955bc30..a0ad84b 100644
 --- a/quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java

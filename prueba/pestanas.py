@@ -15,3 +15,4 @@ paso("recientes"); barra(); buscar("zorro ala"); sh("input keyevent 66"); time.s
 paso("un grupo"); inicio(3); cajon(); sh(f"input tap {W * 37 // 100} {H * 29 // 100}"); time.sleep(2); foto("grupo"); cierres("grupo")
 paso("con tilde"); inicio(3); cajon(); barra(); buscar("telef"); foto("tilde"); buscar("configuracion"); foto("tilde_entera"); cierres("tilde")
 paso("oscuro entero"); ajustar(pref_drawerOpacity=1.0); cajon(); foto("cajon_entero"); barra(); buscar("zorro"); foto("cinco_entero"); cierres("entero")
+paso("pestañas en claro"); ajustar(pref_drawerOpacity=0.5); sh("cmd uimode night no"); time.sleep(5); inicio(3); cajon(); foto("cajon_claro", 480); sh("cmd uimode night yes"); time.sleep(5); inicio(3); cajon(); foto("cajon_oscuro", 480); cierres("claro y oscuro")

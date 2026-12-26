@@ -1,0 +1,165 @@
+diff --git a/lawnchair/src/app/lawnchair/allapps/views/SearchAppCard.kt b/lawnchair/src/app/lawnchair/allapps/views/SearchAppCard.kt
+index d542111..871c0cb 100644
+--- a/lawnchair/src/app/lawnchair/allapps/views/SearchAppCard.kt
++++ b/lawnchair/src/app/lawnchair/allapps/views/SearchAppCard.kt
+@@ -35,7 +35,7 @@ import com.android.launcher3.touch.ItemClickHandler
+ import com.android.launcher3.touch.ItemLongClickListener
+ 
+ /**
+- * Una app en el buscador (launcher_xiaomi): la que abre Enter va grande y clara; las demás,
++ * Una app en el buscador (launcher_xiaomi): la que abre Enter va grande y resaltada; las demás,
+  * chicas y del tono del buscador. Al cambiar los resultados, la tarjeta crece o se achica.
+  */
+ internal class SearchAppCard(context: Context, private val palette: SearchPalette) : ViewGroup(context) {
+diff --git a/lawnchair/src/app/lawnchair/allapps/views/SearchBottomBar.kt b/lawnchair/src/app/lawnchair/allapps/views/SearchBottomBar.kt
+index 660c402..9984772 100644
+--- a/lawnchair/src/app/lawnchair/allapps/views/SearchBottomBar.kt
++++ b/lawnchair/src/app/lawnchair/allapps/views/SearchBottomBar.kt
+@@ -153,7 +153,7 @@ class SearchBottomBar(context: Context, private val onSpaceChanged: (Int) -> Uni
+         updateOffset()
+     }
+ 
+-    /** Si la lista no tiene nada que abrir, Enter usa el primer botón, y se ve claro. */
++    /** Si la lista no tiene nada que abrir, Enter usa el primer botón, y se resalta. */
+     fun setMain(isMain: Boolean) {
+         removeCallbacks(applyMain)
+         mainPending = isMain
+@@ -258,7 +258,7 @@ class SearchBottomBar(context: Context, private val onSpaceChanged: (Int) -> Uni
+             }
+         }
+         fitNames(shown - settings)
+-        // Sobre el botón claro, el ícono de la web también va oscuro.
++        // En el botón resaltado, el ícono de la web va del mismo color que los demás dibujos.
+         web.icon.colorFilter = if (web === main) PorterDuffColorFilter(palette.glyph, PorterDuff.Mode.SRC_IN) else null
+         settings.icon.imageTintList = ColorStateList.valueOf(palette.accent(false))
+         if (market.icon.drawable is CookieDrawable) {
+diff --git a/lawnchair/src/app/lawnchair/allapps/views/SearchLunaCard.kt b/lawnchair/src/app/lawnchair/allapps/views/SearchLunaCard.kt
+index d143802..bc7bbee 100644
+--- a/lawnchair/src/app/lawnchair/allapps/views/SearchLunaCard.kt
++++ b/lawnchair/src/app/lawnchair/allapps/views/SearchLunaCard.kt
+@@ -19,7 +19,7 @@ import app.lawnchair.search.adapter.SearchTargetCompat
+ import com.android.launcher3.R
+ 
+ /**
+- * «Preguntarle a Luna» (launcher_xiaomi): si parece pregunta va primera y clara, porque
++ * «Preguntarle a Luna» (launcher_xiaomi): si parece pregunta va primera y resaltada, porque
+  * Enter se la manda; si no, al final y del tono del buscador.
+  */
+ class SearchLunaCard(context: Context, attrs: AttributeSet?) :
+diff --git a/lawnchair/src/app/lawnchair/nova/search/CookieIcon.kt b/lawnchair/src/app/lawnchair/nova/search/CookieIcon.kt
+index af6fb53..fb8d9d6 100644
+--- a/lawnchair/src/app/lawnchair/nova/search/CookieIcon.kt
++++ b/lawnchair/src/app/lawnchair/nova/search/CookieIcon.kt
+@@ -22,7 +22,7 @@ import kotlin.math.sin
+ /**
+  * Dibuja un ícono con la forma del buscador (launcher_xiaomi).
+  *
+- * [lit] en 0: el dibujo va directo sobre la tarjeta. En 1: va dentro de una galleta clara,
++ * [lit] en 0: el dibujo va directo sobre la tarjeta. En 1: va dentro de una galleta,
+  * que es la tarjeta que abre Enter. Entre los dos valores se transforma.
+  */
+ internal class CookieIcon(private val palette: SearchPalette) {
+diff --git a/lawnchair/src/app/lawnchair/nova/search/SearchPalette.kt b/lawnchair/src/app/lawnchair/nova/search/SearchPalette.kt
+index 74c9bed..497252c 100644
+--- a/lawnchair/src/app/lawnchair/nova/search/SearchPalette.kt
++++ b/lawnchair/src/app/lawnchair/nova/search/SearchPalette.kt
+@@ -6,7 +6,7 @@ import app.lawnchair.theme.color.tokens.ColorTokens
+ 
+ /**
+  * Colores del buscador (launcher_xiaomi): un solo tono para la barra, las tarjetas,
+- * las sugerencias y los botones, y uno claro solo para lo que abre Enter.
++ * las sugerencias y los botones, y otro solo para lo que abre Enter.
+  */
+ internal class SearchPalette(context: Context) {
+     val tone = ColorTokens.SearchTone.resolveColor(context)
+diff --git a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
+index 51c18f2..818e715 100644
+--- a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
++++ b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
+@@ -93,7 +93,17 @@ object ColorTokens {
+ 
+     @JvmField val AllAppsHeaderProtectionColor = DayNightColorToken(SurfaceContainerHighest, SurfaceContainerLow)
+ 
+-    @JvmField val AllAppsScrimColor = StaticColorToken(0x404040).setAlpha(.40f)
++    // Fondo oscuro del cajón y de la búsqueda (launcher_xiaomi): el acento del tema casi negro, encima
++    // del desenfoque. Con un fondo de pantalla claro cubre más, para que siga siendo oscuro.
++    val AllAppsNight = Accent1_800.setLStar(8.0)
++
++    @JvmField val AllAppsScrimColor = DayNightColorToken(
++        StaticColorToken(0x404040).setAlpha(.40f),
++        DarkTextColorToken(AllAppsNight.setAlpha(.36f), AllAppsNight.setAlpha(.60f)),
++    )
++
++    // Donde no hay desenfoque el fondo de pantalla se ve nítido: se tapa más para que no estorbe.
++    @JvmField val AllAppsScrimColorNoBlur = DayNightColorToken(AllAppsScrimColor, AllAppsNight.setAlpha(.64f))
+ 
+     @JvmField val AllAppsTabBackground = DayNightColorToken(Neutral1_100, Neutral1_800.setLStar(22.0))
+ 
+@@ -135,13 +145,11 @@ object ColorTokens {
+ 
+     @JvmField val SearchboxHighlightBlur = SearchboxHighlight.setAlpha(.54f)
+ 
+-    // Buscador del cajón (launcher_xiaomi): un solo tono para todo y uno claro para lo que abre Enter.
+-    // Con el cajón sin transparencia, el tono oscuro sube un poco para que se note sobre él.
++    // Buscador del cajón (launcher_xiaomi): un solo tono para todo y otro para lo que abre Enter,
++    // que en oscuro es el mismo acento, también oscuro.
+     @JvmField val SearchTone = DayNightColorToken(
+         Accent2_100.setLStar(98.0),
+-        Accent2_800.setLStar(12.0).withPreferences { prefs ->
+-            if (prefs.drawerOpacity.get() > .85f) setLStar(22.0) else this
+-        },
++        Accent2_800.setLStar(18.0),
+     ).setAlpha(.95f)
+ 
+     @JvmField val SearchToneText = DayNightColorToken(Neutral1_900, Neutral1_50)
+@@ -152,15 +160,15 @@ object ColorTokens {
+ 
+     @JvmField val SearchToneTitle = DayNightColorToken(Accent1_700, Accent1_100)
+ 
+-    @JvmField val SearchMain = Accent1_200
++    @JvmField val SearchMain = DayNightColorToken(Accent1_200, Accent1_700)
+ 
+-    @JvmField val SearchMainText = Accent1_900
++    @JvmField val SearchMainText = DayNightColorToken(Accent1_900, Accent1_100)
+ 
+-    @JvmField val SearchMainTextSoft = Accent1_700
++    @JvmField val SearchMainTextSoft = DayNightColorToken(Accent1_700, Accent1_200)
+ 
+-    @JvmField val SearchMainShape = Accent1_100
++    @JvmField val SearchMainShape = DayNightColorToken(Accent1_100, Accent1_800)
+ 
+-    @JvmField val SearchMainGlyph = Accent1_800
++    @JvmField val SearchMainGlyph = DayNightColorToken(Accent1_800, Accent1_200)
+ 
+     @JvmField val DotColor = Accent3_200
+ 
+@@ -222,11 +230,11 @@ object ColorTokens {
+     // Material 3 Expressive
+     @JvmField val ExpressiveAllApps = DayNightColorToken(Accent1_100, Accent1_800).setAlpha(0.5f)
+ 
+-    @JvmField val BottomSheetBackgroundColorBlurFallback = DayNightColorToken(Accent2_200, Accent2_800)
++    @JvmField val BottomSheetBackgroundColorBlurFallback = DayNightColorToken(Accent2_200, AllAppsNight)
+ 
+     @JvmField val shade_panel_fg_color = DayNightColorToken(
+         Accent1_100.setAlpha(0.32f),
+-        Accent1_800.setAlpha(0.32f),
++        AllAppsNight,
+     )
+ 
+     @JvmField val shade_panel_bg_color = Surface.setAlpha(0.32f)
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java b/quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java
+index 955bc30..a0ad84b 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/states/AllAppsState.java
+@@ -220,7 +220,10 @@ public class AllAppsState extends LauncherState {
+             backgroundColor = LawnchairUtilsKt.getAllAppsBackgroundColor(launcher, 
+                 ColorTokens.WidgetsPickerScrim.resolveColor(launcher));
+         } else {
+-            backgroundColor = ColorTokens.AllAppsScrimColor.resolveColor(launcher);
++            // launcher_xiaomi: a sharp wallpaper gets in the way of the text, so cover more of it.
++            backgroundColor = (launcher.isAllAppsBackgroundBlurEnabled()
++                    ? ColorTokens.AllAppsScrimColor
++                    : ColorTokens.AllAppsScrimColorNoBlur).resolveColor(launcher);
+         }
+         return new ScrimColors(backgroundColor, /* foregroundColor */ Color.TRANSPARENT);
+     }

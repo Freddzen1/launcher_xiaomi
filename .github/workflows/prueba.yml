@@ -28,7 +28,7 @@ jobs:
           - {android: 29, imagen: default, parte: fondos, pantalla: 720x1480x320, vez: 1}
           - {android: 29, imagen: default, parte: usar, pantalla: 720x1480x320, vez: 1}
           - {android: 34, imagen: google_apis, parte: fondos, pantalla: 720x1600x300, vez: 1}
-          - {android: 34, imagen: google_apis, parte: claro, pantalla: 720x1600x300, vez: 1}
+          - {android: 29, imagen: default, parte: resultados, pantalla: 720x1480x320, vez: 1}
           - {android: 34, imagen: google_apis, parte: pestanas, pantalla: 1080x2400x420, vez: 1}
           - {android: nuevo, imagen: google_apis, parte: fondos, pantalla: 1440x3200x540, vez: 1}
           - {android: nuevo, imagen: google_apis, parte: resultados, pantalla: 1440x3200x540, vez: 1}

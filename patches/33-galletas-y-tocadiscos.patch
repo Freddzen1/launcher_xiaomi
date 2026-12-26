@@ -1,0 +1,2027 @@
+diff --git a/lawnchair/res/drawable/nova_glance_next.xml b/lawnchair/res/drawable/nova_glance_next.xml
+deleted file mode 100644
+index 1415375..0000000
+--- a/lawnchair/res/drawable/nova_glance_next.xml
++++ /dev/null
+@@ -1,13 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Material Symbols, skip_next (Apache 2.0) -->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="960"
+-    android:viewportHeight="960">
+-    <group android:translateY="960">
+-        <path
+-            android:fillColor="#FFFFFFFF"
+-            android:pathData="M683.11-262.83v-434.34q0-14.68 9.69-24.37 9.7-9.7 24.37-9.7 14.68 0 24.37 9.7 9.7 9.69 9.7 24.37v434.34q0 14.68-9.7 24.37-9.69 9.7-24.37 9.7-14.67 0-24.37-9.7-9.69-9.69-9.69-24.37Zm-474.35-30.58v-373.18q0-15.67 10.2-24.87 10.19-9.19 23.87-9.19 5.47 0 10.19 1.74t9.2 4.98l268.26 185.58q7.95 5.48 11.43 12.94 3.48 7.45 3.48 15.41t-3.48 15.41q-3.48 7.46-11.43 12.94L262.22-266.07q-4.48 3.24-9.2 4.98-4.72 1.74-10.19 1.74-13.68 0-23.87-9.19-10.2-9.2-10.2-24.87Z" />
+-    </group>
+-</vector>
+diff --git a/lawnchair/res/values/nova_glance_strings.xml b/lawnchair/res/values/nova_glance_strings.xml
+index 2ab304e..76cb1ff 100644
+--- a/lawnchair/res/values/nova_glance_strings.xml
++++ b/lawnchair/res/values/nova_glance_strings.xml
+@@ -7,7 +7,7 @@
+     <string name="nova_glance_design">Diseño</string>
+     <string name="nova_glance_design_summary">Los datos no cambian</string>
+     <string name="nova_glance_design_classic">Clásico</string>
+-    <string name="nova_glance_design_expressive">Expresivo</string>
++    <string name="nova_glance_design_cookies">Galletas</string>
+     <string name="nova_glance_tab_cards">Tarjetas</string>
+     <string name="nova_glance_tab_bits">Datitos</string>
+     <string name="nova_glance_jumping">Saltan al frente: la de arriba gana</string>
+@@ -40,9 +40,12 @@
+     <string name="nova_glance_rain_needs_city">Elige tu ciudad para saberlo</string>
+     <string name="nova_glance_music">Música</string>
+     <string name="nova_glance_music_summary">Mientras suena algo</string>
++    <string name="nova_glance_music_disc">Un tocadiscos junto al clima, mientras suena algo</string>
+     <string name="nova_glance_greeting">Saludo</string>
+     <string name="nova_glance_greeting_summary">Un rato, en la mañana, tarde y noche. Toca para poner tu nombre.</string>
+     <string name="nova_glance_greeting_named">Un rato, en la mañana, tarde y noche. Te dice %1$s.</string>
++    <string name="nova_glance_greeting_top">Arriba, con la fecha. Toca para poner tu nombre.</string>
++    <string name="nova_glance_greeting_top_named">Arriba, con la fecha. Te dice %1$s.</string>
+     <string name="nova_glance_greeting_name">¿Cómo te saludo?</string>
+     <string name="nova_glance_battery">Batería</string>
+     <string name="nova_glance_battery_summary">Al cargar o si baja de 15 %</string>
+diff --git a/lawnchair/src/app/lawnchair/font/FontCache.kt b/lawnchair/src/app/lawnchair/font/FontCache.kt
+index 7a639d2..8f22b71 100644
+--- a/lawnchair/src/app/lawnchair/font/FontCache.kt
++++ b/lawnchair/src/app/lawnchair/font/FontCache.kt
+@@ -413,6 +413,10 @@ class FontCache @Inject constructor(
+ 
+         override val fullDisplayName = name
+ 
++        /** launcher_xiaomi: la misma letra, más o menos gruesa. */
++        fun withWeight(context: Context, weight: Int) =
++            ResourceFont(context, resId, name, axisSettings + (FontAxes.WEIGHT to weight.toFloat()))
++
+         @OptIn(ExperimentalTextApi::class)
+         override val composeFontFamily = FontFamily(
+             // Don't let it fool you, removing qualifier name makes everything 10x worse
+diff --git a/lawnchair/src/app/lawnchair/font/FontManager.kt b/lawnchair/src/app/lawnchair/font/FontManager.kt
+index 18651d0..ba01423 100644
+--- a/lawnchair/src/app/lawnchair/font/FontManager.kt
++++ b/lawnchair/src/app/lawnchair/font/FontManager.kt
+@@ -103,6 +103,21 @@ class FontManager @Inject constructor(
+         applyFont(textView, spec.font.createWithWeight(style), spec.fallback)
+     }
+ 
++    /**
++     * launcher_xiaomi: la letra elegida, más gruesa. La que trae Lawnchair es variable y
++     * [setCustomFont] la deja igual.
++     */
++    fun setHeavyFont(textView: TextView, @IdRes type: Int, weight: Int) {
++        val spec = specMap[type] ?: return
++        val base = spec.font
++        val font = if (base is FontCache.ResourceFont) {
++            variableFonts.getOrPut("${base.hashCode()} $weight") { base.withWeight(context, weight) }
++        } else {
++            base.createWithWeight(weight)
++        }
++        applyFont(textView, font, spec.fallback)
++    }
++
+     private fun applyFont(textView: TextView, font: FontCache.Font, fallback: Typeface? = null) {
+         val lifecycleOwner = textView.context.lookupLifecycleOwner() ?: return
+         lifecycleOwner.lifecycleScope.launch {
+diff --git a/lawnchair/src/app/lawnchair/nova/MorphPlayButton.kt b/lawnchair/src/app/lawnchair/nova/MorphPlayButton.kt
+index 762874a..e291e82 100644
+--- a/lawnchair/src/app/lawnchair/nova/MorphPlayButton.kt
++++ b/lawnchair/src/app/lawnchair/nova/MorphPlayButton.kt
+@@ -25,11 +25,7 @@ class MorphPlayButton @JvmOverloads constructor(
+ 
+     private val density = resources.displayMetrics.density
+     private val shapePaint = Paint(Paint.ANTI_ALIAS_FLAG)
+-    private val glyphPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+-        style = Paint.Style.FILL_AND_STROKE
+-        strokeJoin = Paint.Join.ROUND
+-        strokeWidth = 2f * density
+-    }
++    private val glyphPaint = newGlyphPaint(density)
+     private val path = Path()
+ 
+     // 1 = sonando (ancho, dos barras), 0 = en pausa (redondo, triángulo).
+@@ -97,18 +93,7 @@ class MorphPlayButton @JvmOverloads constructor(
+         val radius = lerp(22f, 15.5f, shape.coerceIn(0f, 1f)) * density
+         canvas.drawRoundRect(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2, radius, radius, shapePaint)
+ 
+-        val unit = density / 3f
+-        for (piece in 0..1) {
+-            path.reset()
+-            for (corner in 0..3) {
+-                val i = piece * 8 + corner * 2
+-                val x = cx + lerp(PLAY[i], PAUSE[i], glyph) * unit
+-                val y = cy + lerp(PLAY[i + 1], PAUSE[i + 1], glyph) * unit
+-                if (corner == 0) path.moveTo(x, y) else path.lineTo(x, y)
+-            }
+-            path.close()
+-            canvas.drawPath(path, glyphPaint)
+-        }
++        drawGlyph(canvas, cx, cy, density, glyph, path, glyphPaint)
+     }
+ 
+     override fun onDetachedFromWindow() {
+@@ -127,9 +112,31 @@ class MorphPlayButton @JvmOverloads constructor(
+         setColors(Color.WHITE, Color.BLACK)
+     }
+ 
+-    private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
+-
+     companion object {
++        private fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
++
++        internal fun newGlyphPaint(density: Float) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++            style = Paint.Style.FILL_AND_STROKE
++            strokeJoin = Paint.Join.ROUND
++            strokeWidth = 2f * density
++        }
++
++        /** El dibujo de adentro, centrado en ([cx], [cy]): de triángulo ([glyph] 0) a barras (1). */
++        internal fun drawGlyph(canvas: Canvas, cx: Float, cy: Float, density: Float, glyph: Float, path: Path, paint: Paint) {
++            val unit = density / 3f
++            for (piece in 0..1) {
++                path.reset()
++                for (corner in 0..3) {
++                    val i = piece * 8 + corner * 2
++                    val x = cx + lerp(PLAY[i], PAUSE[i], glyph) * unit
++                    val y = cy + lerp(PLAY[i + 1], PAUSE[i + 1], glyph) * unit
++                    if (corner == 0) path.moveTo(x, y) else path.lineTo(x, y)
++                }
++                path.close()
++                canvas.drawPath(path, paint)
++            }
++        }
++
+         // Dos piezas de cuatro esquinas (x, y): juntas son el triángulo o las barras.
+         private val PLAY = floatArrayOf(
+             -20f, -24f, 1f, -12f, 1f, 12f, -20f, 24f,
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
+index a86b378..0784684 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
+@@ -69,7 +69,13 @@ internal class GlanceCenter private constructor(private val context: Context) {
+         GlanceCounter.entries.filter { config.isOn(it) }.forEach { counter ->
+             on[counter.id] = guard { GlanceCounters.watch(context, counter, config) }
+         }
+-        GlanceKind.entries.filter { it != GlanceKind.RAIN && it != GlanceKind.GOOGLE && config.isOn(it) }.forEach { kind ->
++        // La lluvia y Google van junto con el clima, y el saludo no es una tarjeta en todos los diseños.
++        val apart = setOfNotNull(
++            GlanceKind.RAIN,
++            GlanceKind.GOOGLE,
++            GlanceKind.GREETING.takeIf { it in config.design.loose },
++        )
++        GlanceKind.entries.filter { it !in apart && config.isOn(it) }.forEach { kind ->
+             on[kind.id] = guard { card(kind, config) }
+         }
+         last.keys.retainAll(on.keys)
+@@ -124,6 +130,7 @@ internal class GlanceCenter private constructor(private val context: Context) {
+         val bitOrder = GlanceCounter.entries.map { it.id } + listOf(GlanceExtra.SUN.id, GlanceExtra.ALARM.id)
+         return GlanceState(
+             date = sources.date(),
++            hello = if (config.isOn(GlanceKind.GREETING)) sources.hello(config) else null,
+             sky = sky,
+             bits = bitOrder.mapNotNull { pieces[it]?.bit },
+             jumping = config.order.flatMap { cards[it].orEmpty() },
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceConfig.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceConfig.kt
+index 96853cf..048f7b6 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceConfig.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceConfig.kt
+@@ -10,9 +10,15 @@ import kotlinx.coroutines.flow.StateFlow
+ import kotlinx.coroutines.flow.asStateFlow
+ 
+ /** Los dos diseños de «De un vistazo» (launcher_xiaomi). Los datos son los mismos en los dos. */
+-enum class GlanceDesign(@param:StringRes val label: Int) {
++enum class GlanceDesign(
++    @param:StringRes val label: Int,
++    /** Lo que en este diseño no es una tarjeta: el saludo va arriba y la música es un datito. */
++    val loose: Set<GlanceKind> = emptySet(),
++) {
+     CLASSIC(R.string.nova_glance_design_classic),
+-    EXPRESSIVE(R.string.nova_glance_design_expressive),
++
++    // El de las galletas. Queda guardado con este nombre: cambiarlo lo quitaría a quien ya lo eligió.
++    EXPRESSIVE(R.string.nova_glance_design_cookies, setOf(GlanceKind.GREETING, GlanceKind.MUSIC)),
+ }
+ 
+ /** Algo que se prende y se apaga en los ajustes. */
+@@ -109,6 +115,15 @@ data class GlanceConfig(
+ ) {
+     fun isOn(option: GlanceOption): Boolean = switches[option.id] ?: option.onByDefault
+ 
++    /** Las que saltan al frente en este diseño, en orden. */
++    val jumping: List<GlanceKind> get() = order.filter { it !in design.loose }
++
++    /** Cambia el orden de [jumping]; lo que no se ve en este diseño se queda en su lugar. */
++    fun withJumping(new: List<GlanceKind>): GlanceConfig {
++        val next = new.iterator()
++        return copy(order = order.map { if (it in design.loose || !next.hasNext()) it else next.next() })
++    }
++
+     fun with(option: GlanceOption, on: Boolean): GlanceConfig =
+         copy(switches = switches + (option.id to on), revision = revision + 1)
+ }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
+new file mode 100644
+index 0000000..ee3bbde
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
+@@ -0,0 +1,530 @@
++package app.lawnchair.nova.glance
++
++import android.annotation.SuppressLint
++import android.content.Context
++import android.content.res.ColorStateList
++import android.graphics.Canvas
++import android.graphics.Outline
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.drawable.Drawable
++import android.graphics.drawable.GradientDrawable
++import android.graphics.drawable.RippleDrawable
++import android.view.Gravity
++import android.view.MotionEvent
++import android.view.View
++import android.view.ViewGroup
++import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
++import android.view.ViewOutlineProvider
++import android.view.animation.OvershootInterpolator
++import android.widget.FrameLayout
++import android.widget.ImageView
++import android.widget.LinearLayout
++import androidx.core.graphics.ColorUtils
++import app.lawnchair.launcherNullable
++import com.android.launcher3.LauncherState
++import com.android.launcher3.R
++import kotlin.math.PI
++import kotlin.math.min
++import kotlin.math.sin
++
++/**
++ * El de las galletas: el saludo y la fecha arriba, y debajo un hueco que cambia según el momento.
++ * Cada datito es una galleta oscura con su número y su ícono en una esquina; la música es un
++ * disco al lado del clima, y las tarjetas llevan su galleta al frente.
++ */
++internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, after: Int) :
++    GlanceSkin(context, previewMode, before, after) {
++
++    private val colors = GlanceColors(context)
++    private val hello = text(R.layout.nova_glance_title, HELLO, textColor, weight = 600)
++    private val date = text(R.layout.nova_glance_title, DATE, textColor)
++    private var greets: Boolean? = null
++    private var hadMusic = false
++
++    /** Deja pasar el dedo a las páginas, para que también se deslice por encima de la fecha. */
++    private val head = object : FrameLayout(context) {
++        override fun dispatchTouchEvent(event: MotionEvent) = pager.isEmpty && super.dispatchTouchEvent(event)
++    }
++
++    init {
++        dots.long = true
++        // Con el cajón o los recientes encima, el inicio sigue ahí detrás.
++        val launcher = context.launcherNullable
++        spin.sees = { pager.sees(it) && launcher?.isInState(LauncherState.NORMAL) != false }
++        addView(pager, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
++        head.clipChildren = false
++        head.addView(hello, LayoutParams(WRAP_CONTENT, dp(LINE)))
++        head.addView(date, LayoutParams(WRAP_CONTENT, dp(LINE)))
++        addView(
++            head,
++            LayoutParams(LayoutParams.MATCH_PARENT, dp(SLOT_CENTER - RADIUS)).apply {
++                marginStart = before + dp(MARGIN)
++                marginEnd = after
++            },
++        )
++        addView(
++            dots,
++            LayoutParams(LayoutParams.MATCH_PARENT, dp(DOTS_HEIGHT), Gravity.BOTTOM).apply {
++                marginStart = before + dp(MARGIN + 1)
++            },
++        )
++        hello.onTap(::openCalendar)
++        date.onTap(::openCalendar)
++        arrange(false)
++    }
++
++    /** Para que los puntos no queden pegados a la tarjeta. */
++    override val below = dp(DOTS_AIR)
++
++    /** El saludo ocupa casi todo lo que antes quedaba vacío arriba. */
++    override val air: Int get() = if (greets == true) dp(HELLO_AIR) else super.air
++
++    /** Con el saludo, la fecha va debajo y más chiquita; sin él, sola y en su tamaño de siempre. */
++    private fun arrange(withHello: Boolean) {
++        if (greets == withHello) return
++        greets = withHello
++        hello.visibility = if (withHello) VISIBLE else GONE
++        date.size(if (withHello) DATE_BELOW else DATE)
++        center(hello, HELLO_CENTER)
++        center(date, if (withHello) HELLO_CENTER + DATE_DROP * (1 + (growth - 1) * 0.8f) else DATE_CENTER)
++        requestLayout()
++    }
++
++    private fun center(view: View, at: Float) {
++        view.layoutParams = (view.layoutParams as LayoutParams).apply { topMargin = dp(at) - dp(LINE) / 2 }
++    }
++
++    override fun show(state: GlanceState) {
++        arrange(state.hello != null)
++        state.hello?.let { if (hello.text.toString() != it) hello.text = it }
++        if (date.text.toString() != state.date) date.text = state.date
++
++        val song = state.jumping.firstOrNull { it.kind == GlanceKind.MUSIC }
++        val sky = skyBit(state, withUnit = false)
++        // Si al clima le falta algo, el aviso es muy largo para una galleta.
++        val ask = sky?.takeIf { it.id != GlanceBit.SKY }
++        val treats = listOfNotNull(sky.takeIf { ask == null }?.let { Treat(it) }, song?.let { Treat(it) }) + state.bits.map { Treat(it) }
++        val known = treats.map { it.id }.toSet()
++        val plates = treats.chunked(GlanceBit.TOGETHER).mapIndexed { index, pair -> platePage(index, pair, known) }
++
++        val pages = cards(state, GlanceDesign.EXPRESSIVE.loose).map(::cardPage) + listOfNotNull(ask?.let(::askPage)) + plates +
++            state.sliding.map { card ->
++                if (card.kind == GlanceKind.WIDGET) widgetPage(card, SLOT_CENTER - 28f, 56f) else cardPage(card)
++            }
++        // Al empezar a sonar algo se va a ver el disco, si no se estaba viendo una tarjeta.
++        pager.show(pages, front = plates.firstOrNull()?.key?.takeIf { song != null && !hadMusic })
++        hadMusic = song != null
++    }
++
++    /** Cada página lleva este pedazo debajo del saludo y la fecha, que al tocarlo hace lo que ellos. */
++    private fun FrameLayout.addDateZone() {
++        val zone = View(context)
++        zone.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
++        zone.onTap(::openCalendar)
++        addView(
++            zone,
++            LayoutParams(dp(ZONE_WIDTH), dp(SLOT_CENTER - RADIUS)).apply { marginStart = before + dp(MARGIN) },
++        )
++    }
++
++    private fun slot(width: Int) = LayoutParams(width, dp(GlanceCell.HEIGHT)).apply {
++        topMargin = dp(SLOT_CENTER - GlanceCell.CENTER_Y)
++        // La galleta empieza un pelito después del borde, donde empezaban las pastillas.
++        marginStart = before - dp(1f)
++        marginEnd = after
++    }
++
++    // ── Galletas ─────────────────────────────────────────────────────────
++
++    /** Lo que va en un plato: un datito o la canción. */
++    private class Treat private constructor(val id: String, val bit: GlanceBit?, val song: GlanceCard?) {
++        constructor(bit: GlanceBit) : this(bit.id, bit, null)
++        constructor(song: GlanceCard) : this(song.kind.id, null, song)
++
++        /** Si cambia, no alcanza con cambiarle el número. */
++        val shape: Any = listOf(id, bit?.icon == null, bit?.let { letterFor(it.text) })
++    }
++
++    /** [known]: todos los que hay ahora, para reconocer al que llega. */
++    private fun platePage(index: Int, treats: List<Treat>, known: Set<String>) = GlancePage(
++        key = "bits $index",
++        group = "bits",
++        version = "",
++        jumps = false,
++        create = { Plate() },
++        fill = { (it as Plate).fill(treats, known) },
++    )
++
++    private inner class Plate : FrameLayout(context) {
++        private val row = GlanceRow(context)
++        private var shapes = emptyList<Any>()
++        private var known = emptySet<String>()
++
++        init {
++            clipChildren = false
++            row.clipChildren = false
++            addDateZone()
++            addView(row, slot(WRAP_CONTENT))
++        }
++
++        fun fill(treats: List<Treat>, all: Set<String>) {
++            val new = treats.map { it.shape }
++            if (new != shapes) {
++                // El que ya estaba sigue siendo el mismo: el disco no pierde su giro.
++                val old = shapes.withIndex().associate { (index, shape) -> shape to row.getChildAt(index) }
++                shapes = new
++                row.removeAllViews()
++                treats.forEachIndexed { index, treat ->
++                    val view = old[treat.shape] ?: if (treat.song != null) GlanceDisc(context, colors, spin) else Cookie(treat.bit!!)
++                    val gap = if (index == 0) 0f else if (treat.song != null) GAP + 3 else GAP
++                    row.add(view, dp(GlanceCell.WIDTH), dp(GlanceCell.HEIGHT), dp(gap))
++                    if (known.isNotEmpty() && treat.id !in known) appear(view)
++                }
++            }
++            known = all
++            treats.forEachIndexed { index, treat ->
++                val view = row.getChildAt(index)
++                if (view is GlanceDisc && treat.song != null) {
++                    view.show(treat.song)
++                    view.onTap { treat.song.onPlay?.invoke() }
++                } else if (view is Cookie && treat.bit != null) {
++                    view.show(treat.bit)
++                    view.onTap(treat.bit.tap)
++                }
++            }
++        }
++
++        private fun appear(view: View) {
++            view.scaleX = 0.4f
++            view.scaleY = 0.4f
++            view.alpha = 0f
++            view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(380).setInterpolator(OvershootInterpolator(1.6f))
++        }
++    }
++
++    /** Un datito: el número en la galleta y su ícono en el circulito. */
++    private inner class Cookie(bit: GlanceBit) : GlanceCell(context) {
++        private val shape = Path()
++        private val shadow = GlanceShadow(resources.displayMetrics.density)
++        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.surface }
++        private val letter = letterFor(bit.text)
++        private val roll = GlanceRoll(context, travel = 19f, opening = 17f) {
++            text(R.layout.nova_glance_card_title, letter, colors.figure, weight = 700).also { it.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO }
++        }
++        private val image = if (bit.id == GlanceBit.SKY) peek.Icon(context) else ImageView(context)
++        private var key: Any? = null
++        private var started = false
++
++        init {
++            setWillNotDraw(false)
++            val density = resources.displayMetrics.density
++            val badge = BADGE * density
++            val x = (CENTER_X + 21f) * density
++            val y = (CENTER_Y + 18.5f) * density
++            figureOf(bit.id).write(shape, CENTER_X * density, CENTER_Y * density, RADIUS * 0.985f * density)
++            shape.op(Path().apply { addCircle(x, y, badge + AIR * density, Path.Direction.CW) }, Path.Op.DIFFERENCE)
++            shape.addCircle(x, y, badge, Path.Direction.CW)
++            shadow.of(shape)
++
++            // El número va un poquito a la izquierda del centro, porque el circulito pesa a la derecha.
++            addView(
++                roll,
++                LayoutParams(WRAP_CONTENT, LayoutParams.MATCH_PARENT, Gravity.CENTER_HORIZONTAL).apply {
++                    rightMargin = dp(if (bit.text.endsWith("°")) 1f else 2.5f)
++                    bottomMargin = dp(1.5f) * 2
++                },
++            )
++            // El clima se asoma sin salirse de su circulito.
++            val holder = FrameLayout(context)
++            holder.outlineProvider = CIRCLE
++            holder.clipToOutline = bit.id == GlanceBit.SKY
++            val side = dp(if (bit.id == GlanceBit.SKY) 19f else 15.5f)
++            holder.addView(image, LayoutParams(side, side, Gravity.CENTER))
++            addView(
++                holder,
++                LayoutParams(dp(BADGE * 2), dp(BADGE * 2)).apply {
++                    leftMargin = (x - badge).toInt()
++                    topMargin = (y - badge).toInt()
++                },
++            )
++            // La galleta crece un poquito mientras salta su número.
++            roll.onStep = { step ->
++                val grown = 1 + POP * sin(PI * min(1f, step * 1.25f)).toFloat()
++                scaleX = grown
++                scaleY = grown
++            }
++        }
++
++        fun show(bit: GlanceBit) {
++            val moves = started
++            started = true
++            contentDescription = bit.label
++            roll.show(bit.text, moves)
++            val icon = bit.icon ?: return
++            val before = key
++            if (before == icon.key) return
++            key = icon.key
++            if (samePhoto(before, icon.key)) return
++            image.setImageDrawable(icon.copyDrawable().also { if (icon.tinted) it.setTint(colors.figure) })
++            if (moves) (image as? GlancePeek.Icon)?.changed()
++        }
++
++        override fun onDraw(canvas: Canvas) {
++            shadow.draw(canvas)
++            canvas.drawPath(shape, paint)
++        }
++    }
++
++    // ── Tarjetas ─────────────────────────────────────────────────────────
++
++    private fun cardPage(card: GlanceCard) = GlancePage(
++        key = card.key,
++        // La línea de la ruta se arma con la tarjeta: si aparece después, se arma otra vez.
++        version = card.version + if (card.progress != null) " con avance" else "",
++        jumps = card.kind.jumps,
++        create = { Card(card.onStop != null, card.progress != null) },
++        fill = { (it as Card).fill(card) },
++    )
++
++    /** «Elige tu ciudad» o «Activa el clima», mientras falte eso. */
++    private fun askPage(bit: GlanceBit) = GlancePage(
++        key = bit.id,
++        group = "bits",
++        version = "",
++        jumps = false,
++        create = { Card(stop = false, withRoute = false) },
++        // Del tipo solo se usa la figura.
++        fill = { (it as Card).fill(GlanceCard(GlanceKind.WIDGET, title = bit.text, line = "", icon = bit.icon, tap = bit.tap)) },
++    )
++
++    private inner class Card(stop: Boolean, private val withRoute: Boolean) : FrameLayout(context) {
++        private val capsule = Capsule(if (withRoute) 56f else 46f)
++        private val texts = LinearLayout(context)
++        private val title = text(R.layout.nova_glance_card_title, 16.3f, colors.text, weight = 600)
++        private val detail = text(R.layout.nova_glance_card_text, 12.7f, colors.muted)
++        private val stop = if (stop) text(R.layout.nova_glance_card_title, 13.3f, colors.figure) else null
++        private val route = if (withRoute) GlanceProgressView(context) else null
++
++        init {
++            clipChildren = false
++            addDateZone()
++            texts.orientation = LinearLayout.VERTICAL
++            texts.gravity = Gravity.CENTER_VERTICAL
++            texts.addView(title, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
++            texts.addView(detail, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(if (withRoute) 0f else 1.5f) })
++            if (withRoute) texts.setPadding(0, 0, 0, dp(9f))
++            capsule.add(texts, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT)
++            capsule.stretch = texts
++            this.stop?.let { button ->
++                button.text = context.getString(R.string.nova_glance_torch_stop)
++                button.gravity = Gravity.CENTER
++                val shape = GradientDrawable().also {
++                    it.setColor(colors.button)
++                    it.cornerRadius = dp(16.6f).toFloat()
++                }
++                val ripple = ColorStateList.valueOf(ColorUtils.setAlphaComponent(colors.figure, 0x33))
++                button.background = RippleDrawable(ripple, shape, null)
++                capsule.add(button, dp(68f), dp(33f), dp(12f))
++            }
++            capsule.setPadding(dp(TEXT_START), 0, dp(if (stop) 7f else TEXT_END), 0)
++            addView(capsule, slot(WRAP_CONTENT))
++            route?.let {
++                addView(
++                    it,
++                    LayoutParams(0, dp(8f)).apply {
++                        topMargin = dp(SLOT_CENTER + 14f)
++                        marginStart = before - dp(1f) + dp(TEXT_START)
++                    },
++                )
++            }
++        }
++
++        fun fill(card: GlanceCard) {
++            capsule.show(card)
++            if (title.text.toString() != card.title) title.text = card.title
++            if (detail.text.toString() != card.detail) detail.text = card.detail
++            detail.visibility = if (card.detail.isEmpty()) GONE else VISIBLE
++            capsule.contentDescription = listOf(card.title, card.detail).filter { it.isNotEmpty() }.joinToString(", ")
++            capsule.onTap(card.tap)
++            stop?.onTap { card.onStop?.invoke() }
++            route?.show(card.progress ?: 0f, colors.figure, colors.track)
++        }
++
++        // La línea de la ruta va debajo de los textos y mide lo que ellos.
++        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
++            super.onLayout(changed, l, t, r, b)
++            val line = route ?: return
++            val width = capsule.width - dp(TEXT_START + TEXT_END)
++            if (width <= 0) return
++            line.measure(
++                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
++                MeasureSpec.makeMeasureSpec(line.measuredHeight, MeasureSpec.EXACTLY),
++            )
++            val start = if (layoutDirection == LAYOUT_DIRECTION_RTL) line.right - width else line.left
++            line.layout(start, line.top, start + width, line.bottom)
++        }
++    }
++
++    /** La cápsula, con la galleta que sobresale al comienzo y un aire entre las dos. */
++    private inner class Capsule(private val tall: Float) : GlanceRow(context) {
++        private val density = resources.displayMetrics.density
++        private val shape = Path()
++        private val cut = Path()
++        private val shadow = GlanceShadow(density)
++        private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.surface }
++        private var figure = GlanceKind.CALENDAR.figure
++        private var icon: Drawable? = null
++        private var key: Any? = null
++
++        init {
++            clipChildren = false
++            setWillNotDraw(false)
++        }
++
++        fun show(card: GlanceCard) {
++            val new = listOf(card.icon?.key, card.kind)
++            if (new == key) return
++            key = new
++            val sign = card.icon
++            icon = sign?.copyDrawable()?.also {
++                if (sign.tinted) it.setTint(if (card.kind.warm) GlanceColors.WARM else colors.figure)
++            }
++            figure = card.kind.figure
++            build()
++        }
++
++        override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
++            super.onSizeChanged(w, h, oldw, oldh)
++            build()
++        }
++
++        private fun build() {
++            if (width == 0) return
++            val x = centerX()
++            val y = GlanceCell.CENTER_Y * density
++            val half = tall / 2 * density
++            val start = 7f * density
++            shape.rewind()
++            if (layoutDirection == LAYOUT_DIRECTION_RTL) {
++                shape.addRoundRect(0f, y - half, width - start, y + half, half, half, Path.Direction.CW)
++            } else {
++                shape.addRoundRect(start, y - half, width.toFloat(), y + half, half, half, Path.Direction.CW)
++            }
++            figure.write(cut, x, y, (CARD_RADIUS + AIR) * density)
++            shape.op(cut, Path.Op.DIFFERENCE)
++            figure.write(cut, x, y, CARD_RADIUS * density)
++            shape.addPath(cut)
++            shadow.of(shape)
++            invalidate()
++        }
++
++        private fun centerX() = (GlanceCell.CENTER_X * density).let { if (layoutDirection == LAYOUT_DIRECTION_RTL) width - it else it }
++
++        override fun onDraw(canvas: Canvas) {
++            shadow.draw(canvas)
++            canvas.drawPath(shape, paint)
++            val drawable = icon ?: return
++            val half = (ICON * density / 2).toInt()
++            val x = centerX().toInt()
++            val y = (GlanceCell.CENTER_Y * density).toInt()
++            drawable.setBounds(x - half, y - half, x + half, y + half)
++            drawable.draw(canvas)
++        }
++
++        override fun setPressed(pressed: Boolean) {
++            val changed = pressed != isPressed
++            super.setPressed(pressed)
++            if (changed) sink(pressed)
++        }
++    }
++
++    private companion object {
++        const val MARGIN = 10f
++        const val LINE = 26f
++
++        // El saludo y la fecha: tamaño y dónde queda el centro de cada uno.
++        const val HELLO = 17.5f
++        const val HELLO_CENTER = 10.8f
++        const val HELLO_AIR = 2f
++        const val DATE = 17.5f
++        const val DATE_CENTER = 26.7f
++        const val DATE_BELOW = 13.6f
++        const val DATE_DROP = 18.6f
++        const val ZONE_WIDTH = 170f
++
++        // El hueco de abajo.
++        const val SLOT_CENTER = 69f
++        const val RADIUS = GlanceCell.RADIUS
++        const val AIR = GlanceCell.AIR
++        const val GAP = 8f
++        const val BADGE = 12.5f
++        const val POP = 0.07f
++
++        const val CARD_RADIUS = 28f
++        const val ICON = 26f
++        const val TEXT_START = 67f
++        const val TEXT_END = 20f
++
++        const val DOTS_AIR = 6.35f
++        const val DOTS_HEIGHT = 6f
++
++        /** Lo largo va más chiquito, para que quepa en la galleta. */
++        fun letterFor(text: String) = when {
++            text.length <= 3 -> 22f
++            text.length == 4 -> 17f
++            else -> 14.5f
++        }
++
++        /** Cada datito tiene su galleta, para reconocerlo de un vistazo. */
++        fun figureOf(id: String) = when (id) {
++            GlanceBit.SKY -> GlanceFigure(6, 0.075f, 0.2f)
++            GlanceCounter.WHATSAPP.id -> GlanceFigure(9, 0.055f, 0f)
++            GlanceCounter.TELEGRAM.id -> GlanceFigure(4, 0.10f, 0.78f)
++            GlanceCounter.OUTLOOK.id -> GlanceFigure(7, 0.06f, 0f)
++            GlanceCounter.GMAIL.id -> GlanceFigure(12, 0.036f, 0f)
++            GlanceCounter.CALLS.id -> GlanceFigure(5, 0.075f, -0.3f)
++            GlanceCounter.SMS.id -> GlanceFigure(10, 0.05f, 0f)
++            GlanceExtra.ALARM.id -> GlanceFigure(11, 0.045f, 0f)
++            else -> GlanceFigure(8, 0.075f, 0f)
++        }
++
++        val CIRCLE = object : ViewOutlineProvider() {
++            override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height)
++        }
++    }
++}
++
++/** El lugar de una galleta o del disco, del tamaño que pide el dedo. */
++@SuppressLint("ViewConstructor")
++internal abstract class GlanceCell(context: Context) : FrameLayout(context) {
++
++    init {
++        clipChildren = false
++        // El circulito va siempre a la derecha.
++        layoutDirection = LAYOUT_DIRECTION_LTR
++    }
++
++    override fun setPressed(pressed: Boolean) {
++        val changed = pressed != isPressed
++        super.setPressed(pressed)
++        if (changed) sink(pressed)
++    }
++
++    companion object {
++        const val WIDTH = 64f
++        const val HEIGHT = 66f
++        const val CENTER_X = 30.5f
++        const val CENTER_Y = 33f
++        const val RADIUS = 28.5f
++
++        /** El aire entre la forma y lo que lleva en su esquina. */
++        const val AIR = 2.6f
++    }
++}
++
++/** Se hunde un poquito mientras se toca. */
++private fun View.sink(pressed: Boolean) {
++    val size = if (pressed) 0.95f else 1f
++    animate().scaleX(size).scaleY(size).setDuration(120)
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceDisc.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceDisc.kt
+new file mode 100644
+index 0000000..ab71860
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceDisc.kt
+@@ -0,0 +1,278 @@
++package app.lawnchair.nova.glance
++
++import android.animation.ValueAnimator
++import android.annotation.SuppressLint
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.BitmapShader
++import android.graphics.Canvas
++import android.graphics.Matrix
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.Rect
++import android.graphics.RectF
++import android.graphics.Shader
++import android.os.Build
++import android.os.PowerManager
++import android.os.SystemClock
++import android.view.View
++import android.view.accessibility.AccessibilityNodeInfo
++import android.view.animation.PathInterpolator
++import app.lawnchair.nova.MorphPlayButton
++import com.android.launcher3.R
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.roundToInt
++
++/** Les avisa a los discos si el inicio está a la vista. */
++internal class GlanceSpin {
++
++    /** Si se está viendo la página de ese disco. */
++    var sees: (View) -> Boolean = { true }
++
++    private val discs = LinkedHashSet<GlanceDisc>()
++
++    var awake = false
++        set(value) {
++            if (field == value) return
++            field = value
++            discs.toList().forEach { if (value) it.go() else it.halt() }
++        }
++
++    fun add(disc: GlanceDisc) = discs.add(disc)
++
++    fun remove(disc: GlanceDisc) = discs.remove(disc)
++}
++
++/**
++ * El tocadiscos: la portada redonda, que gira mientras suena, y el botón de pausa en su esquina.
++ * Todo el disco es el botón, porque el dibujito solo sería muy chico para el dedo.
++ *
++ * Gira a pocos cuadros por segundo y solo si se ve: con el inicio tapado, en otra página, con la
++ * pantalla apagada, en ahorro de batería o sin las animaciones del celular, se queda quieto.
++ */
++@SuppressLint("ViewConstructor")
++internal class GlanceDisc(
++    context: Context,
++    private val colors: GlanceColors,
++    private val spin: GlanceSpin,
++) : GlanceCell(context) {
++
++    private val density = resources.displayMetrics.density
++    private val radius = RADIUS * density
++    private val cx = CENTER_X * density
++    private val cy = CENTER_Y * density
++
++    private val plate = Path()
++    private val button = RectF()
++    private val shadow = GlanceShadow(density)
++    private val coverPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
++    private val buttonPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.figure }
++    private val glyphPaint = MorphPlayButton.newGlyphPaint(density).apply { color = colors.onFigure }
++    private val glyphPath = Path()
++    private val turn = Matrix()
++
++    private var label: Any? = null
++    private var playing = false
++    private var glyph = 0f
++    private var changing: ValueAnimator? = null
++
++    private var angle = 0f
++    private var speed = 0f
++    private var last = 0L
++    private var ticking = false
++    private val tick = Runnable { step() }
++    private val visible = Rect()
++
++    init {
++        setWillNotDraw(false)
++        val side = BUTTON * density
++        button.set(0f, 0f, side, side)
++        button.offset(cx - radius, cy + radius - side)
++        val air = AIR * density
++        val corner = CORNER * density
++        val round = Path().apply { addCircle(cx, cy, radius, Path.Direction.CW) }
++        val hole = Path().apply {
++            addRoundRect(
++                button.left - air, button.top - air, button.right + air, button.bottom + air,
++                corner + air, corner + air, Path.Direction.CW,
++            )
++        }
++        plate.op(round, hole, Path.Op.DIFFERENCE)
++        val whole = Path(plate).apply { addRoundRect(button, corner, corner, Path.Direction.CW) }
++        shadow.of(whole)
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
++            requestedFrameRate = REQUESTED_FRAME_RATE_CATEGORY_LOW
++        }
++    }
++
++    fun show(new: GlanceCard) {
++        contentDescription = listOf(new.title, new.detail, context.getString(R.string.nova_media_play_pause))
++            .filter { it.isNotEmpty() }.joinToString(", ")
++        // Sin portada, el centro del disco lleva el ícono del reproductor.
++        val key = new.cover ?: new.icon?.key
++        if (key !== label || coverPaint.shader == null) {
++            label = key
++            coverPaint.shader = BitmapShader(face(new), Shader.TileMode.CLAMP, Shader.TileMode.CLAMP)
++            place()
++        }
++        val sounds = new.playing == true
++        if (sounds != playing) {
++            playing = sounds
++            change(if (sounds) 1f else 0f)
++        }
++        go()
++    }
++
++    /** La cara del disco, del tamaño justo: así la portada grande no se lee en cada cuadro. */
++    private fun face(card: GlanceCard): Bitmap {
++        val side = (radius * 2).roundToInt()
++        val image = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
++        val canvas = Canvas(image)
++        val cover = card.cover
++        val drawn = cover != null && try {
++            val scale = side / min(cover.width, cover.height).toFloat()
++            val fit = Matrix().apply {
++                setScale(scale, scale)
++                postTranslate((side - cover.width * scale) / 2, (side - cover.height * scale) / 2)
++            }
++            canvas.drawBitmap(cover, fit, Paint(Paint.FILTER_BITMAP_FLAG))
++            true
++        } catch (t: Throwable) {
++            false
++        }
++        if (!drawn) {
++            val center = side / 2f
++            canvas.drawColor(colors.surface)
++            canvas.drawCircle(center, center, radius * 0.5f, buttonPaint)
++            val icon = card.icon ?: context.glanceIcon(R.drawable.nova_glance_music)
++            icon?.copyDrawable()?.let {
++                val half = (radius * 0.3f).roundToInt()
++                if (icon.tinted) it.setTint(colors.onFigure)
++                it.setBounds(side / 2 - half, side / 2 - half, side / 2 + half, side / 2 + half)
++                it.draw(canvas)
++            }
++        }
++        return image
++    }
++
++    private fun change(target: Float) {
++        changing?.cancel()
++        if (!isShown || !ValueAnimator.areAnimatorsEnabled()) {
++            glyph = target
++            invalidate()
++            return
++        }
++        changing = ValueAnimator.ofFloat(glyph, target).apply {
++            duration = CHANGE_TIME
++            interpolator = SMOOTH
++            addUpdateListener {
++                glyph = it.animatedValue as Float
++                invalidate()
++            }
++            start()
++        }
++    }
++
++    // ── El giro ──────────────────────────────────────────────────────────
++
++    fun go() {
++        if (ticking || !playing || !isAttachedToWindow || !canSpin()) return
++        last = SystemClock.uptimeMillis()
++        schedule(PACE)
++    }
++
++    fun halt() {
++        removeCallbacks(tick)
++        ticking = false
++        speed = 0f
++    }
++
++    private fun canSpin() = spin.awake && ValueAnimator.areAnimatorsEnabled() &&
++        context.getSystemService(PowerManager::class.java)?.isPowerSaveMode != true
++
++    private fun schedule(wait: Long) {
++        ticking = true
++        postDelayed(tick, wait)
++    }
++
++    private fun step() {
++        ticking = false
++        if (!spin.awake || !ValueAnimator.areAnimatorsEnabled()) return halt()
++        val now = SystemClock.uptimeMillis()
++        val time = (now - last).coerceAtMost(PACE * 3)
++        last = now
++        // En otra página del inicio o de «De un vistazo» no se dibuja: solo se mira de vez en cuando.
++        if (!isShown || !spin.sees(this) || !getGlobalVisibleRect(visible)) {
++            speed = 0f
++            if (playing) schedule(REST)
++            return
++        }
++        // Arranca y frena de a poco, como uno de verdad.
++        val pull = SPEED * time / RAMP
++        speed = if (playing) min(SPEED, speed + pull) else max(0f, speed - pull)
++        if (speed == 0f) return
++        angle = (angle + speed * time / 1000) % 360
++        place()
++        schedule(PACE)
++    }
++
++    /** Se mueve el dibujo de adentro; la forma, con su esquina recortada, no cambia. */
++    private fun place() {
++        turn.setRotate(angle, radius, radius)
++        turn.postTranslate(cx - radius, cy - radius)
++        coverPaint.shader?.setLocalMatrix(turn)
++        invalidate()
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        shadow.draw(canvas)
++        canvas.drawPath(plate, coverPaint)
++        val corner = CORNER * density
++        canvas.drawRoundRect(button, corner, corner, buttonPaint)
++        canvas.save()
++        canvas.translate(button.centerX(), button.centerY())
++        canvas.scale(GLYPH, GLYPH)
++        MorphPlayButton.drawGlyph(canvas, 0f, 0f, density, glyph, glyphPath, glyphPaint)
++        canvas.restore()
++    }
++
++    override fun onAttachedToWindow() {
++        super.onAttachedToWindow()
++        spin.add(this)
++        go()
++    }
++
++    override fun onDetachedFromWindow() {
++        spin.remove(this)
++        halt()
++        changing?.end()
++        super.onDetachedFromWindow()
++    }
++
++    override fun onVisibilityAggregated(isVisible: Boolean) {
++        super.onVisibilityAggregated(isVisible)
++        if (isVisible) go() else halt()
++    }
++
++    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
++        super.onInitializeAccessibilityNodeInfo(info)
++        info.className = "android.widget.Button"
++    }
++
++    private companion object {
++        const val BUTTON = 24f
++        const val CORNER = 8f
++        const val GLYPH = 0.62f
++        const val CHANGE_TIME = 240L
++
++        /** Grados por segundo, y lo que tarda en agarrar esa velocidad. */
++        const val SPEED = 40f
++        const val RAMP = 700f
++
++        /** 24 cuadros por segundo, y cada cuánto se mira si ya se ve otra vez. */
++        const val PACE = 1000L / 24
++        const val REST = 500L
++        val SMOOTH = PathInterpolator(0.2f, 0f, 0f, 1f)
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
+index 8a9bce4..922b7c3 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
+@@ -2,15 +2,15 @@ package app.lawnchair.nova.glance
+ 
+ import android.content.Context
+ import android.graphics.Bitmap
+-import android.graphics.BitmapShader
++import android.graphics.BlurMaskFilter
+ import android.graphics.Canvas
+ import android.graphics.Color
+ import android.graphics.ColorFilter
+ import android.graphics.LinearGradient
+-import android.graphics.Matrix
+ import android.graphics.Paint
+ import android.graphics.Path
+ import android.graphics.PixelFormat
++import android.graphics.RectF
+ import android.graphics.Shader
+ import android.graphics.drawable.Drawable
+ import android.view.View
+@@ -22,6 +22,7 @@ import app.lawnchair.theme.color.tokens.ColorTokens
+ import com.android.launcher3.R
+ import com.android.launcher3.util.Themes
+ import kotlin.math.PI
++import kotlin.math.ceil
+ import kotlin.math.cos
+ import kotlin.math.max
+ import kotlin.math.min
+@@ -47,36 +48,19 @@ internal class GlanceFigure(private val points: Int, private val depth: Float, p
+     }
+ }
+ 
+-/** Los colores del diseño Expresivo, sacados del fondo. */
++/** Los colores del diseño Galletas: siempre en oscuro, con los tonos que salen del fondo. */
+ internal class GlanceColors(context: Context) {
+ 
+-    val surface: Int
+-    val text: Int
+-    val muted: Int
+-    val figure: Int
+-    val onFigure: Int
+-    val track: Int
+-    val button: Int
+-
+-    init {
+-        fun tone(token: ColorToken, fixed: Long) = runCatching { token.resolveColor(context) }.getOrDefault(fixed.toInt())
+-        if (context.isDarkText) {
+-            surface = tone(ColorTokens.Accent2_100, 0xFFEAE4BB)
+-            text = tone(ColorTokens.Neutral1_900, 0xFF1D1C14)
+-            muted = tone(ColorTokens.Accent2_600, 0xFF4A4729)
+-            figure = tone(ColorTokens.Accent1_600, 0xFF64600F)
+-            onFigure = tone(ColorTokens.Neutral1_10, 0xFFFFFFFF)
+-            track = tone(ColorTokens.Accent2_300, 0xFFB2AC86)
+-        } else {
+-            surface = tone(ColorTokens.Accent2_800, 0xFF323018)
+-            text = tone(ColorTokens.Neutral1_50, 0xFFF8F5DE)
+-            muted = tone(ColorTokens.Accent2_200, 0xFFCEC8A0)
+-            figure = tone(ColorTokens.Accent1_100, 0xFFEBE5A6)
+-            onFigure = tone(ColorTokens.Accent1_800, 0xFF2C290C)
+-            track = tone(ColorTokens.Accent2_500, 0xFF7C764A)
+-        }
+-        button = ColorUtils.blendARGB(surface, figure, 0.18f)
++    private val tone = { token: ColorToken, fixed: Long ->
++        runCatching { token.resolveColor(context) }.getOrDefault(fixed.toInt())
+     }
++    val surface = tone(ColorTokens.Accent2_800, 0xFF323018)
++    val text = tone(ColorTokens.Neutral1_50, 0xFFF8F5DE)
++    val muted = tone(ColorTokens.Accent2_200, 0xFFCEC8A0)
++    val figure = tone(ColorTokens.Accent1_100, 0xFFEBE5A6)
++    val onFigure = tone(ColorTokens.Accent1_800, 0xFF2C290C)
++    val track = tone(ColorTokens.Accent2_500, 0xFF7C764A)
++    val button = ColorUtils.blendARGB(surface, figure, 0.18f)
+ 
+     companion object {
+         /** Linterna y lluvia: el durazno de aviso, igual con cualquier fondo. */
+@@ -85,74 +69,44 @@ internal class GlanceColors(context: Context) {
+     }
+ }
+ 
+-/** La figura con su ícono, o con la portada recortada adentro. */
+-internal class GlanceFigureView(context: Context) : View(context) {
+-
+-    private val density = resources.displayMetrics.density
+-    private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+-    private val coverPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+-    private val path = Path()
+-    private var figure = GlanceFigure(9, 0.055f, 0f)
+-    private var icon: Drawable? = null
+-    private var iconKey: Any? = null
+-    private var iconColor = Color.BLACK
+-    private var cover: Bitmap? = null
+-
+-    fun show(newFigure: GlanceFigure, color: Int, newIcon: GlanceIcon?, newIconColor: Int, newCover: Bitmap?) {
+-        val key = listOf(newIcon?.key, newIconColor)
+-        if (key != iconKey) {
+-            iconKey = key
+-            icon = newIcon?.copyDrawable()?.also { if (newIcon.tinted) it.setTint(newIconColor) }
+-        }
+-        if (newFigure === figure && paint.color == color && cover === newCover && iconColor == newIconColor) return invalidate()
+-        figure = newFigure
+-        paint.color = color
+-        iconColor = newIconColor
+-        if (cover !== newCover) {
+-            cover = newCover
+-            coverPaint.shader = newCover?.let { BitmapShader(it, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) }
++/**
++ * La sombra de una forma, hecha una sola vez en una imagen: con el disco girando al lado, el
++ * celular no la tiene que calcular en cada cuadro.
++ */
++internal class GlanceShadow(private val density: Float) {
++
++    private val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG).apply { color = 0x42000000 }
++    private var picture: Bitmap? = null
++    private var left = 0f
++    private var top = 0f
++
++    fun of(shape: Path) {
++        val bounds = RectF().also { shape.computeBounds(it, true) }
++        val blur = BLUR * density
++        val edge = ceil(blur * 2)
++        left = bounds.left - edge
++        top = bounds.top - edge
++        picture = try {
++            Bitmap.createBitmap(
++                ceil(bounds.width() + edge * 2).toInt(),
++                ceil(bounds.height() + edge * 2).toInt(),
++                Bitmap.Config.ALPHA_8,
++            ).also { image ->
++                val soft = Paint(Paint.ANTI_ALIAS_FLAG).apply { maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL) }
++                Canvas(image).apply { translate(-left, -top) }.drawPath(shape, soft)
++            }
++        } catch (t: Throwable) {
++            null
+         }
+-        place()
+-        invalidate()
+-    }
+-
+-    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+-        super.onSizeChanged(w, h, oldw, oldh)
+-        place()
+-    }
+-
+-    private fun place() {
+-        if (width == 0) return
+-        val radius = RADIUS * density
+-        figure.write(path, width / 2f, height / 2f, radius)
+-        val art = cover ?: return
+-        val side = radius * 2.2f
+-        val scale = side / min(art.width, art.height)
+-        coverPaint.shader?.setLocalMatrix(
+-            Matrix().apply {
+-                setScale(scale, scale)
+-                postTranslate((width - art.width * scale) / 2, (height - art.height * scale) / 2)
+-            },
+-        )
+     }
+ 
+-    override fun onDraw(canvas: Canvas) {
+-        if (cover != null) {
+-            canvas.drawPath(path, coverPaint)
+-            return
+-        }
+-        canvas.drawPath(path, paint)
+-        val drawable = icon ?: return
+-        val half = (ICON * density / 2).toInt()
+-        val x = width / 2
+-        val y = height / 2
+-        drawable.setBounds(x - half, y - half, x + half, y + half)
+-        drawable.draw(canvas)
++    fun draw(canvas: Canvas) {
++        picture?.let { canvas.drawBitmap(it, left, top + DROP * density, paint) }
+     }
+ 
+     private companion object {
+-        const val RADIUS = 20.7f
+-        const val ICON = 27f
++        const val BLUR = 2.8f
++        const val DROP = 1.5f
+     }
+ }
+ 
+@@ -191,7 +145,7 @@ internal class GlanceProgressView(context: Context) : View(context) {
+     }
+ }
+ 
+-/** Los puntitos. En el Clásico son redondos e iguales; en el Expresivo el de ahora es más largo. */
++/** Los puntitos. En el Clásico son redondos e iguales; en Galletas el de ahora es más largo. */
+ internal class GlanceDots(context: Context) : View(context) {
+ 
+     private val density = resources.displayMetrics.density
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
+index df6e45d..5df95a9 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
+@@ -47,7 +47,7 @@ internal class GlanceCard(
+     val title: String,
+     /** Segunda línea del diseño Clásico, junto al ícono. */
+     val line: String,
+-    /** Segunda línea del diseño Expresivo. */
++    /** Segunda línea del diseño Galletas. */
+     val detail: String = line,
+     val icon: GlanceIcon? = null,
+     /** Si cambia, la tarjeta vieja sube y la nueva entra de abajo (otra canción, otro evento). */
+@@ -63,7 +63,6 @@ internal class GlanceCard(
+     val bits: List<GlanceBit> = emptyList(),
+     val tap: GlanceTap? = null,
+     val onPlay: (() -> Unit)? = null,
+-    val onNext: (() -> Unit)? = null,
+     val onStop: (() -> Unit)? = null,
+     /** Google puede mandar varias tarjetas. */
+     val index: Int = 0,
+@@ -90,6 +89,8 @@ internal class GlancePiece(
+ internal class GlanceState(
+     /** «Jue, 24 dic». */
+     val date: String,
++    /** «Buenas tardes», para el diseño que lo lleva arriba. */
++    val hello: String?,
+     val sky: GlanceSky?,
+     val bits: List<GlanceBit>,
+     val jumping: List<GlanceCard>,
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
+index 07c2827..0fe54c3 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
+@@ -21,7 +21,8 @@ import kotlin.math.roundToInt
+ 
+ /*
+  * Las animaciones pequeñitas del prototipo aprobado. Duran menos de un segundo, salen solo
+- * cuando algo cambia y no se repiten. Con las animaciones del celular apagadas, nada se mueve.
++ * cuando algo cambia y no se repiten; solo el disco gira mientras suena (GlanceDisc.kt). Con las
++ * animaciones del celular apagadas, nada se mueve.
+  */
+ 
+ /**
+@@ -125,7 +126,13 @@ internal class GlancePeek {
+ 
+ /** Un texto corto que, al cambiar, sale por arriba mientras el nuevo entra de abajo. */
+ @SuppressLint("ViewConstructor")
+-internal class GlanceRoll(context: Context, private val make: () -> TextView) : FrameLayout(context) {
++internal class GlanceRoll(
++    context: Context,
++    /** Cuánto recorre y cuánto se ve arriba y abajo del centro, en dp. */
++    private val travel: Float = TRAVEL,
++    private val opening: Float = WINDOW,
++    private val make: () -> TextView,
++) : FrameLayout(context) {
+ 
+     /** Avance del salto, de 0 a 1, para quien quiera acompañarlo. */
+     var onStep: ((Float) -> Unit)? = null
+@@ -165,12 +172,12 @@ internal class GlanceRoll(context: Context, private val make: () -> TextView) :
+     private fun place(value: Float) {
+         val leaving = old ?: return
+         step = value
+-        val travel = TRAVEL * density
+-        leaving.translationY = -eased() * travel
++        val way = travel * density
++        leaving.translationY = -eased() * way
+         leaving.alpha = max(0f, 1 - value * 2.2f)
+         // Llega un poquito más arriba y se acomoda.
+         val back = value - 1
+-        now.translationY = -(2.2f * back.pow(3) + 1.2f * back * back) * travel
++        now.translationY = -(2.2f * back.pow(3) + 1.2f * back * back) * way
+         now.alpha = min(1f, value * 2)
+         clip()
+         if (leaving.measuredWidth != now.measuredWidth || leaving.measuredWidth == 0) requestLayout()
+@@ -192,7 +199,7 @@ internal class GlanceRoll(context: Context, private val make: () -> TextView) :
+ 
+     /** Los dos se ven solo dentro del renglón; a los lados queda aire para la sombra. */
+     private fun clip() {
+-        val side = (WINDOW * density).roundToInt()
++        val side = (opening * density).roundToInt()
+         window.set(-side, height / 2 - side, width + side, height / 2 + side)
+         clipBounds = window
+     }
+@@ -255,11 +262,11 @@ internal class GlanceChunk(
+         image?.setImageDrawable(paint(icon))
+         if (moves) (image as? GlancePeek.Icon)?.changed()
+     }
++}
+ 
+-    /** Los widgets mandan la misma foto de nuevo cada que se actualizan. */
+-    private fun samePhoto(one: Any?, two: Any): Boolean = try {
+-        one is Bitmap && two is Bitmap && one.sameAs(two)
+-    } catch (t: Throwable) {
+-        false
+-    }
++/** Los widgets mandan la misma foto de nuevo cada que se actualizan. */
++internal fun samePhoto(one: Any?, two: Any): Boolean = try {
++    one is Bitmap && two is Bitmap && one.sameAs(two)
++} catch (t: Throwable) {
++    false
+ }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceMusic.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceMusic.kt
+index 404fc5e..e39df9a 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceMusic.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceMusic.kt
+@@ -135,7 +135,6 @@ internal class GlanceMusic private constructor(
+                         if (open == null || !view.send(open)) view.launch(packageName)
+                     },
+                     onPlay = { guarded { if (playing) current.transportControls.pause() else current.transportControls.play() } },
+-                    onNext = { guarded { current.transportControls.skipToNext() } },
+                 ),
+             ),
+         )
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
+index c3e4fe6..2df1f7d 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePager.kt
+@@ -5,6 +5,7 @@ import android.animation.AnimatorListenerAdapter
+ import android.animation.ValueAnimator
+ import android.annotation.SuppressLint
+ import android.content.Context
++import android.graphics.Rect
+ import android.util.Log
+ import android.view.MotionEvent
+ import android.view.View
+@@ -56,6 +57,7 @@ internal class GlancePager(
+     private val retry = Runnable { showWaiting() }
+     private var running: ValueAnimator? = null
+     private val travel = TRAVEL * resources.displayMetrics.density
++    private val spot = Rect()
+ 
+     init {
+         clipChildren = false
+@@ -84,13 +86,24 @@ internal class GlancePager(
+         if (!moving && pages.isNotEmpty()) pager.setCurrentItem(0, false)
+     }
+ 
++    /** Si [view], que va en una de las páginas, está en el pedazo que se ve ahora. */
++    fun sees(view: View): Boolean = try {
++        spot.set(0, 0, view.width, view.height)
++        pager.offsetDescendantRectToMyCoords(view, spot)
++        spot.right > pager.scrollX && spot.left < pager.scrollX + pager.width
++    } catch (e: IllegalArgumentException) {
++        // Es la copia que se ve irse al cambiar de página.
++        false
++    }
++
+     /** Lo que esperaba a que su página estuviera a la vista. */
+     fun settle() {
+         val page = pages.getOrNull(pager.currentItem) ?: return
+         peek.settle(adapter.alive.firstOrNull { it.page.isSame(page) }?.view)
+     }
+ 
+-    fun show(newPages: List<GlancePage>) {
++    /** [front]: a cuál ir, si lo que se ve es de su mismo grupo. */
++    fun show(newPages: List<GlancePage>, front: String? = null) {
+         // Mientras se desliza no se toca nada.
+         removeCallbacks(retry)
+         if (moving) {
+@@ -101,8 +114,10 @@ internal class GlancePager(
+         waiting = null
+         val before = pages.getOrNull(pager.currentItem)
+         val isNew = newPages.firstOrNull()?.let { first -> first.jumps && pages.none { it.key == first.key } } ?: false
++        val called = newPages.indexOfFirst { it.key == front && it.group == before?.group }
+         val target = when {
+             before == null || isNew -> 0
++            called >= 0 -> called
+             else -> newPages.indexOfFirst { it.key == before.key }.takeIf { it >= 0 }
+                 ?: newPages.indexOfLast { it.group == before.group }.coerceAtLeast(0)
+         }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+index e3e358f..8ce6ed5 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+@@ -459,9 +459,9 @@ private fun Cards(config: GlanceConfig, status: GlanceStatus?, requests: GlanceR
+     val context = LocalContext.current
+     ReorderablePreferenceGroup(
+         label = stringResource(R.string.nova_glance_jumping),
+-        items = config.order,
+-        defaultList = GlanceKind.jumping,
+-        onOrderChange = { order -> Glance.update(context) { it.copy(order = order) } },
++        items = config.jumping,
++        defaultList = GlanceKind.jumping.filter { it !in config.design.loose },
++        onOrderChange = { order -> Glance.update(context) { it.withJumping(order) } },
+     ) { kind, _, _ ->
+         val source = remember { MutableInteractionSource() }
+         CardRow(
+@@ -490,6 +490,7 @@ private fun CardRow(
+     val context = LocalContext.current
+     val sheet = bottomSheetHandler
+     val wanted = config.isOn(kind)
++    val loose = kind in config.design.loose
+     val chooseCity = { sheet.show { CitySheet { sheet.hide() } } }
+     val name = {
+         sheet.show {
+@@ -535,7 +536,10 @@ private fun CardRow(
+         missing -> stringResource(R.string.nova_glance_missing)
+         noNotices && checked -> stringResource(R.string.nova_glance_needs_notices)
+         kind == GlanceKind.RAIN && config.place == null -> stringResource(R.string.nova_glance_rain_needs_city)
++        kind == GlanceKind.GREETING && loose && config.userName.isNotEmpty() -> stringResource(R.string.nova_glance_greeting_top_named, config.userName)
++        kind == GlanceKind.GREETING && loose -> stringResource(R.string.nova_glance_greeting_top)
+         kind == GlanceKind.GREETING && config.userName.isNotEmpty() -> stringResource(R.string.nova_glance_greeting_named, config.userName)
++        kind == GlanceKind.MUSIC && loose -> stringResource(R.string.nova_glance_music_disc)
+         kind == GlanceKind.NOTICES && status?.noticesLabel != null -> stringResource(R.string.nova_glance_notices_chosen, status.noticesLabel)
+         kind == GlanceKind.WIDGET && status?.widgetLabel != null -> stringResource(R.string.nova_glance_widget_chosen, status.widgetLabel)
+         else -> stringResource(kind.summary)
+@@ -580,6 +584,7 @@ private fun Bits(config: GlanceConfig, status: GlanceStatus?, requests: GlanceRe
+             onToggle = {},
+             onClick = {},
+         )
++        config.design.loose.forEach { kind -> CardRow(kind, config, status, requests) }
+         val place = config.place
+         val weather = config.isOn(GlanceExtra.WEATHER)
+         val google = status?.googleOffered == true
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
+index f9fad1b..2ad3884 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
+@@ -4,33 +4,25 @@ import android.annotation.SuppressLint
+ import android.content.Context
+ import android.graphics.Bitmap
+ import android.graphics.Outline
+-import android.graphics.drawable.GradientDrawable
+-import android.graphics.drawable.RippleDrawable
+ import android.util.TypedValue
+ import android.view.Gravity
+-import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewGroup
+ import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
+ import android.view.ViewOutlineProvider
+-import android.view.animation.OvershootInterpolator
+ import android.widget.FrameLayout
+ import android.widget.ImageView
+-import android.widget.LinearLayout
+ import android.widget.TextView
+-import androidx.core.graphics.ColorUtils
++import app.lawnchair.font.FontManager
+ import app.lawnchair.nova.BarWidgetFrame
+ import app.lawnchair.nova.BarWidgets
+-import app.lawnchair.nova.MorphPlayButton
+ import app.lawnchair.smartspace.BcSmartSpaceUtil
+ import app.lawnchair.smartspace.DoubleShadowIconDrawable
+ import app.lawnchair.ui.preferences.PreferenceActivity
+ import app.lawnchair.ui.preferences.navigation.Smartspace
+ import com.android.launcher3.R
+ import com.android.launcher3.util.Themes
+-import kotlin.math.PI
+ import kotlin.math.min
+-import kotlin.math.sin
+ 
+ /** Un diseño de «De un vistazo». Las medidas van en dp y salen del prototipo aprobado. */
+ @SuppressLint("ViewConstructor")
+@@ -43,6 +35,7 @@ internal abstract class GlanceSkin(
+ 
+     protected val dots = GlanceDots(context)
+     protected val peek = GlancePeek()
++    protected val spin = GlanceSpin()
+     protected val pager = GlancePager(context, dots, peek)
+     protected val textColor = Themes.getAttrColor(context, R.attr.workspaceTextColor)
+ 
+@@ -57,6 +50,12 @@ internal abstract class GlanceSkin(
+     /** Cuánto más abajo que el bloque de Lawnchair llega este diseño, en píxeles. */
+     open val below: Int = 0
+ 
++    /** Lo que hay vacío arriba de los textos, en píxeles. */
++    open val air: Int = resources.getDimensionPixelSize(R.dimen.nova_glance_air)
++
++    /** Con el inicio a la vista y la pantalla prendida: solo entonces gira el disco. */
++    var awake by spin::awake
++
+     fun toFirst() = pager.toFirst()
+ 
+     /** Se acaba de encender la pantalla con el inicio a la vista. */
+@@ -89,8 +88,10 @@ internal abstract class GlanceSkin(
+     }
+ 
+     /** En los ajustes, si no hay ninguna tarjeta ahora, se ve una de muestra que lo dice. */
+-    protected fun cards(state: GlanceState): List<GlanceCard> =
+-        if (previewMode && state.jumping.isEmpty()) listOf(sample()) else state.jumping
++    protected fun cards(state: GlanceState, loose: Set<GlanceKind> = emptySet()): List<GlanceCard> {
++        val cards = state.jumping.filter { it.kind !in loose }
++        return if (previewMode && cards.isEmpty()) listOf(sample()) else cards
++    }
+ 
+     private fun sample() = GlanceCard(
+         kind = GlanceKind.CALENDAR,
+@@ -140,16 +141,20 @@ internal abstract class GlanceSkin(
+     protected fun dp(value: Float) = (value * resources.displayMetrics.density + 0.5f).toInt()
+ 
+     /** El texto crece con el del celular, pero no más de lo que cabe. */
++    protected val growth: Float get() = min(resources.configuration.fontScale, MAX_GROWTH)
++
+     protected fun TextView.size(value: Float) {
+-        val growth = min(resources.configuration.fontScale, MAX_GROWTH)
+         setTextSize(TypedValue.COMPLEX_UNIT_PX, value * growth * resources.displayMetrics.density)
+         setLineSpacing(0f, 1f)
+     }
+ 
+-    protected fun text(layout: Int, size: Float, color: Int): TextView = context.glanceText(layout).apply {
+-        size(size)
+-        setTextColor(color)
+-    }
++    /** [weight]: qué tan gruesa va la letra, si no es la de siempre. */
++    protected fun text(layout: Int, size: Float, color: Int, weight: Int? = null): TextView =
++        context.glanceText(layout).apply {
++            size(size)
++            setTextColor(color)
++            if (weight != null) FontManager.INSTANCE.get(context).setHeavyFont(this, R.id.font_heading_medium, weight)
++        }
+ 
+     protected companion object {
+         const val MAX_GROWTH = 1.15f
+@@ -314,309 +319,6 @@ internal class ClassicSkin(context: Context, previewMode: Boolean, before: Int,
+     }
+ }
+ 
+-/**
+- * El nuevo: la fecha no se mueve, y debajo hay un hueco que cambia según el momento, con
+- * cápsulas del color del fondo y figuras de Material You.
+- */
+-internal class ExpressiveSkin(context: Context, previewMode: Boolean, before: Int, after: Int) :
+-    GlanceSkin(context, previewMode, before, after) {
+-
+-    private val colors = GlanceColors(context)
+-    private val date = text(R.layout.nova_glance_title, 17.5f, textColor)
+-
+-    /** Deja pasar el dedo a las páginas, para que también se deslice por encima de la fecha. */
+-    private val head = object : FrameLayout(context) {
+-        override fun dispatchTouchEvent(event: MotionEvent) = pager.isEmpty && super.dispatchTouchEvent(event)
+-    }
+-
+-    init {
+-        dots.long = true
+-        addView(pager, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
+-        head.addView(date, LayoutParams(WRAP_CONTENT, LayoutParams.MATCH_PARENT))
+-        addView(
+-            head,
+-            LayoutParams(LayoutParams.MATCH_PARENT, dp(HEAD_HEIGHT)).apply {
+-                topMargin = dp(HEAD_CENTER - HEAD_HEIGHT / 2)
+-                marginStart = before + dp(MARGIN)
+-                marginEnd = after
+-            },
+-        )
+-        addView(
+-            dots,
+-            LayoutParams(LayoutParams.MATCH_PARENT, dp(DOTS_HEIGHT), Gravity.BOTTOM).apply {
+-                marginStart = before + dp(MARGIN + 1)
+-            },
+-        )
+-        date.onTap(::openCalendar)
+-    }
+-
+-    /** Para que los puntos no queden pegados a la tarjeta. */
+-    override val below = dp(DOTS_AIR)
+-
+-    override fun show(state: GlanceState) {
+-        if (date.text != state.date) date.text = state.date
+-        val known = (state.bits.map { it.id } + GlanceBit.SKY).toSet()
+-        val bits = pairs(state, withUnit = false).mapIndexed { index, pair -> bitsPage(index, pair, known) }
+-        val pages = cards(state).map(::cardPage) + bits +
+-            state.sliding.map { card -> if (card.kind == GlanceKind.WIDGET) widgetPage(card, SLOT_TOP, 56f) else cardPage(card) }
+-        pager.show(pages)
+-    }
+-
+-    /** Cada página lleva este pedazo debajo de la fecha, que al tocarlo hace lo que ella. */
+-    private fun FrameLayout.addDateZone() {
+-        val zone = View(context)
+-        zone.importantForAccessibility = IMPORTANT_FOR_ACCESSIBILITY_NO
+-        zone.onTap(::openCalendar)
+-        addView(
+-            zone,
+-            LayoutParams(dp(DATE_WIDTH), dp(HEAD_HEIGHT)).apply {
+-                topMargin = dp(HEAD_CENTER - HEAD_HEIGHT / 2)
+-                marginStart = before + dp(MARGIN)
+-            },
+-        )
+-    }
+-
+-    // ── Datitos ──────────────────────────────────────────────────────────
+-
+-    /** [known]: todos los que hay ahora, para reconocer al que llega. */
+-    private fun bitsPage(index: Int, bits: List<GlanceBit>, known: Set<String>) = GlancePage(
+-        key = "bits $index",
+-        group = "bits",
+-        version = "",
+-        jumps = false,
+-        create = { Pills() },
+-        fill = { (it as Pills).fill(bits, known) },
+-    )
+-
+-    /** Las pastillas unidas: por fuera redondas, por dentro con esquinas suaves. */
+-    private inner class Pills : FrameLayout(context) {
+-        private val row = GlanceRow(context)
+-        private var shown: Any? = null
+-        private var known = emptySet<String>()
+-
+-        init {
+-            clipChildren = false
+-            row.clipChildren = false
+-            addDateZone()
+-            addView(
+-                row,
+-                LayoutParams(WRAP_CONTENT, dp(PILL)).apply {
+-                    topMargin = dp(SLOT_TOP)
+-                    marginStart = before
+-                    marginEnd = after
+-                },
+-            )
+-        }
+-
+-        fun fill(bits: List<GlanceBit>, all: Set<String>) {
+-            val shape = bits.map { it.id to (it.icon == null) }
+-            if (shape != shown) {
+-                shown = shape
+-                row.removeAllViews()
+-                bits.forEachIndexed { index, bit ->
+-                    val view = pill(bit, first = index == 0, last = index == bits.lastIndex)
+-                    row.add(view, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, if (index == 0) 0 else dp(3f))
+-                    if (known.isNotEmpty() && bit.id !in known) appear(view)
+-                }
+-            } else {
+-                bits.forEachIndexed { index, bit -> (row.getChildAt(index) as GlanceChunk).show(bit, moves = true) }
+-            }
+-            known = all
+-            bits.forEachIndexed { index, bit -> row.getChildAt(index)?.onTap(bit.tap) }
+-        }
+-
+-        private fun pill(bit: GlanceBit, first: Boolean, last: Boolean) = GlanceChunk(
+-            context,
+-            bit,
+-            peek,
+-            iconSize = dp(if (bit.id == GlanceBit.SKY) 20f else 17f),
+-            gap = dp(4.5f),
+-            paint = { icon -> icon.copyDrawable().also { if (icon.tinted) it.setTint(colors.figure) } },
+-            text = { text(R.layout.nova_glance_card_title, 14f, colors.text) },
+-        ).apply {
+-            setPadding(dp(12f), 0, dp(12f), 0)
+-            stretch = roll
+-            val round = dp(PILL / 2).toFloat()
+-            val soft = dp(7.7f).toFloat()
+-            val opening = if (first) round else soft
+-            val closing = if (last) round else soft
+-            val rtl = context.resources.configuration.layoutDirection == LAYOUT_DIRECTION_RTL
+-            val (one, two) = if (rtl) closing to opening else opening to closing
+-            background = pillShape(floatArrayOf(one, one, two, two, two, two, one, one))
+-            elevation = dp(1.5f).toFloat()
+-            // La pastilla crece un poquito mientras salta su número.
+-            roll.onStep = { step ->
+-                val grown = 1 + POP * sin(PI * min(1f, step * 1.25f)).toFloat()
+-                scaleX = grown
+-                scaleY = grown
+-            }
+-        }
+-
+-        private fun appear(view: View) {
+-            view.scaleX = 0.4f
+-            view.scaleY = 0.4f
+-            view.alpha = 0f
+-            view.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(380).setInterpolator(OvershootInterpolator(1.6f))
+-        }
+-    }
+-
+-    // ── Tarjetas ─────────────────────────────────────────────────────────
+-
+-    private fun cardPage(card: GlanceCard) = GlancePage(
+-        key = card.key,
+-        // La línea de la ruta se arma con la tarjeta: si aparece después, se arma otra vez.
+-        version = card.version + if (card.progress != null) " con avance" else "",
+-        jumps = card.kind.jumps,
+-        create = { Card(card.playing != null, card.onStop != null, card.progress != null) },
+-        fill = { (it as Card).fill(card) },
+-    )
+-
+-    private inner class Card(music: Boolean, stop: Boolean, private val withRoute: Boolean) : FrameLayout(context) {
+-        private val capsule = GlanceRow(context)
+-        private val figure = GlanceFigureView(context)
+-        private val texts = LinearLayout(context)
+-        private val title = text(R.layout.nova_glance_card_title, 16.3f, colors.text)
+-        private val detail = text(R.layout.nova_glance_card_text, 12.7f, colors.muted)
+-        private val play = if (music) MorphPlayButton(context) else null
+-        private val next = if (music) ImageView(context) else null
+-        private val stop = if (stop) text(R.layout.nova_glance_card_title, 13.3f, colors.figure) else null
+-        private val route = if (withRoute) GlanceProgressView(context) else null
+-
+-        init {
+-            clipChildren = false
+-            addDateZone()
+-            capsule.clipChildren = false
+-            capsule.background = pillShape(FloatArray(8) { dp(CARD / 2).toFloat() })
+-            capsule.elevation = dp(2.5f).toFloat()
+-            capsule.add(figure, dp(CARD), dp(CARD))
+-            texts.orientation = LinearLayout.VERTICAL
+-            texts.gravity = Gravity.CENTER_VERTICAL
+-            texts.addView(title, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT))
+-            texts.addView(detail, LinearLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT).apply { topMargin = dp(if (withRoute) 0f else 1.5f) })
+-            if (withRoute) texts.setPadding(0, 0, 0, dp(9f))
+-            capsule.add(texts, WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT, dp(4.7f))
+-            capsule.stretch = texts
+-            addButtons()
+-            addView(
+-                capsule,
+-                LayoutParams(WRAP_CONTENT, dp(CARD)).apply {
+-                    topMargin = dp(SLOT_TOP)
+-                    marginStart = before
+-                    marginEnd = after
+-                },
+-            )
+-            route?.let {
+-                // Por encima de la cápsula, que está elevada por su sombra.
+-                it.outlineProvider = null
+-                it.elevation = dp(4f).toFloat()
+-                addView(
+-                    it,
+-                    LayoutParams(0, dp(8f)).apply {
+-                        topMargin = dp(SLOT_TOP + 42f)
+-                        marginStart = before + dp(CARD + 4.7f)
+-                    },
+-                )
+-            }
+-        }
+-
+-        private fun addButtons() {
+-            play?.let { button ->
+-                button.setColors(colors.figure, colors.onFigure)
+-                // El botón del reproductor del cajón, a menor tamaño.
+-                button.scaleX = PLAY_SCALE
+-                button.scaleY = PLAY_SCALE
+-                val holder = FrameLayout(context)
+-                holder.clipChildren = false
+-                holder.addView(button, LayoutParams(dp(68f), dp(50f), Gravity.CENTER))
+-                capsule.add(holder, dp(47f), dp(40f), dp(10f))
+-            }
+-            next?.let { button ->
+-                button.setImageDrawable(context.getDrawable(R.drawable.nova_glance_next)?.mutate()?.also { it.setTint(colors.figure) })
+-                button.contentDescription = context.getString(R.string.nova_media_next)
+-                button.setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
+-                button.background = RippleDrawable(ripple(), null, null)
+-                capsule.add(button, dp(40f), dp(40f), dp(2f))
+-            }
+-            stop?.let { button ->
+-                button.text = context.getString(R.string.nova_glance_torch_stop)
+-                button.gravity = Gravity.CENTER
+-                val shape = GradientDrawable().also {
+-                    it.setColor(colors.button)
+-                    it.cornerRadius = dp(16.6f).toFloat()
+-                }
+-                button.background = RippleDrawable(ripple(), shape, null)
+-                capsule.add(button, dp(68f), dp(33f), dp(12f))
+-            }
+-            val last = if (next != null) 6f else if (stop != null) 11f else 19.5f
+-            capsule.setPadding(0, 0, dp(last), 0)
+-        }
+-
+-        fun fill(card: GlanceCard) {
+-            val warm = card.kind.warm
+-            figure.show(
+-                card.kind.figure,
+-                if (warm) GlanceColors.WARM else colors.figure,
+-                card.icon,
+-                if (warm) GlanceColors.ON_WARM else colors.onFigure,
+-                card.cover,
+-            )
+-            if (title.text.toString() != card.title) title.text = card.title
+-            if (detail.text.toString() != card.detail) detail.text = card.detail
+-            detail.visibility = if (card.detail.isEmpty()) GONE else VISIBLE
+-            capsule.contentDescription = listOf(card.title, card.detail).filter { it.isNotEmpty() }.joinToString(", ")
+-            capsule.onTap(card.tap)
+-            play?.let { button ->
+-                button.playing = card.playing == true
+-                button.contentDescription = context.getString(R.string.nova_media_play_pause)
+-                button.onTap { card.onPlay?.invoke() }
+-            }
+-            next?.onTap { card.onNext?.invoke() }
+-            stop?.onTap { card.onStop?.invoke() }
+-            route?.show(card.progress ?: 0f, colors.figure, colors.track)
+-        }
+-
+-        // La línea de la ruta va debajo de los textos y mide lo que ellos.
+-        override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+-            super.onLayout(changed, l, t, r, b)
+-            val line = route ?: return
+-            val width = capsule.width - dp(CARD + 4.7f + 19.5f)
+-            if (width <= 0) return
+-            line.measure(
+-                MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
+-                MeasureSpec.makeMeasureSpec(line.measuredHeight, MeasureSpec.EXACTLY),
+-            )
+-            val start = if (layoutDirection == LAYOUT_DIRECTION_RTL) line.right - width else line.left
+-            line.layout(start, line.top, start + width, line.bottom)
+-        }
+-    }
+-
+-    private fun ripple() = android.content.res.ColorStateList.valueOf(ColorUtils.setAlphaComponent(colors.figure, 0x33))
+-
+-    private fun pillShape(radii: FloatArray): RippleDrawable {
+-        val shape = GradientDrawable().also {
+-            // Sin transparencia: Android solo le hace sombra a un fondo entero.
+-            it.setColor(colors.surface)
+-            it.cornerRadii = radii
+-        }
+-        return RippleDrawable(ripple(), shape, null)
+-    }
+-
+-    private companion object {
+-        const val MARGIN = 10f
+-        const val HEAD_CENTER = 26.7f
+-        const val HEAD_HEIGHT = 26f
+-        const val DATE_WIDTH = 120f
+-        const val SLOT_TOP = 41f
+-
+-        const val CARD = 56f
+-        const val PILL = 35f
+-        const val POP = 0.07f
+-        const val DOTS_AIR = 6.35f
+-        const val DOTS_HEIGHT = 6f
+-        const val PLAY_SCALE = 0.72f
+-    }
+-}
+-
+ internal fun rounded(radius: Float) = object : ViewOutlineProvider() {
+     override fun getOutline(view: View, outline: Outline) {
+         outline.setRoundRect(0, 0, view.width, view.height, radius)
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
+index 1440a92..c40ffc9 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
+@@ -127,15 +127,23 @@ internal class GlanceSources(private val context: Context) {
+ 
+     // ── Saludo ───────────────────────────────────────────────────────────
+ 
++    private fun helloAt(hour: Int) = when (hour) {
++        in 5..11 -> R.string.nova_glance_morning
++        in 12..18 -> R.string.nova_glance_afternoon
++        else -> R.string.nova_glance_evening
++    }
++
++    /** «Buenas tardes», con el nombre si lo puso. */
++    fun hello(config: GlanceConfig, hour: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)): String {
++        val name = config.userName.trim()
++        return if (name.isEmpty()) text(helloAt(hour)) else "${text(helloAt(hour))}, $name"
++    }
++
+     /** Sale un rato la primera vez que se ve el inicio en la mañana, la tarde y la noche. */
+     fun greeting(config: GlanceConfig): Flow<GlancePiece> = minutes.map { now ->
+         val calendar = Calendar.getInstance().apply { timeInMillis = now }
+         val hour = calendar.get(Calendar.HOUR_OF_DAY)
+-        val hello = when (hour) {
+-            in 5..11 -> R.string.nova_glance_morning
+-            in 12..18 -> R.string.nova_glance_afternoon
+-            else -> R.string.nova_glance_evening
+-        }
++        val hello = helloAt(hour)
+         // La noche sigue pasada la medianoche: cuenta como la del día anterior.
+         if (hour < 5) calendar.add(Calendar.DAY_OF_YEAR, -1)
+         val part = "${calendar.get(Calendar.YEAR)}-${calendar.get(Calendar.DAY_OF_YEAR)}-$hello"
+@@ -148,7 +156,6 @@ internal class GlanceSources(private val context: Context) {
+         }
+         if (now - since !in 0 until GREETING_TIME) return@map GlancePiece.EMPTY
+ 
+-        val name = config.userName.trim()
+         val sun = config.place?.let { SunTimes.next(now, it.latitude, it.longitude) }
+         val detail = if (sun == null) {
+             DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), now)
+@@ -159,7 +166,7 @@ internal class GlanceSources(private val context: Context) {
+         GlancePiece(
+             card = GlanceCard(
+                 kind = GlanceKind.GREETING,
+-                title = if (name.isEmpty()) text(hello) else "${text(hello)}, $name",
++                title = hello(config, hour),
+                 line = if (sun == null) detail else "",
+                 detail = detail,
+                 icon = context.glanceIcon(R.drawable.nova_glance_wave),
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
+index f7011a4..12e1926 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceView.kt
+@@ -24,6 +24,7 @@ import com.android.launcher3.R
+ import com.android.launcher3.logging.StatsLogManager
+ import com.android.launcher3.util.ScreenOnTracker
+ import com.android.launcher3.views.OptionsPopupView
++import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.roundToInt
+ import kotlinx.coroutines.CoroutineScope
+@@ -63,7 +64,7 @@ class GlanceContainer @JvmOverloads constructor(
+         val centered = (height - glance.usualHeight * scale) / 2
+         val lowest = height - glance.height * scale
+         glance.translationY = min(centered, lowest) - lowest / 2
+-        if (!previewMode) raise(this, glance)
++        if (!previewMode) raise(this, glance, glance.air)
+     }
+ 
+     private fun openOptions() {
+@@ -106,10 +107,13 @@ class GlanceContainer @JvmOverloads constructor(
+          */
+         @JvmStatic
+         fun raise(item: View, block: View) {
++            raise(item, block, item.resources.getDimensionPixelSize(R.dimen.nova_glance_air))
++        }
++
++        private fun raise(item: View, block: View, air: Int) {
+             val resources = item.resources
+             val landscape = resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+-            val room = item.top + block.y + block.pivotY * (1 - block.scaleY) +
+-                resources.getDimension(R.dimen.nova_glance_air) * block.scaleY
++            val room = item.top + block.y + block.pivotY * (1 - block.scaleY) + air * block.scaleY
+             item.translationY = if (landscape) 0f else -min(resources.getDimension(R.dimen.nova_glance_raise), room).coerceAtLeast(0f)
+         }
+     }
+@@ -129,7 +133,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+     private val screen = object : ScreenOnTracker.ScreenOnListener {
+         // Avisan desde otro hilo.
+         override fun onScreenOnChanged(isOn: Boolean) {
+-            post { if (isOn) wake() else slept = true }
++            post { if (isOn) wake() else sleep() }
+         }
+ 
+         override fun onUserPresent() {
+@@ -137,6 +141,9 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         }
+     }
+ 
++    /** Lo que hay vacío arriba de los textos. */
++    val air: Int get() = skin?.air ?: 0
++
+     /** Lo que mide el de Lawnchair. */
+     val usualHeight = resources.getDimensionPixelSize(R.dimen.enhanced_smartspace_height)
+ 
+@@ -156,8 +163,11 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         val right = profile.widgetPadding.right
+         skin = when (new) {
+             GlanceDesign.CLASSIC -> ClassicSkin(context, previewMode, left, right)
+-            GlanceDesign.EXPRESSIVE -> ExpressiveSkin(context, previewMode, left, right)
+-        }.also { addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)) }
++            GlanceDesign.EXPRESSIVE -> CookieSkin(context, previewMode, left, right)
++        }.also {
++            it.awake = scope != null
++            addView(it, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
++        }
+     }
+ 
+     override fun onVisibilityAggregated(isVisible: Boolean) {
+@@ -179,7 +189,14 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+     /** No siempre se esconde el inicio al apagar la pantalla: si seguía a la vista, avisa ella. */
+     private fun wake() {
+         val locked = context.getSystemService(KeyguardManager::class.java)?.isKeyguardLocked == true
+-        if (scope != null && !locked) welcome()
++        if (scope == null || locked) return
++        skin?.awake = true
++        welcome()
++    }
++
++    private fun sleep() {
++        slept = true
++        skin?.awake = false
+     }
+ 
+     private fun welcome() {
+@@ -194,6 +211,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         if (hiddenAt > 0 && SystemClock.elapsedRealtime() - hiddenAt > AWAY) skin?.toFirst()
+         val newScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+         scope = newScope
++        skin?.awake = true
+         guarded {
+             Glance.config.onEach { config -> guarded { setDesign(config.design) } }.launchIn(newScope)
+             GlanceCenter.get(context).state.onEach { state -> guarded { skin?.show(state) } }.launchIn(newScope)
+@@ -205,6 +223,7 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         if (scope == null) return
+         scope?.cancel()
+         scope = null
++        skin?.awake = false
+         hiddenAt = SystemClock.elapsedRealtime()
+         // Si se apaga y se prende rápido, Android puede no avisar.
+         if (context.getSystemService(PowerManager::class.java)?.isInteractive == false) slept = true
+@@ -223,11 +242,13 @@ internal class GlanceView(context: Context, private val previewMode: Boolean) :
+         val tall = usualHeight + (skin?.below ?: 0)
+         val room = MeasureSpec.getSize(heightMeasureSpec)
+         val width = MeasureSpec.getSize(widthMeasureSpec)
+-        val scale = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0 || room >= usualHeight) {
++        // Con el saludo no queda aire arriba: tiene que caber desde ahí hasta los puntos.
++        val needed = max(usualHeight, tall - air)
++        val scale = if (MeasureSpec.getMode(heightMeasureSpec) == MeasureSpec.UNSPECIFIED || room <= 0 || room >= needed) {
+             1f
+         } else {
+             // En pantallas bajitas se achica entero, igual que el de Lawnchair.
+-            room.toFloat() / usualHeight
++            room.toFloat() / needed
+         }
+         super.onMeasure(
+             MeasureSpec.makeMeasureSpec((width / scale).roundToInt(), MeasureSpec.EXACTLY),

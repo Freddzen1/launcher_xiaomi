@@ -24,6 +24,8 @@ Expresivo), tarjetas (ruta, linterna, calendario, lluvia, música, saludo, bater
 contadores de lo que falta abrir. Las ideas son de
 [Smartspacer](https://github.com/KieronQuinn/Smartspacer); el código es de aquí.
 
+- Los datitos salen de dos en dos, con el clima de primero, y los demás al deslizar (parche 32). Las
+  animaciones son cortas, salen solo cuando algo cambia y respetan las del celular si están apagadas.
 - Se ajusta en Ajustes → De un vistazo. En la última fila se vuelve al de Lawnchair.
 - Cada permiso se pide solo al prender lo que lo necesita. Sin él, esa parte no sale y nada más cambia.
 - El clima se lee del widget de la app de Google, escondido. A internet sale solo la lluvia por

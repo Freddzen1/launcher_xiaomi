@@ -1,3 +1,39 @@
+diff --git a/lawnchair/src/app/lawnchair/LawnchairLauncher.kt b/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
+index 6a6be28..c4d235c 100644
+--- a/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
++++ b/lawnchair/src/app/lawnchair/LawnchairLauncher.kt
+@@ -153,6 +153,11 @@ class LawnchairLauncher : QuickstepLauncher() {
+     }
+ 
+     private lateinit var colorScheme: ColorScheme
++    private val colorSchemeListener = object : ThemeProvider.ColorSchemeChangeListener {
++        override fun onColorSchemeChanged() {
++            runOnUiThread { if (!isDestroyed && !isFinishing) updateTheme() }
++        }
++    }
+     private var hasBackGesture = false
+ 
+     val gestureController by unsafeLazy { GestureController(this) }
+@@ -247,6 +252,11 @@ class LawnchairLauncher : QuickstepLauncher() {
+         }
+ 
+         colorScheme = themeProvider.colorScheme
++        if (!Utilities.ATLEAST_S) {
++            // launcher_xiaomi: desde Android 12 el sistema rehace la pantalla cuando cambian los colores
++            // del fondo; antes hay que hacerlo aquí, o quedan mezclados los de antes con los nuevos.
++            themeProvider.addListener(colorSchemeListener)
++        }
+ 
+         showQuickstepWarningIfNecessary()
+ 
+@@ -502,6 +512,7 @@ class LawnchairLauncher : QuickstepLauncher() {
+ 
+     override fun onDestroy() {
+         super.onDestroy()
++        themeProvider.removeListener(colorSchemeListener)
+         // Only actually closes if required, safe to call if not enabled
+         SmartspacerClient.close()
+     }
 diff --git a/lawnchair/src/app/lawnchair/allapps/views/SearchAppCard.kt b/lawnchair/src/app/lawnchair/allapps/views/SearchAppCard.kt
 index d542111..871c0cb 100644
 --- a/lawnchair/src/app/lawnchair/allapps/views/SearchAppCard.kt
@@ -73,29 +109,30 @@ index 74c9bed..497252c 100644
  internal class SearchPalette(context: Context) {
      val tone = ColorTokens.SearchTone.resolveColor(context)
 diff --git a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
-index 51c18f2..818e715 100644
+index 51c18f2..80e80e6 100644
 --- a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
 +++ b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
-@@ -93,7 +93,17 @@ object ColorTokens {
+@@ -93,7 +93,18 @@ object ColorTokens {
  
      @JvmField val AllAppsHeaderProtectionColor = DayNightColorToken(SurfaceContainerHighest, SurfaceContainerLow)
  
 -    @JvmField val AllAppsScrimColor = StaticColorToken(0x404040).setAlpha(.40f)
 +    // Fondo oscuro del cajón y de la búsqueda (launcher_xiaomi): el acento del tema casi negro, encima
-+    // del desenfoque. Con un fondo de pantalla claro cubre más, para que siga siendo oscuro.
++    // del desenfoque. Cubre más si el fondo de pantalla es claro, para que siga siendo oscuro, y donde
++    // no hay desenfoque, para que el dibujo nítido no estorbe.
 +    val AllAppsNight = Accent1_800.setLStar(8.0)
++    private val AllAppsNightCover = AllAppsNight.setAlpha(.66f)
 +
 +    @JvmField val AllAppsScrimColor = DayNightColorToken(
 +        StaticColorToken(0x404040).setAlpha(.40f),
-+        DarkTextColorToken(AllAppsNight.setAlpha(.36f), AllAppsNight.setAlpha(.60f)),
++        DarkTextColorToken(AllAppsNight.setAlpha(.36f), AllAppsNightCover),
 +    )
 +
-+    // Donde no hay desenfoque el fondo de pantalla se ve nítido: se tapa más para que no estorbe.
-+    @JvmField val AllAppsScrimColorNoBlur = DayNightColorToken(AllAppsScrimColor, AllAppsNight.setAlpha(.64f))
++    @JvmField val AllAppsScrimColorNoBlur = DayNightColorToken(AllAppsScrimColor, AllAppsNightCover)
  
      @JvmField val AllAppsTabBackground = DayNightColorToken(Neutral1_100, Neutral1_800.setLStar(22.0))
  
-@@ -135,13 +145,11 @@ object ColorTokens {
+@@ -135,13 +146,11 @@ object ColorTokens {
  
      @JvmField val SearchboxHighlightBlur = SearchboxHighlight.setAlpha(.54f)
  
@@ -112,7 +149,7 @@ index 51c18f2..818e715 100644
      ).setAlpha(.95f)
  
      @JvmField val SearchToneText = DayNightColorToken(Neutral1_900, Neutral1_50)
-@@ -152,15 +160,15 @@ object ColorTokens {
+@@ -152,15 +161,15 @@ object ColorTokens {
  
      @JvmField val SearchToneTitle = DayNightColorToken(Accent1_700, Accent1_100)
  
@@ -133,7 +170,7 @@ index 51c18f2..818e715 100644
  
      @JvmField val DotColor = Accent3_200
  
-@@ -222,11 +230,11 @@ object ColorTokens {
+@@ -222,11 +231,11 @@ object ColorTokens {
      // Material 3 Expressive
      @JvmField val ExpressiveAllApps = DayNightColorToken(Accent1_100, Accent1_800).setAlpha(0.5f)
  

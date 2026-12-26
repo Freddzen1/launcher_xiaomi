@@ -233,3 +233,17 @@ index 955bc30..a0ad84b 100644
          }
          return new ScrimColors(backgroundColor, /* foregroundColor */ Color.TRANSPARENT);
      }
+diff --git a/src/com/android/launcher3/allapps/AllAppsRecyclerView.java b/src/com/android/launcher3/allapps/AllAppsRecyclerView.java
+index 8acb08c..f5605e3 100644
+--- a/src/com/android/launcher3/allapps/AllAppsRecyclerView.java
++++ b/src/com/android/launcher3/allapps/AllAppsRecyclerView.java
+@@ -95,6 +95,9 @@ public class AllAppsRecyclerView extends FastScrollRecyclerView {
+         super(context, attrs, defStyleAttr);
+         mNumAppsPerRow = LauncherAppState.getIDP(context).numColumns;
+         mFastScrollHelper = new AllAppsFastScrollHelper(this);
++        // launcher_xiaomi: the focus highlight would lighten the whole list, leaving a step under the
++        // search bar.
++        setDefaultFocusHighlightEnabled(false);
+     }
+ 
+     /**

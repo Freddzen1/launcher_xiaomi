@@ -1,0 +1,4 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+<ImageView android:id="@+id/traffic_widget_map_image_1" android:layout_width="match_parent" android:layout_height="match_parent"/>
+<FrameLayout android:id="@+id/traffic_widget_loading_container" android:visibility="gone" android:layout_width="10dp" android:layout_height="10dp"/>
+<FrameLayout android:id="@+id/traffic_widget_permissions_container" android:visibility="gone" android:layout_width="10dp" android:layout_height="10dp"/></FrameLayout>

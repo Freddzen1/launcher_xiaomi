@@ -1,0 +1,4 @@
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+    <TextView android:id="@android:id/text1" android:layout_width="match_parent" android:layout_height="66dp" android:layout_gravity="center"
+        android:background="@drawable/pastilla" android:gravity="center_vertical" android:paddingLeft="20dp" android:text="Pregúntame" android:textColor="#ffeaddff" android:textSize="19sp"/>
+</FrameLayout>

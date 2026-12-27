@@ -880,3 +880,18 @@ index 1f3f9b6..5ff5fd8 100644
  /** «Clase: Cálculo» se muestra como «Cálculo». */
  internal fun eventTitle(raw: String?): String =
      raw.orEmpty().trim().replace(Regex("""^(clase|class)\s*:\s*""", RegexOption.IGNORE_CASE), "")
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+index 6bc763d..9a5698e 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/QuickstepLauncher.java
+@@ -1059,7 +1059,9 @@ public class QuickstepLauncher extends Launcher implements RecentsViewContainer,
+             return false;
+         }
+ 
+-        if (Utilities.ATLEAST_U) getOnBackAnimationCallback().onBackInvoked();
++        // launcher_xiaomi: antes de Android 14 la tecla llegaba hasta aquí y se perdía, y atrás no
++        // cerraba nada del inicio (el cajón, las carpetas, los menús).
++        onBackPressed();
+         return true;
+     }
+ 

@@ -1,0 +1,100 @@
+diff --git a/lawnchair/res/values/nova_glance_strings.xml b/lawnchair/res/values/nova_glance_strings.xml
+index 8b2601a..276a261 100644
+--- a/lawnchair/res/values/nova_glance_strings.xml
++++ b/lawnchair/res/values/nova_glance_strings.xml
+@@ -100,7 +100,7 @@
+     <string name="nova_glance_count_gmail">Número real, con permiso de Gmail</string>
+     <string name="nova_glance_gmail_why">Para saber cuántos correos tienes sin leer, Gmail pide un permiso propio y después eliges tu cuenta. Solo se lee cuántos hay, no los correos.</string>
+     <string name="nova_glance_sun">Salida y puesta del sol</string>
+-    <string name="nova_glance_sun_summary">Se calcula en tu celular</string>
++    <string name="nova_glance_sun_summary">Sale media hora antes y se va a los 4 minutos</string>
+     <string name="nova_glance_alarm">Próxima alarma</string>
+     <string name="nova_glance_alarm_summary">La de tu reloj</string>
+ 
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
+index 8e8cc86..c865ce5 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceCenter.kt
+@@ -52,7 +52,7 @@ internal class GlanceCenter private constructor(private val context: Context) {
+         }
+         .shareIn(scope, SharingStarted.WhileSubscribed(REST), replay = 1)
+ 
+-    /** Se encendió la pantalla con el inicio ya a la vista: puede que toque saludar. */
++    /** Se encendió la pantalla con el inicio ya a la vista: puede que toque saludar, o que sea la hora del sol. */
+     fun look() {
+         looks.value++
+     }
+@@ -71,7 +71,9 @@ internal class GlanceCenter private constructor(private val context: Context) {
+             on[GOOGLE] = guard { GlanceGoogle.watch(context, google, withSky, config.isOn(GlanceKind.GOOGLE)) }
+         }
+         if (place != null && (withSky || withRain)) on[WEATHER] = sources.weather(place, withSky, withRain)
+-        if (place != null && config.isOn(GlanceExtra.SUN)) on[GlanceExtra.SUN.id] = sources.sun(place)
++        if (place != null && config.isOn(GlanceExtra.SUN)) {
++            on[GlanceExtra.SUN.id] = looks.flatMapLatest { sources.sun(place) }
++        }
+         if (config.isOn(GlanceExtra.ALARM)) on[GlanceExtra.ALARM.id] = sources.alarm()
+         GlanceCounter.entries.filter { config.isOn(it) }.forEach { counter ->
+             on[counter.id] = guard { GlanceCounters.watch(context, counter, config) }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
+index d15163b..5154e3c 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceSources.kt
+@@ -113,12 +113,13 @@ internal class GlanceSources(private val context: Context) {
+         tap = { it.openWeather() },
+     )
+ 
++    /** El amanecer y el anochecer, solo cuando se acercan. */
+     fun sun(place: GlancePlace): Flow<GlancePiece> = minutes.map { now ->
+         GlancePiece(bit = sunBit(place, now))
+     }
+ 
+     private fun sunBit(place: GlancePlace, now: Long): GlanceBit? {
+-        val (at, rises) = SunTimes.next(now, place.latitude, place.longitude) ?: return null
++        val (at, rises) = SunTimes.near(now, place.latitude, place.longitude) ?: return null
+         return GlanceBit(
+             id = GlanceExtra.SUN.id,
+             icon = context.glanceIcon(R.drawable.nova_glance_sun),
+@@ -178,7 +179,7 @@ internal class GlanceSources(private val context: Context) {
+     /** La tarjeta del saludo, para el diseño Clásico. */
+     fun greeting(config: GlanceConfig): Flow<GlancePiece> = minutes.map { now ->
+         val part = greetingPart(now, GREETING_TIME) ?: return@map GlancePiece.EMPTY
+-        val sun = config.place?.let { SunTimes.next(now, it.latitude, it.longitude) }
++        val sun = config.place?.let { SunTimes.near(now, it.latitude, it.longitude) }
+         val detail = if (sun == null) {
+             DateFormat.format(DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), now)
+                 .toString().replaceFirstChar { it.uppercase() }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceTime.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceTime.kt
+index 5ff5fd8..b4a70ab 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceTime.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceTime.kt
+@@ -71,18 +71,23 @@ internal class SunTimes(val rise: Long, val set: Long) {
+             return SunTimes(millis(transit - half), millis(transit + half))
+         }
+ 
+-        /** El próximo: la salida o la puesta que sigue. El segundo valor dice si es la salida. */
+-        fun next(now: Long, latitude: Double, longitude: Double): Pair<Long, Boolean>? {
+-            val today = of(now, latitude, longitude) ?: return null
+-            if (now < today.rise) return today.rise to true
+-            if (now < today.set) return today.set to false
+-            return of(now + 24 * HOUR, latitude, longitude)?.let { it.rise to true }
+-        }
++        /**
++         * La salida o la puesta que está por llegar: desde media hora antes hasta cuatro minutos
++         * después, contados por la hora que se muestra. El segundo valor dice si es la salida.
++         */
++        fun near(now: Long, latitude: Double, longitude: Double): Pair<Long, Boolean>? =
++            listOf(now - 24 * HOUR, now, now + 24 * HOUR)
++                .mapNotNull { of(it, latitude, longitude) }
++                .flatMap { listOf(it.rise to true, it.set to false) }
++                .map { (at, rises) -> Pair(at - at % MINUTE, rises) }
++                .firstOrNull { (at, _) -> now >= at - BEFORE && now < at + AFTER }
+ 
+         private fun sine(degrees: Double) = sin(degrees * PI / 180)
+ 
+         private fun millis(julian: Double) = ((julian - UNIX_EPOCH) * DAY).roundToLong()
+ 
++        private const val BEFORE = 30 * MINUTE
++        private const val AFTER = 4 * MINUTE
+         private const val DAY = 86_400_000.0
+         private const val J2000 = 2451545.0
+         private const val UNIX_EPOCH = 2440587.5

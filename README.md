@@ -38,6 +38,8 @@ contadores de lo que falta abrir. Las ideas son de
 - En Galletas, cada datito tiene su propia forma, igual que en los ajustes (parche 37): el clima un solecito,
   el calendario un cuadrado redondeado, WhatsApp un trébol, Telegram una píldora, y así. La más puntiaguda
   es la de la linterna, que no lleva número.
+- La salida y la puesta del sol salen media hora antes de su hora y se van cuatro minutos después, en los
+  dos diseños (parche 38). El resto del día no aparecen.
 - Se ajusta en Ajustes → De un vistazo. En la última fila se vuelve al de Lawnchair.
 - Cada permiso se pide solo al prender lo que lo necesita. Sin él, esa parte no sale y nada más cambia.
 - El clima se lee del widget de la app de Google, escondido. A internet sale solo la lluvia por

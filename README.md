@@ -31,6 +31,9 @@ contadores de lo que falta abrir. Las ideas son de
   y solo si se ve; en ahorro de batería se queda quieto.
 - Arriba de las galletas va una sola línea: el saludo sale media hora desde la primera vez que se mira el
   inicio en la mañana (5:00), la tarde (12:00) y la noche (19:00), y después vuelve la fecha.
+- En Galletas, un evento del calendario es una galleta con los minutos que faltan (parche 36). Sale una hora
+  antes, se va diez minutos después de empezar y al tocarla crece ahí mismo con el nombre, la hora y el
+  lugar. Con música, el disco no se mueve y el clima pasa a la página siguiente.
 - Se ajusta en Ajustes → De un vistazo. En la última fila se vuelve al de Lawnchair.
 - Cada permiso se pide solo al prender lo que lo necesita. Sin él, esa parte no sale y nada más cambia.
 - El clima se lee del widget de la app de Google, escondido. A internet sale solo la lluvia por

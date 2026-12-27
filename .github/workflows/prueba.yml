@@ -25,9 +25,9 @@ jobs:
       matrix:
         include:
           # Con el ancho y la densidad de cada celular: J8, A03s y POCO F6 Pro.
-          - {android: 34, imagen: default, pantalla: 1440x3200x540, parte: sol, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: 29, imagen: default, pantalla: 720x1480x320, parte: sol, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: sol, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: 34, imagen: default, pantalla: 1440x3200x540, parte: solapagada, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: 29, imagen: default, pantalla: 720x1480x320, parte: solapagada, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: solapagada, guion: prueba/probar.py, dobles: prueba/dobles}
     steps:
       - uses: actions/checkout@v4
 

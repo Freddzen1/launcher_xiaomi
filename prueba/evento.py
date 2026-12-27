@@ -20,15 +20,21 @@ def calendario():
     return (re.findall(r"_id=(\d+)", sh(f"content query --uri {CAL}/calendars --projection _id:name")) or ["1"])[-1]
 
 
-def borrar(): sh(f"content delete --uri {CAL}/events")
+def borrar():
+    for u in (f"{CAL}/events?caller_is_syncadapter=true&account_name=p&account_type=LOCAL", f"{CAL}/events"):
+        r = sh(f"content delete --uri '{u}' --where '_id>0'").strip()
+        if r: print("borrar:", r[:300])
+    q = sh(f"content query --uri {CAL}/events --projection _id:title:deleted --where deleted=0").strip()
+    if "Row" in q: print("quedan eventos:", q[:300])
+    time.sleep(3)
 
 
 def crear(titulo, falta, lugar=None, dura=120, todo=False, espera_=3):
     """[falta]: segundos para que empiece."""
-    t = ahora() + falta; t -= t % 60 if falta > 120 else 0
+    t = ahora() + falta; t -= t % 60
     if todo: t = t // 86400 * 86400
     # Con espacios adentro, adb pasa todo por la consola del celular.
-    q = lambda s: "'" + s + "'"
+    q = lambda s: "'" + (s.replace(":", "\\:") if API >= 33 else s) + "'"
     print("evento:", titulo, falta, sh(f"content insert --uri {CAL}/events --bind calendar_id:i:{CALENDARIO} --bind title:s:{q(titulo)} --bind dtstart:l:{t}000 --bind dtend:l:{t + (86400 if todo else dura * 60)}000 --bind eventTimezone:s:{'UTC' if todo else 'America/Bogota'}"
                                      + (f" --bind eventLocation:s:{q(lugar)}" if lugar else "") + (" --bind allDay:i:1" if todo else "")).strip()[:200])
     time.sleep(espera_)
@@ -112,7 +118,7 @@ abre("otra vez"); sh(f"input swipe {W * 9 // 10} {H * 6 // 10} {W // 10} {H * 6 
 g = abre("abrir el evento"); c = cuadro()
 if g and c:
     print("quién abre eventos:", sh("cmd package resolve-activity --brief -a android.intent.action.VIEW -d content://com.android.calendar/events/1 -t vnd.android.cursor.item/event").split()[-1:])
-    sh(f"input tap {dp((c[1][0] + c[1][2]) // 2)} {dp((c[1][1] + c[1][3]) // 2)}"); time.sleep(5); r = sh("dumpsys activity activities | grep -m1 -iE 'ResumedActivity'").strip(); print("al tocar el cuadro:", r); foto("3_evento", ancho=300)
+    sh(f"input tap {dp((c[1][0] + c[1][2]) // 2)} {dp((c[1][1] + c[1][3]) // 2)}"); time.sleep(5); print("arranca:", *[l[-260:] for l in adb("logcat", "-d", "-v", "brief", "ActivityTaskManager:I", "ActivityManager:I", "*:S").splitlines() if "START" in l and "calendar" in l], sep="\n  "); r = sh("dumpsys activity activities | grep -m1 -iE 'ResumedActivity'").strip(); print("al tocar el cuadro:", r); foto("3_evento", ancho=300)
     if P in r: fallas.append("tocar el cuadro no abrió el evento")
 inicio(3); cerrado("volver del calendario"); cierres("abrir y cerrar")
 
@@ -145,8 +151,8 @@ borrar(); crear("Clase: algoritmos", 9 * 60); arriba2("7_nueve"); abre("sin luga
 sh("settings put system font_scale 1.3"); time.sleep(4); caso(); arriba2("7_letra_grande_cerrada"); abre("letra grande"); arriba2("7_letra_grande"); fuera(); time.sleep(1); sh("settings put system font_scale 1.0"); time.sleep(4); cierres("nombres")
 
 paso("8. Empieza con el cuadro abierto, y se va a los 10 minutos")
-borrar(); caso(); crear("Calculo", 75, "Aula virtual"); arriba2("8_un_minuto"); g = abre("a punto de empezar"); t = time.time()
-while time.time() - t < 100 and "Ya empezó" not in str(cuadro()): time.sleep(3)
+borrar(); caso(); crear("Calculo", 179, "Aula virtual"); arriba2("8_un_minuto"); g = abre("a punto de empezar"); t = time.time()
+while time.time() - t < 200 and "Ya empezó" not in str(cuadro()): time.sleep(3)
 c = cuadro(); print("al empezar:", c); arriba2("8_empieza")
 if not c or "Ya empezó" not in c[0]: fallas.append(f"al empezar no dice que ya empezó: {c}")
 fuera(); cerrado("ya empezó"); arriba2("8_ya"); abre("ya empezó", "Ya empezó"); sh(f"date @{ahora() + 660} >/dev/null"); t = time.time()
@@ -159,3 +165,15 @@ paso("9. El Clásico sigue igual, y los ajustes")
 borrar(); crear("Calculo", 30 * 60, "Aula virtual"); caso("CLASSIC"); espera("clásico", "Calculo en"); arriba2("9_clasico"); caso(); ajustes(4)
 if tocar("Datitos", 2, exacto=True): sh(f"input swipe {W // 2} {H * 70 // 100} {W // 2} {H * 50 // 100} 400"); time.sleep(1.5); foto("9_datitos", ancho=400); print(textos())
 cierres("ajustes")
+
+paso("10. Atrás en el cajón y en un menú")
+def cajon(): return any("apps_list_view" in (n.get("resource-id") or "") for n in pantalla())
+inicio(2)
+for _ in range(4):
+    sh(f"input swipe {W // 2} {H * 60 // 100} {W // 2} {H * 12 // 100} 350"); time.sleep(3)
+    if cajon(): break
+print("cajón abierto:", cajon()); foto("10_cajon", ancho=300); sh("input keyevent BACK"); time.sleep(3); print("después de atrás:", cajon()); foto("10_cajon_atras", ancho=300)
+if cajon(): fallas.append("atrás no cierra el cajón")
+inicio(2); sh(f"input swipe {W // 2} {H // 2} {W // 2} {H // 2} 900"); time.sleep(2); a = textos(); foto("10_menu", ancho=300); sh("input keyevent BACK"); time.sleep(2); b = textos(); print("menú:", a, "->", b)
+if a == b: fallas.append("atrás no cierra el menú")
+cierres("atrás")

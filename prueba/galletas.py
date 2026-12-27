@@ -72,7 +72,10 @@ paso("3. Quieto cuando no se ve")
 deslizar(1); arriba("3_otra_pagina"); quieto("sonando, en la otra página del vistazo")
 sh(f"input swipe {W // 10} {y} {W * 9 // 10} {y} 1200"); time.sleep(2); arriba("3_vuelve"); v = cuadros("otra vez a la vista", 5)
 if v[0] < 10: fallas.append("no volvió a girar al regresar a su página")
-sh(f"input swipe {W * 6 // 10} {H * 6 // 10} {W * 6 // 10} {H // 10} 200"); time.sleep(3); foto("3_cajon", ancho=300); quieto("sonando, con el cajón abierto", 3)
+for _ in range(4):
+    sh(f"input swipe {W // 2} {H * 60 // 100} {W // 2} {H * 12 // 100} 350"); time.sleep(3)
+    if any("apps_list_view" in (n.get("resource-id") or "") for n in pantalla()): break
+foto("3_cajon", ancho=300); quieto("sonando, con el cajón abierto", 3)
 inicio(3); v = cuadros("al cerrar el cajón", 5)
 if v[0] < 10: fallas.append("no volvió a girar al cerrar el cajón")
 ajustes(4); sh("am start -a android.settings.SETTINGS"); time.sleep(4); quieto("sonando, con otra app encima")

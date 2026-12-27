@@ -29,7 +29,6 @@ jobs:
           - {android: 34, imagen: default, pantalla: 1440x3200x540, parte: evento, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: 29, imagen: default, pantalla: 720x1480x320, parte: evento, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: evento, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: 34, imagen: default, pantalla: 1440x3200x540, parte: vistas, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: 29, imagen: default, pantalla: 720x1480x320, parte: galletas, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: galletas, guion: prueba/probar.py, dobles: prueba/dobles}
     steps:

@@ -41,7 +41,11 @@ contadores de lo que falta abrir. Las ideas son de
 ## Buscador del cajón
 
 El parche 29 rediseña el buscador: el cajón llega hasta el borde de arriba, todo va en un solo
-tono sacado del fondo de pantalla y lo único claro es lo que abre Enter.
+tono sacado del fondo de pantalla y solo resalta lo que abre Enter.
+
+El parche 35 lo pasa a oscuro cuando el celular está en tema oscuro: el desenfoque se queda, pero
+debajo de un velo casi negro del color del tema, y lo que abre Enter va en el acento oscuro. Con un
+fondo de pantalla claro, o donde no hay desenfoque, el velo tapa más.
 
 - Las apps van en tarjetas: la primera grande y las demás alrededor. Si es una sola, trae sus accesos directos.
 - El ícono se adapta a su tarjeta: si es temático se usa solo el dibujo; si no, va a todo color en forma de galleta.

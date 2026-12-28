@@ -1,26 +1,26 @@
 """Qué palabras usa de verdad el widget de Google: cada celular se para en una ciudad con otro cielo antes de pedir el clima."""
 G, M = "com.google.android.googlequicksearchbox", "prueba.mirador"
 NUM = int(re.sub(r"\D", "", PARTE))
-C = """asuan 24.09 32.90
-jartum 15.55 32.53
-alice_springs -23.70 133.88
-lahore 31.55 74.34
-piacenza 45.05 9.70
-patna 25.59 85.14
-quibdo 5.69 -76.66
-iquitos -3.75 -73.25
-cuiaba -15.60 -56.10
-goiania -16.68 -49.25
-antananarivo -18.91 47.54
-kota_bharu 6.13 102.24
-prince_rupert 54.31 -130.32
-legazpi 13.14 123.74
-aomori 40.82 140.74
-petropavlovsk 53.02 158.65
-valdez 61.13 -146.35
-nuuk 64.18 -51.72
-comodoro -45.86 -67.48
-cairns -16.92 145.77""".splitlines()[NUM - 1].split("|")
+C = """hokitika -42.72 170.97
+torshavn 62.01 -6.77
+galway 53.27 -9.05
+coruna 43.36 -8.41
+hilo 19.72 -155.08
+kuching 1.55 110.34
+manado 1.49 124.84
+jayapura -2.53 140.72
+libreville 0.39 9.45
+belem -1.46 -48.50
+cayena 4.93 -52.33
+puerto_montt -41.47 -72.94
+sitka 57.05 -135.33
+harare -17.83 31.05
+kigali -1.95 30.06
+cusco -13.53 -71.97
+santa_cruz -17.78 -63.18
+darwin -12.46 130.84
+chengdu 30.67 104.07
+zagreb 45.81 15.98""".splitlines()[NUM - 1].split("|")
 C = [c.split() for c in C]; aca = C[0]
 
 

@@ -1,3 +1,47 @@
+diff --git a/lawnchair/res/layout/search_container_all_apps.xml b/lawnchair/res/layout/search_container_all_apps.xml
+index 7496132..a240203 100644
+--- a/lawnchair/res/layout/search_container_all_apps.xml
++++ b/lawnchair/res/layout/search_container_all_apps.xml
+@@ -43,7 +43,7 @@
+             android:id="@+id/hint"
+             android:layout_width="fill_parent"
+             android:layout_height="fill_parent"
+-            android:layout_marginStart="38dp"
++            android:layout_marginStart="41dp"
+             android:layout_marginEnd="42dp"
+             android:clickable="false"
+             android:ellipsize="end"
+@@ -58,7 +58,7 @@
+             android:id="@+id/input"
+             android:layout_width="match_parent"
+             android:layout_height="match_parent"
+-            android:layout_marginStart="38dp"
++            android:layout_marginStart="41dp"
+             android:layout_marginEnd="42dp"
+             android:background="@android:color/transparent"
+             android:ellipsize="end"
+diff --git a/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt b/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt
+index 2e2a475..efd6489 100644
+--- a/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt
++++ b/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt
+@@ -389,7 +389,16 @@ fun LawnQsbUi(
+                     method = state.startIcon.method,
+                 ),
+                 contentDescription = state.startIcon.contentDescription,
+-                modifier = Modifier.size(24.dp),
++                modifier = if (state.startIcon.resId == R.drawable.ic_super_g_color) {
++                    // La G, igual de alta que el micrófono (launcher_xiaomi): llena el mismo espacio y se
++                    // achica lo que el micrófono trae de aire. El corrimiento la centra en la punta de la barra.
++                    Modifier
++                        .offset(x = 2.dp)
++                        .padding(dimensionResource(R.dimen.qsb_icon_padding))
++                        .fillMaxSize(20f / 24f)
++                } else {
++                    Modifier.size(24.dp)
++                },
+             )
+         }
+ 
 diff --git a/lawnchair/src/app/lawnchair/qsb/QsbIconUtil.kt b/lawnchair/src/app/lawnchair/qsb/QsbIconUtil.kt
 index fc57658..2b15a46 100644
 --- a/lawnchair/src/app/lawnchair/qsb/QsbIconUtil.kt

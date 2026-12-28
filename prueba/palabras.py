@@ -1,9 +1,26 @@
 """Qué palabras usa de verdad el widget de Google: cada celular se para en una ciudad con otro cielo antes de pedir el clima."""
 G, M = "com.google.android.googlequicksearchbox", "prueba.mirador"
 NUM = int(re.sub(r"\D", "", PARTE))
-C = ["tromso 69.65 18.96|murmansk 68.97 33.08|sapporo 43.06 141.35", "bergen 60.39 5.32|londres 51.5 -0.12|reikiavik 64.15 -21.94", "lusaka -15.42 28.28|darwin -12.46 130.84|kampala 0.35 32.58", "riad 24.71 46.67|el_cairo 30.04 31.24|dubai 25.2 55.27",
-     "delhi 28.61 77.21|lahore 31.55 74.34|milan 45.46 9.19", "kuala_lumpur 3.14 101.69|singapur 1.35 103.82|yakarta -6.21 106.85", "vancouver 49.28 -123.12|seattle 47.61 -122.33|portland 45.52 -122.67", "quito -0.18 -78.47|bogota 4.71 -74.07|manaos -3.12 -60.02",
-     "moscu 55.75 37.62|helsinki 60.17 24.94|estocolmo 59.33 18.06", "wellington -41.29 174.78|punta_arenas -53.16 -70.91|ushuaia -54.8 -68.3"][NUM - 1].split("|")
+C = """asuan 24.09 32.90
+jartum 15.55 32.53
+alice_springs -23.70 133.88
+lahore 31.55 74.34
+piacenza 45.05 9.70
+patna 25.59 85.14
+quibdo 5.69 -76.66
+iquitos -3.75 -73.25
+cuiaba -15.60 -56.10
+goiania -16.68 -49.25
+antananarivo -18.91 47.54
+kota_bharu 6.13 102.24
+prince_rupert 54.31 -130.32
+legazpi 13.14 123.74
+aomori 40.82 140.74
+petropavlovsk 53.02 158.65
+valdez 61.13 -146.35
+nuuk 64.18 -51.72
+comodoro -45.86 -67.48
+cairns -16.92 145.77""".splitlines()[NUM - 1].split("|")
 C = [c.split() for c in C]; aca = C[0]
 
 
@@ -27,7 +44,7 @@ def mira(k):
 
 for k in range(24):
     v = mira(k); print(k, int(time.time() - T0), "s", v)
-    if any("°" in x for x in v): print("GOOGLE DICE", v[-2:], "| en", aca); foto("widget", (0, .3, 1, .4), 500); break
+    if any("°" in x for x in v): print("GOOGLE DICE", v[-2:], "| en", aca, sh("date -u +%H:%M").strip()); foto("widget", (0, .3, 1, .4), 500); break
 for j, aca in enumerate(C[1:]):
     for k in range(3): v = mira(100 + j * 10 + k)
     print("GOOGLE DICE", v[-2:], "| después en", aca)

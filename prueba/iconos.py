@@ -13,7 +13,7 @@ def abajo(n):
     foto(f"{n}_inicio", 480); foto(f"{n}_barra", 1080, (0, .8, 1, .16))
 def todo(n):
     fondo("noche"); abajo(n); cajon(); foto(f"{n}_cajon", 480); foto(f"{n}_arriba", 1080, arriba)
-    barra(); foto(f"{n}_vacio", 1080, arriba); buscar("zorro"); foto(f"{n}_busca", 480); foto(f"{n}_escrito", 1080, arriba); foto(f"{n}_botones", 1080, (0, .4, 1, .3)); inicio(3); cierres(n)
+    barra(); foto(f"{n}_vacio", 1080, arriba); print("barra vacía:", [(x.get("text"), x.get("bounds")) for x in pantalla() if x.get("resource-id", "").endswith(":id/input")]); buscar("zorro"); foto(f"{n}_busca", 480); foto(f"{n}_escrito", 1080, arriba); foto(f"{n}_botones", 1080, (0, .4, 1, .3)); inicio(3); cierres(n)
 paso("oscuro"); todo("oscuro"); medidas("inicio")
 if API >= 30:
     for que, donde in (("Lens", "com.google.ar.lens"), ("voz|voice", "google")):

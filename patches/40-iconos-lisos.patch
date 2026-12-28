@@ -166,13 +166,14 @@ index fc57658..d942f18 100644
      THEME_BY_LAYER_ID,
 diff --git a/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt b/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt
 new file mode 100644
-index 0000000..570b983
+index 0000000..b390976
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt
-@@ -0,0 +1,196 @@
+@@ -0,0 +1,206 @@
 +package app.lawnchair.qsb
 +
 +import android.content.Context
++import android.graphics.Bitmap
 +import android.graphics.Canvas
 +import android.graphics.ColorFilter
 +import android.graphics.LinearGradient
@@ -180,7 +181,6 @@ index 0000000..570b983
 +import android.graphics.Paint
 +import android.graphics.Path
 +import android.graphics.PixelFormat
-+import android.graphics.RectF
 +import android.graphics.Shader
 +import android.graphics.SweepGradient
 +import android.graphics.drawable.Drawable
@@ -335,18 +335,28 @@ index 0000000..570b983
 +    )
 +}
 +
++/**
++ * Se pinta una sola vez en una imagen y después solo se copia: es más liviano que rehacer los degradados en
++ * cada cuadro, y hay tarjetas gráficas que se cierran con ellos (el emulador de Android 14).
++ */
 +private class SmoothGoogleIcon(private val art: Art, private val size: Int) : Drawable() {
-+    private var shade = 255
++    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
++    private var painted: Bitmap? = null
 +
 +    override fun draw(canvas: Canvas) {
 +        val area = bounds
 +        if (area.isEmpty) return
-+        // Las partes se montan una sobre otra: al desvanecerse se juntan primero para que no se note.
-+        val count = if (shade == 255) canvas.save() else canvas.saveLayerAlpha(RectF(area), shade)
-+        canvas.translate(area.left.toFloat(), area.top.toFloat())
-+        canvas.scale(area.width() / art.viewport, area.height() / art.viewport)
++        val image = painted?.takeIf { it.width == area.width() && it.height == area.height() }
++            ?: paintImage(area.width(), area.height()).also { painted = it }
++        canvas.drawBitmap(image, null, area, paint)
++    }
++
++    private fun paintImage(width: Int, height: Int): Bitmap {
++        val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
++        val canvas = Canvas(image)
++        canvas.scale(width / art.viewport, height / art.viewport)
 +        art.parts.forEach { canvas.drawPath(it.path, it.paint) }
-+        canvas.restoreToCount(count)
++        return image
 +    }
 +
 +    override fun getIntrinsicWidth() = size
@@ -354,12 +364,12 @@ index 0000000..570b983
 +    override fun getIntrinsicHeight() = size
 +
 +    override fun setAlpha(alpha: Int) {
-+        shade = alpha
++        paint.alpha = alpha
 +        invalidateSelf()
 +    }
 +
 +    override fun setColorFilter(colorFilter: ColorFilter?) {
-+        art.parts.forEach { it.paint.colorFilter = colorFilter }
++        paint.colorFilter = colorFilter
 +        invalidateSelf()
 +    }
 +

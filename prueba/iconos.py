@@ -16,8 +16,8 @@ def todo(n):
     barra(); foto(f"{n}_vacio", 1080, arriba); buscar("zorro"); foto(f"{n}_busca", 480); foto(f"{n}_escrito", 1080, arriba); foto(f"{n}_botones", 1080, (0, .4, 1, .3)); inicio(3); cierres(n)
 paso("oscuro"); todo("oscuro"); medidas("inicio")
 if API >= 30:
-    for que, donde in (("Lens", "com.google.ar.lens"), ("voz", "google")):
-        inicio(2); n = [x for x in pantalla() if que.lower() in (x.get("content-desc") or "").lower() and P in x.get("package", "")]
+    for que, donde in (("Lens", "com.google.ar.lens"), ("voz|voice", "google")):
+        inicio(2); n = [x for x in pantalla() if re.search(que, x.get("content-desc") or "", re.I) and P in x.get("package", "")]
         if not n: comprobar(f"está {que}", False); continue
         x0, y0, x1, y1 = map(int, re.findall(r"-?\d+", n[0].get("bounds"))); sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}"); time.sleep(3)
         comprobar(f"tocar {que} lo abre", donde in activa(), activa()); cierres(que)

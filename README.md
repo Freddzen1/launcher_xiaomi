@@ -56,6 +56,10 @@ El parche 35 lo pasa a oscuro cuando el celular está en tema oscuro: el desenfo
 debajo de un velo casi negro del color del tema, y lo que abre Enter va en el acento oscuro. Con un
 fondo de pantalla claro, o donde no hay desenfoque, el velo tapa más.
 
+El parche 39 lo lleva a casi negro, también con un color de tema muy vivo: el velo, la barra, las
+pestañas, las tarjetas y la placa de los íconos temáticos quedan con apenas el tinte del tema. Esa
+placa es una sola para todo el launcher, así que los íconos del inicio también cambian.
+
 - Las apps van en tarjetas: la primera grande y las demás alrededor. Si es una sola, trae sus accesos directos.
 - El ícono se adapta a su tarjeta: si es temático se usa solo el dibujo; si no, va a todo color en forma de galleta.
 - «Buscar en la web», «Buscar más apps» y los ajustes se quedan abajo y suben con el teclado.

@@ -1,0 +1,132 @@
+diff --git a/lawnchair/src/app/lawnchair/LawnchairProcessInitializer.kt b/lawnchair/src/app/lawnchair/LawnchairProcessInitializer.kt
+index 570a6c2..8d9224c 100644
+--- a/lawnchair/src/app/lawnchair/LawnchairProcessInitializer.kt
++++ b/lawnchair/src/app/lawnchair/LawnchairProcessInitializer.kt
+@@ -16,7 +16,7 @@ class LawnchairProcessInitializer(context: Context) : QuickstepProcessInitialize
+         ThemedIconDrawable.COLORS_LOADER = {
+             if (Utilities.isDarkTheme(it)) {
+                 intArrayOf(
+-                    ColorTokens.Accent2_800.resolveColor(it),
++                    nightPlate(it),
+                     ColorTokens.Accent1_200.resolveColor(it),
+                 )
+             } else {
+@@ -28,4 +28,16 @@ class LawnchairProcessInitializer(context: Context) : QuickstepProcessInitialize
+         }
+         super.init(context)
+     }
++
++    // launcher_xiaomi: la placa casi negra del cajón. Oscurecer el color cuesta y cada ícono lo pide,
++    // así que se guarda el último junto con el color del que salió.
++    @Volatile
++    private var lastPlate = 0 to 0
++
++    private fun nightPlate(context: Context): Int {
++        val source = ColorTokens.Accent2_800.resolveColor(context)
++        val last = lastPlate
++        if (last.first == source) return last.second
++        return ColorTokens.NightPlate.resolveColor(context).also { lastPlate = source to it }
++    }
+ }
+diff --git a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorToken.kt b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorToken.kt
+index 6610b9f..315ed7d 100644
+--- a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorToken.kt
++++ b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorToken.kt
+@@ -11,6 +11,7 @@ import app.lawnchair.theme.toAndroidColor
+ import com.android.launcher3.R
+ import com.android.launcher3.util.Themes
+ import com.androidinternal.graphics.cam.Cam
++import com.androidinternal.graphics.cam.CamUtils
+ import dev.kdrag0n.colorkt.Color
+ import dev.kdrag0n.monet.theme.ColorScheme
+ 
+@@ -111,6 +112,20 @@ data class SetLStarColorToken(
+     }
+ }
+ 
++/** Deja el color igual o menos vivo, nunca más, para que un acento fuerte no tiña lo oscuro (launcher_xiaomi). */
++data class LimitChromaColorToken(
++    private val token: ColorToken,
++    private val chroma: Float,
++) : ColorToken {
++
++    override fun resolve(context: Context, scheme: ColorScheme, uiColorMode: UiColorMode): Color {
++        val color = token.resolveColor(context, scheme, uiColorMode)
++        val cam = Cam.fromInt(color)
++        if (cam.chroma <= chroma) return AndroidColor(color)
++        return AndroidColor(Cam.getInt(cam.hue, chroma, CamUtils.lstarFromInt(color)))
++    }
++}
++
+ class WithContextColorToken(
+     private val token: ColorToken,
+     private val transform: ColorToken.(Context) -> ColorToken,
+diff --git a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokenUtils.kt b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokenUtils.kt
+index 12e8dcf..489ac0f 100644
+--- a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokenUtils.kt
++++ b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokenUtils.kt
+@@ -5,6 +5,7 @@ import app.lawnchair.preferences.PreferenceManager
+ 
+ fun ColorToken.setAlpha(alpha: Float) = SetAlphaColorToken(this, alpha)
+ fun ColorToken.setLStar(lStar: Double) = SetLStarColorToken(this, lStar)
++fun ColorToken.limitChroma(chroma: Float) = LimitChromaColorToken(this, chroma)
+ fun ColorToken.withContext(transform: ColorToken.(Context) -> ColorToken) = WithContextColorToken(this, transform)
+ inline fun ColorToken.withPreferences(
+     crossinline transform: ColorToken.(PreferenceManager) -> ColorToken,
+diff --git a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
+index 80e80e6..9878596 100644
+--- a/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
++++ b/lawnchair/src/app/lawnchair/theme/color/tokens/ColorTokens.kt
+@@ -91,17 +91,20 @@ object ColorTokens {
+ 
+     @JvmField val TextColorSecondary = DayNightColorToken(StaticColorToken(0xde000000), Neutral2_200)
+ 
+-    @JvmField val AllAppsHeaderProtectionColor = DayNightColorToken(SurfaceContainerHighest, SurfaceContainerLow)
++    // Fondo oscuro del cajón y de la búsqueda (launcher_xiaomi): casi negro, con apenas el tinte del
++    // tema, encima del desenfoque. Cubre más si el fondo de pantalla es claro, para que siga siendo
++    // oscuro, y donde no hay desenfoque, para que el dibujo nítido no estorbe.
++    val AllAppsNight = Accent1_800.limitChroma(16f).setLStar(1.0)
++    private val AllAppsNightCover = AllAppsNight.setAlpha(.92f)
+ 
+-    // Fondo oscuro del cajón y de la búsqueda (launcher_xiaomi): el acento del tema casi negro, encima
+-    // del desenfoque. Cubre más si el fondo de pantalla es claro, para que siga siendo oscuro, y donde
+-    // no hay desenfoque, para que el dibujo nítido no estorbe.
+-    val AllAppsNight = Accent1_800.setLStar(8.0)
+-    private val AllAppsNightCover = AllAppsNight.setAlpha(.66f)
++    // Placa de los íconos temáticos, y lo que va encima de ese fondo: la barra, las pestañas y las tarjetas.
++    @JvmField val NightPlate = Accent2_800.setLStar(8.0)
++
++    @JvmField val AllAppsHeaderProtectionColor = DayNightColorToken(SurfaceContainerHighest, AllAppsNight)
+ 
+     @JvmField val AllAppsScrimColor = DayNightColorToken(
+         StaticColorToken(0x404040).setAlpha(.40f),
+-        DarkTextColorToken(AllAppsNight.setAlpha(.36f), AllAppsNightCover),
++        DarkTextColorToken(AllAppsNight.setAlpha(.82f), AllAppsNightCover),
+     )
+ 
+     @JvmField val AllAppsScrimColorNoBlur = DayNightColorToken(AllAppsScrimColor, AllAppsNightCover)
+@@ -150,7 +153,7 @@ object ColorTokens {
+     // que en oscuro es el mismo acento, también oscuro.
+     @JvmField val SearchTone = DayNightColorToken(
+         Accent2_100.setLStar(98.0),
+-        Accent2_800.setLStar(18.0),
++        NightPlate,
+     ).setAlpha(.95f)
+ 
+     @JvmField val SearchToneText = DayNightColorToken(Neutral1_900, Neutral1_50)
+@@ -161,13 +164,13 @@ object ColorTokens {
+ 
+     @JvmField val SearchToneTitle = DayNightColorToken(Accent1_700, Accent1_100)
+ 
+-    @JvmField val SearchMain = DayNightColorToken(Accent1_200, Accent1_700)
++    @JvmField val SearchMain = DayNightColorToken(Accent1_200, Accent1_800.setLStar(15.0))
+ 
+     @JvmField val SearchMainText = DayNightColorToken(Accent1_900, Accent1_100)
+ 
+     @JvmField val SearchMainTextSoft = DayNightColorToken(Accent1_700, Accent1_200)
+ 
+-    @JvmField val SearchMainShape = DayNightColorToken(Accent1_100, Accent1_800)
++    @JvmField val SearchMainShape = DayNightColorToken(Accent1_100, NightPlate)
+ 
+     @JvmField val SearchMainGlyph = DayNightColorToken(Accent1_800, Accent1_200)
+ 

@@ -13,7 +13,7 @@ permissions:
   actions: read
 
 concurrency:
-  group: prueba
+  group: prueba-comparar
   cancel-in-progress: true
 
 jobs:
@@ -24,16 +24,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          # Con el ancho y la densidad de cada celular: J8, A03s y POCO F6 Pro.
-          - {android: 29, imagen: default, parte: iconos, pantalla: 720x1480x320, vez: 1}
-          - {android: 34, imagen: google_apis, parte: iconos, pantalla: 720x1600x300, vez: 1}
-          - {android: nuevo, imagen: google_apis, parte: iconos, pantalla: 1440x3200x540, vez: 1}
-          - {android: 29, imagen: default, parte: usar, pantalla: 720x1480x320, vez: 1}
-          - {android: 34, imagen: google_apis, parte: pestanas, pantalla: 1080x2400x420, vez: 1}
-          - {android: 34, imagen: google_apis, parte: resultados, pantalla: 720x1600x300, vez: 1}
-          - {android: nuevo, imagen: google_apis, parte: usar, pantalla: 1440x3200x540, vez: 1}
-          - {android: nuevo, imagen: google_apis, parte: usar, pantalla: 1440x3200x540, vez: 2}
-          - {android: nuevo, imagen: google_apis, parte: fondos, pantalla: 1440x3200x540, vez: 1}
+          # Enter apenas se termina de escribir: la versión anterior y la nueva.
+          - {android: nuevo, imagen: google_apis, parte: enter, pantalla: 1440x3200x540, vez: 1, apk: 52202966401}
+          - {android: nuevo, imagen: google_apis, parte: enter, pantalla: 1440x3200x540, vez: 2, apk: 52202966401}
+          - {android: nuevo, imagen: google_apis, parte: enter, pantalla: 1440x3200x540, vez: 3, apk: 52202966401}
+          - {android: nuevo, imagen: google_apis, parte: enter, pantalla: 1440x3200x540, vez: 1, apk: 52222710426}
+          - {android: nuevo, imagen: google_apis, parte: enter, pantalla: 1440x3200x540, vez: 2, apk: 52222710426}
+          - {android: nuevo, imagen: google_apis, parte: enter, pantalla: 1440x3200x540, vez: 3, apk: 52222710426}
     steps:
       - uses: actions/checkout@v4
 
@@ -47,7 +44,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow apk.yml --branch "$GITHUB_REF_NAME" --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          id=${{ matrix.apk }}
           echo "compilación $id"
           gh run download "$id" -R "$GITHUB_REPOSITORY" -n lawnchair-poco-final -D apk
           ls -la apk; unzip -l apk/*.apk | grep "lib/" | awk '{print $4}'

@@ -15,11 +15,25 @@ fallas = []
 dp = lambda v: int(v * D / 160)
 
 
+def trabado():
+    """Si adb no contesta, dice si se trabó el emulador entero o solo el launcher, y corta."""
+    def c(x):
+        try: return subprocess.run(x, shell=True, capture_output=True, timeout=20, text=True, errors="replace").stdout.strip()
+        except subprocess.TimeoutExpired: return "sin respuesta"
+    for x in ("uptime", "ps -eo pcpu,etime,stat,comm --sort=-pcpu | head -6", "free -m | head -2", "adb devices", "adb shell echo vivo", "adb emu avd status"):
+        print("  ?", x, "->", c(x))
+    if c("adb shell echo vivo") != "vivo":
+        subprocess.run("adb kill-server; sleep 2; adb start-server; timeout 40 adb wait-for-device", shell=True, capture_output=True)
+        v = c("adb shell echo vivo"); print("  ? después de reiniciar adb ->", v)
+        if v != "vivo": print("FALLA: el emulador entero no responde"); os._exit(3)
+        print(c("adb logcat -d -t 400 '*:W' | grep -i 'anr\\|watchdog\\|fatal\\|lawnchair\\|surfaceflinger\\|hwui' | tail -40"))
+
+
 def adb(*a, check=False, bytes_=False, t=60):
     try:
         r = subprocess.run(["adb", *a], capture_output=True, timeout=t)
     except subprocess.TimeoutExpired:
-        print("tardó demasiado:", " ".join(a)[:120]); return b"" if bytes_ else ""
+        print("tardó demasiado:", " ".join(a)[:120]); trabado(); return b"" if bytes_ else ""
     if bytes_: return r.stdout
     out = (r.stdout + r.stderr).decode(errors="replace")
     if check: print("  $", " ".join(a)[:140], "->", out.strip()[:300])

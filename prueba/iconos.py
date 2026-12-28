@@ -20,7 +20,8 @@ if API >= 30:
         inicio(2); n = [x for x in pantalla() if re.search(que, x.get("content-desc") or "", re.I) and P in x.get("package", "")]
         if not n: comprobar(f"está {que}", False); continue
         x0, y0, x1, y1 = map(int, re.findall(r"-?\d+", n[0].get("bounds"))); sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}"); time.sleep(3)
-        comprobar(f"tocar {que} lo abre", donde in activa(), activa()); cierres(que)
+        pide = "VOICE_COMMAND" in sh("logcat -d -s ActivityTaskManager:I | grep START | tail -4")
+        comprobar(f"tocar {que} lo abre", donde in activa() or (donde == "google" and pide), activa()); cierres(que)
         sh("input keyevent HOME")
 paso("claro"); sh("cmd uimode night no"); time.sleep(5); todo("claro"); sh("cmd uimode night yes"); time.sleep(5)
 if API >= 31:

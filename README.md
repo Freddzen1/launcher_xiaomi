@@ -20,7 +20,7 @@ que aparece su inicio, un servicio de accesibilidad abre Lawnchair encima.
 ## «De un vistazo» propio
 
 Los parches 27 y 28 ponen uno propio en lugar del de Lawnchair, con dos diseños (Clásico y
-Galletas), tarjetas (ruta, linterna, calendario, lluvia, música, saludo, batería y más) y
+Galletas), tarjetas (ruta, linterna, calendario, música, saludo, batería y más) y
 contadores de lo que falta abrir. Las ideas son de
 [Smartspacer](https://github.com/KieronQuinn/Smartspacer); el código es de aquí.
 
@@ -42,9 +42,14 @@ contadores de lo que falta abrir. Las ideas son de
   dos diseños (parche 38). El resto del día no aparecen.
 - Se ajusta en Ajustes → De un vistazo. En la última fila se vuelve al de Lawnchair.
 - Cada permiso se pide solo al prender lo que lo necesita. Sin él, esa parte no sale y nada más cambia.
-- El clima se lee del widget de la app de Google, escondido. A internet sale solo la lluvia por
-  hora (y el clima en los celulares sin esa app), de [Open-Meteo](https://open-meteo.com) (CC BY
-  4.0): va la ubicación aproximada de la ciudad que se elige a mano.
+- El clima se lee del widget de la app de Google, escondido; en un celular sin esa app no sale. Nada de
+  esto se conecta a internet por su cuenta (parche 41).
+- Los íconos del clima son 16, en pixel art y dibujados aquí (parche 41). Cuál toca sale de las palabras con
+  que Google describe su foto, en español o en inglés; si no se entienden, queda la foto de Google. Se mueven
+  diez segundos cada vez que se vuelve a ver el inicio, a 20 cuadros por segundo, y luego descansan; en
+  ahorro de batería o sin las animaciones del celular no se mueven.
+- La ciudad sirve para saber dónde está el sol, y se elige de una lista que viene en el launcher: todas las de
+  Ecuador y las grandes del mundo. Los datos son de [GeoNames](https://www.geonames.org) (CC BY 4.0).
 - De los mensajes se lee solo cuántos hay.
 
 ## Buscador del cajón

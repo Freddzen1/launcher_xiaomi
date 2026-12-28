@@ -110,7 +110,7 @@ c = caja()[0]
 def pasa(): sh(f"input swipe {W * 9 // 10} {(c[1] + c[3]) // 2} {W // 10} {(c[1] + c[3]) // 2} 700") if c else deslizar(1); time.sleep(1.5)
 pasa(); print("otra página:", "no se lee en Android 10" if API < 30 else textos(dp(190))); time.sleep(12); print("en otra página, procesador:", vuelta())
 if not REAL: clima("Algo que no conozco"); time.sleep(3); print("  lo mismo, con la foto de Google:", vuelta()); clima("Lluvia")
-hoja("5_otra"); time.sleep(11); pasa(); r = banda("5_de_vuelta", 9, cada=2, donde=c); hoja("5_vuelta"); movio("al volver a su página", r, 0, 5, True); cierres("páginas")
+hoja("5_otra"); time.sleep(11); y = (c[1] + c[3]) // 2 if c else dp(80); sh(f"input swipe {W // 10} {y} {W * 9 // 10} {y} 700"); time.sleep(.6); r = banda("5_de_vuelta", 9, cada=2, donde=c); hoja("5_vuelta"); movio("al volver a su página", r, 0, 5, True); cierres("páginas")
 
 paso("6. El Clásico")
 caso("CLASSIC", tarjetas=("greeting",), cuentas=("weather",)); time.sleep(3 if not REAL else 12); foto("6_clasico", ancho=720); print(textos(dp(190)))

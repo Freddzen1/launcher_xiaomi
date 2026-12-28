@@ -25,12 +25,19 @@ jobs:
       matrix:
         include:
           # Con el ancho y la densidad de cada celular: J8, A03s y POCO F6 Pro.
-          - {android: 34, imagen: default, pantalla: 1440x3200x540, parte: clima, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: 29, imagen: default, pantalla: 720x1480x320, parte: clima, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: clima, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: 34, imagen: default, pantalla: 1440x3200x540, parte: pagina, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: 29, imagen: default, pantalla: 720x1480x320, parte: pagina, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: pagina, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras1, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras2, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras3, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras4, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras5, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras6, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras7, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras8, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras9, guion: prueba/probar.py, dobles: prueba/dobles}
+          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras10, guion: prueba/probar.py, dobles: prueba/dobles}
     steps:
       - uses: actions/checkout@v4
 

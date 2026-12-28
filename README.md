@@ -61,7 +61,9 @@ pestañas, las tarjetas y la placa de los íconos temáticos quedan con apenas e
 placa es una sola para todo el launcher, así que los íconos del inicio también cambian.
 
 El parche 40 funde en un degradado los colores de la G, el micrófono y Lens, con los mismos tonos del
-tema, y sube la G al alto del micrófono en la barra del inicio, el cajón y la búsqueda.
+tema, y sube la G al alto del micrófono en la barra del inicio, el cajón y la búsqueda. Además, la
+barra del inicio cambia de color junto con el tema, y en pantallas angostas el texto de la barra vacía
+termina en puntos antes del micrófono.
 
 - Las apps van en tarjetas: la primera grande y las demás alrededor. Si es una sola, trae sus accesos directos.
 - El ícono se adapta a su tarjeta: si es temático se usa solo el dibujo; si no, va a todo color en forma de galleta.

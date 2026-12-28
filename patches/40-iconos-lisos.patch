@@ -20,6 +20,49 @@ index 7496132..a240203 100644
              android:layout_marginEnd="42dp"
              android:background="@android:color/transparent"
              android:ellipsize="end"
+diff --git a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+index 82da27c..17eb8bd 100644
+--- a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
++++ b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+@@ -19,6 +19,7 @@ import android.view.ViewTreeObserver
+ import android.view.animation.DecelerateInterpolator
+ import android.widget.FrameLayout
+ import android.widget.TextView
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableFloatStateOf
+ import androidx.compose.runtime.mutableStateOf
+@@ -30,6 +31,7 @@ import androidx.core.view.ViewCompat
+ import androidx.core.view.isGone
+ import androidx.core.view.isInvisible
+ import androidx.core.view.isVisible
++import androidx.core.view.updateLayoutParams
+ import androidx.core.widget.addTextChangedListener
+ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+ import androidx.lifecycle.lifecycleScope
+@@ -124,6 +126,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+         bgAlphaAnimator.addUpdateListener { updateBgAlpha() }
+ 
+         hint = ViewCompat.requireViewById(this, R.id.hint)
++        val hintMarginEnd = (hint.layoutParams as MarginLayoutParams).marginEnd
+ 
+         input = ViewCompat.requireViewById(this, R.id.input)
+         input.setTextColor(ColorTokens.SearchToneText.resolveColor(context))
+@@ -177,6 +180,14 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+                     showLens = lensIntent != null,
+                 )
+ 
++                // El texto de la barra vacía termina antes del micrófono y Lens (launcher_xiaomi).
++                val endIcons = state.endIcons.count { it.visible }
++                LaunchedEffect(endIcons) {
++                    hint.updateLayoutParams<MarginLayoutParams> {
++                        marginEnd = hintMarginEnd + (endIcons - 1).coerceAtLeast(0) * resources.getDimensionPixelSize(R.dimen.qsb_icon_width)
++                    }
++                }
++
+                 // Un solo color para todo el buscador, escribas o no (launcher_xiaomi).
+                 val backgroundColor = ColorTokens.SearchTone.resolveColor(context)
+ 
 diff --git a/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt b/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt
 index 2e2a475..efd6489 100644
 --- a/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt
@@ -59,16 +102,17 @@ index fc57658..2b15a46 100644
      }.mutate()
 diff --git a/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt b/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt
 new file mode 100644
-index 0000000..dd5cfa3
+index 0000000..570b983
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt
-@@ -0,0 +1,198 @@
+@@ -0,0 +1,196 @@
 +package app.lawnchair.qsb
 +
 +import android.content.Context
 +import android.graphics.Canvas
 +import android.graphics.ColorFilter
 +import android.graphics.LinearGradient
++import android.graphics.Matrix
 +import android.graphics.Paint
 +import android.graphics.Path
 +import android.graphics.PixelFormat
@@ -129,28 +173,30 @@ index 0000000..dd5cfa3
 +
 +private fun part(data: String, shader: Shader) = Part(PathParser.createPathFromPathData(data), Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader })
 +
-+/** Degradado que da la vuelta a un punto: grados desde la derecha, en el sentido del reloj, y su color. */
++/**
++ * Degradado que da la vuelta a un punto: grados desde la derecha, en el sentido del reloj, y su color.
++ * El primero y el último van en un hueco del dibujo: ahí se juntan los extremos, y en Android 10 se ve una raya.
++ */
 +private fun sweep(x: Float, y: Float, vararg stops: Pair<Float, Int>): Shader = SweepGradient(
 +    x,
 +    y,
 +    IntArray(stops.size) { stops[it].second },
-+    FloatArray(stops.size) { stops[it].first / 360f },
-+)
++    FloatArray(stops.size) { (stops[it].first - stops[0].first) / 360f },
++).apply { setLocalMatrix(Matrix().apply { setRotate(stops[0].first, x, y) }) }
 +
 +private fun googleG(colors: SmoothColors) = with(colors) {
 +    Art(
 +        24f,
 +        part(
-+            "M23.3,10H12V14.51H18.47C18.18,15.99 17.33,17.24 16.07,18.09C14.99,18.81 13.62,19.25 12,19.25" +
++            "M23.47,13H18.6L18.47,14.51C18.18,15.99 17.33,17.24 16.07,18.09C14.99,18.81 13.62,19.25 12,19.25" +
 +                "C8.87,19.25 6.22,17.14 5.27,14.29C5.02,13.57 4.89,12.8 4.89,12C4.89,11.2 5.03,10.43 5.27,9.71" +
 +                "C6.22,6.86 8.87,4.75 12,4.75C13.77,4.75 15.35,5.36 16.6,6.55L20.02,3.13C17.95,1.19 15.24,0 12,0" +
 +                "C7.31,0 3.26,2.7 1.29,6.62C0.47,8.24 0,10.06 0,12C0,13.94 0.47,15.76 1.29,17.38" +
-+                "C3.26,21.3 7.31,24 12,24C15.24,24 17.95,22.92 19.93,21.09C22.19,19 23.49,15.92 23.49,12.27" +
-+                "C23.49,11.48 23.42,10.73 23.3,10Z",
++                "C3.26,21.3 7.31,24 12,24C15.24,24 17.95,22.92 19.93,21.09C22.02,19.16 23.33,16.36 23.47,13Z",
 +            sweep(
 +                12f,
 +                12f,
-+                0f to primary,
++                -20f to primary,
 +                52f to primary,
 +                80f to secondarySoft,
 +                104f to secondary,
@@ -159,13 +205,11 @@ index 0000000..dd5cfa3
 +                163f to tertiary,
 +                206f to tertiary,
 +                243f to quaternary,
-+                330f to quaternary,
-+                330f to primary,
-+                360f to primary,
++                340f to quaternary,
 +            ),
 +        ),
-+        // La barrita llega hasta el centro, donde el degradado gira muy cerrado: va de un solo color.
-+        part("M12,10H20V14.51H12Z", primary),
++        // La barrita llega hasta el centro, donde el degradado gira muy cerrado: va aparte y de un solo color.
++        part("M12,10H23.3C23.42,10.73 23.49,11.48 23.49,12.27C23.49,13.04 23.44,13.79 23.33,14.51H12Z", primary),
 +    )
 +}
 +
@@ -180,7 +224,7 @@ index 0000000..dd5cfa3
 +            sweep(
 +                12f,
 +                12f,
-+                0f to quaternary,
++                -90f to quaternary,
 +                40f to quaternary,
 +                74f to secondarySoft,
 +                92f to secondary,
@@ -188,8 +232,6 @@ index 0000000..dd5cfa3
 +                118f to secondarySoft,
 +                160f to tertiary,
 +                270f to tertiary,
-+                270f to quaternary,
-+                360f to quaternary,
 +            ),
 +        ),
 +        part(
@@ -204,8 +246,7 @@ index 0000000..dd5cfa3
 +    val frame = sweep(
 +        96f,
 +        104f,
-+        0f to tertiary,
-+        4f to tertiary,
++        12f to secondarySoft,
 +        24f to secondarySoft,
 +        36f to secondary,
 +        56f to secondary,
@@ -215,7 +256,7 @@ index 0000000..dd5cfa3
 +        200f to primary,
 +        286f to primary,
 +        322f to tertiary,
-+        360f to tertiary,
++        372f to tertiary,
 +    )
 +    Art(
 +        192f,

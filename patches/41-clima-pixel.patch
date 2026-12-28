@@ -7337,7 +7337,7 @@ index a2cbabb..c933dc3 100644
          )
      }
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
-index 7c93ab5..b202989 100644
+index 7c93ab5..8eebc6d 100644
 --- a/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceModel.kt
 @@ -29,18 +29,25 @@ internal class GlanceBit(
@@ -7356,7 +7356,7 @@ index 7c93ab5..b202989 100644
 -    val picture: GlanceIcon? = null,
 -    val sky: Sky = Sky.CLOUD,
 -    val tap: GlanceTap = { it.openWeather() },
-+    /** La foto que trae Google: sale si no se entiende cómo dice que está el cielo. */
++    /** La foto que trae Google. */
 +    private val picture: GlanceIcon,
 +    private val sky: Sky?,
 +    /** Google ya dijo que es de día. */
@@ -7367,14 +7367,14 @@ index 7c93ab5..b202989 100644
 +    /** Lo mismo, con el sol o la luna que toca a esa hora. */
 +    fun at(night: Boolean) = GlanceSky(temperature, unit, label, picture, sky?.at(night && !day), day, tap)
 +
-+    /** [shadow]: si va encima del fondo de pantalla. */
-+    fun icon(shadow: Boolean): GlanceIcon =
-+        if (sky == null) picture else GlanceIcon(PixelSky(sky, shadow), sky, tinted = false)
++    /** Nuestro dibujo si es [pixel], o la foto de Google, también si no se entiende cómo está el cielo. */
++    fun icon(pixel: Boolean): GlanceIcon =
++        if (sky == null || !pixel) picture else GlanceIcon(PixelSky(sky), sky, tinted = false)
  }
  
  /** Lo que se ve de un evento cercano en el diseño Galletas: su galleta y los detalles al tocarla. */
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
-index 390a14a..c4f66f4 100644
+index 390a14a..cfa8b0e 100644
 --- a/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceMotion.kt
 @@ -6,6 +6,8 @@ import android.content.Context
@@ -7530,21 +7530,12 @@ index 390a14a..c4f66f4 100644
      }
  }
  
-@@ -248,6 +327,8 @@ internal class GlanceChunk(
-     private var key: Any? = null
- 
-     init {
-+        // La sombra del clima se sale un poquito del ícono.
-+        clipChildren = false
-         image?.let { add(it, iconSize, iconSize) }
-         add(roll, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT, if (image == null) 0 else gap)
-         show(bit, moves = false)
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePixels.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePixels.kt
 new file mode 100644
-index 0000000..a5304a7
+index 0000000..4a2c18e
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePixels.kt
-@@ -0,0 +1,572 @@
+@@ -0,0 +1,554 @@
 +package app.lawnchair.nova.glance
 +
 +import android.graphics.Bitmap
@@ -7573,20 +7564,11 @@ index 0000000..a5304a7
 + * píxel: por eso el movimiento sale suave y los cuadritos siguen parejos. El dibujo no se mueve
 + * solo: quien lo muestra le va diciendo cuánto tiempo pasó.
 + */
-+internal class PixelSky(
-+    private val sky: Sky,
-+    /** Con una sombra suave detrás, para que se lea encima del fondo de pantalla. */
-+    private val shadow: Boolean,
-+) : Drawable() {
++internal class PixelSky(private val sky: Sky) : Drawable() {
 +
 +    private var time = sky.start
 +    private var pad: PixelPad? = null
 +    private val paint = Paint().apply { isFilterBitmap = false }
-+    private val shade = Paint().apply {
-+        isFilterBitmap = false
-+        colorFilter = PorterDuffColorFilter(Color.BLACK, PorterDuff.Mode.SRC_IN)
-+        alpha = 34
-+    }
 +
 +    /** Pasa ese tiempo. Si nada cambió de lugar, no hay que volver a dibujar. */
 +    fun advance(seconds: Float) {
@@ -7605,12 +7587,6 @@ index 0000000..a5304a7
 +        }
 +        val left = (bounds.left + (bounds.width() - ready.side) / 2).toFloat()
 +        val top = (bounds.top + (bounds.height() - ready.side) / 2).toFloat()
-+        if (shadow) {
-+            val step = side / 19f
-+            for (index in SHADOW.indices step 2) {
-+                canvas.drawBitmap(ready.picture, left + SHADOW[index] * step, top + SHADOW[index + 1] * step, shade)
-+            }
-+        }
 +        canvas.drawBitmap(ready.picture, left, top, paint)
 +    }
 +
@@ -7627,9 +7603,6 @@ index 0000000..a5304a7
 +
 +    companion object {
 +        const val GRID = 16
-+
-+        /** Hacia dónde se corre cada capa de la sombra, en dp. */
-+        private val SHADOW = floatArrayOf(0f, 0.3f, -0.7f, 0.7f, 0.7f, 0.7f, 0f, 1.1f, 0f, 1.7f)
 +    }
 +}
 +
@@ -8334,7 +8307,7 @@ index 57022e7..b7ee313 100644
              }
              Text(
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
-index 55d0a2c..7cd5c50 100644
+index 55d0a2c..edf0f32 100644
 --- a/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
 +++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceSkins.kt
 @@ -14,12 +14,14 @@ import android.widget.FrameLayout
@@ -8378,8 +8351,8 @@ index 55d0a2c..7cd5c50 100644
 +            peek.awake = value
 +        }
 +
-+    /** Si el clima va encima del fondo de pantalla, sin nada detrás. */
-+    protected open val bare = false
++    /** Si el clima sale con nuestro dibujo en pixel art, o con la foto de Google. */
++    protected open val pixel = true
  
      fun toFirst() = pager.toFirst()
  
@@ -8388,7 +8361,7 @@ index 55d0a2c..7cd5c50 100644
              sky != null -> GlanceBit(
                  id = GlanceBit.SKY,
 -                icon = sky.icon(dp(20f)),
-+                icon = sky.icon(shadow = bare),
++                icon = sky.icon(pixel),
                  text = "${sky.temperature}°" + if (withUnit) sky.unit else "",
                  label = sky.label,
                  tap = sky.tap,
@@ -8396,25 +8369,10 @@ index 55d0a2c..7cd5c50 100644
      GlanceSkin(context, previewMode, before, after) {
  
      private val textStart = before + dp(MARGIN)
-+    override val bare = true
++    override val pixel = false
  
      init {
          addView(pager, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT))
-@@ -267,10 +283,12 @@ internal class ClassicSkin(context: Context, previewMode: Boolean, before: Int,
-             context,
-             bit,
-             peek,
--            iconSize = dp(17.8f),
-+            iconSize = dp(if (bit.id == GlanceBit.SKY) 19f else 17.8f),
-             gap = dp(4.4f),
-             paint = { icon ->
--                DoubleShadowIconDrawable(icon.copyDrawable(), context).also { if (icon.tinted) it.setTint(textColor) }
-+                // El del clima trae su propia sombra, que se mueve con él.
-+                icon.drawable as? PixelSky
-+                    ?: DoubleShadowIconDrawable(icon.copyDrawable(), context).also { if (icon.tinted) it.setTint(textColor) }
-             },
-             text = { text(R.layout.nova_glance_text, 14f, textColor) },
-         ).apply { stretch = roll }
 diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceSky.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceSky.kt
 new file mode 100644
 index 0000000..af2b746

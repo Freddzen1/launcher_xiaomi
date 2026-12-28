@@ -44,8 +44,9 @@ contadores de lo que falta abrir. Las ideas son de
 - Cada permiso se pide solo al prender lo que lo necesita. Sin él, esa parte no sale y nada más cambia.
 - El clima se lee del widget de la app de Google, escondido; en un celular sin esa app no sale. Nada de
   esto se conecta a internet por su cuenta (parche 41).
-- Los íconos del clima son 16, en pixel art y dibujados aquí (parche 41). Cuál toca sale de las palabras con
-  que Google describe su foto, en español o en inglés; si no se entienden, queda la foto de Google. Se mueven
+- En Galletas, los íconos del clima son 16, en pixel art y dibujados aquí (parche 41). Cuál toca sale de las
+  palabras con que Google describe su foto, en español o en inglés; si no se entienden, queda la foto de
+  Google. El Clásico usa siempre la foto de Google. Los de pixel art se mueven
   diez segundos cada vez que se vuelve a ver el inicio, a 20 cuadros por segundo, y luego descansan; en
   ahorro de batería o sin las animaciones del celular no se mueven.
 - La ciudad sirve para saber dónde está el sol, y se elige de una lista que viene en el launcher: todas las de

@@ -1,0 +1,431 @@
+diff --git a/lawnchair/res/layout/search_container_all_apps.xml b/lawnchair/res/layout/search_container_all_apps.xml
+index 7496132..a240203 100644
+--- a/lawnchair/res/layout/search_container_all_apps.xml
++++ b/lawnchair/res/layout/search_container_all_apps.xml
+@@ -43,7 +43,7 @@
+             android:id="@+id/hint"
+             android:layout_width="fill_parent"
+             android:layout_height="fill_parent"
+-            android:layout_marginStart="38dp"
++            android:layout_marginStart="41dp"
+             android:layout_marginEnd="42dp"
+             android:clickable="false"
+             android:ellipsize="end"
+@@ -58,7 +58,7 @@
+             android:id="@+id/input"
+             android:layout_width="match_parent"
+             android:layout_height="match_parent"
+-            android:layout_marginStart="38dp"
++            android:layout_marginStart="41dp"
+             android:layout_marginEnd="42dp"
+             android:background="@android:color/transparent"
+             android:ellipsize="end"
+diff --git a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+index 82da27c..e190c13 100644
+--- a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
++++ b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+@@ -9,6 +9,7 @@ import android.provider.SearchRecentSuggestions
+ import android.text.Selection
+ import android.text.SpannableStringBuilder
+ import android.text.Spanned.SPAN_POINT_MARK
++import android.text.TextUtils
+ import android.text.method.TextKeyListener
+ import android.text.style.ForegroundColorSpan
+ import android.util.AttributeSet
+@@ -19,6 +20,7 @@ import android.view.ViewTreeObserver
+ import android.view.animation.DecelerateInterpolator
+ import android.widget.FrameLayout
+ import android.widget.TextView
++import androidx.compose.runtime.LaunchedEffect
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableFloatStateOf
+ import androidx.compose.runtime.mutableStateOf
+@@ -82,6 +84,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+     ViewTreeObserver.OnGlobalLayoutListener {
+ 
+     private lateinit var hint: TextView
++    private var emptyText = ""
++    private var endIconsOverInput = 0
+     private lateinit var input: FallbackSearchInputView
+     private lateinit var qsbShell: ComposeView
+ 
+@@ -128,6 +132,9 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+         input = ViewCompat.requireViewById(this, R.id.input)
+         input.setTextColor(ColorTokens.SearchToneText.resolveColor(context))
+         input.setHintTextColor(ColorTokens.SearchToneTextSoft.resolveColor(context))
++        input.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
++            if (right - left != oldRight - oldLeft) input.post { fitEmptyText() }
++        }
+ 
+         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
+ 
+@@ -177,6 +184,13 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+                     showLens = lensIntent != null,
+                 )
+ 
++                val endIcons = state.endIcons.count { it.visible }
++                LaunchedEffect(endIcons) {
++                    // Al lado del texto ya hay sitio para un ícono; los demás van encima de él.
++                    endIconsOverInput = (endIcons - 1).coerceAtLeast(0) * resources.getDimensionPixelSize(R.dimen.qsb_icon_width)
++                    fitEmptyText()
++                }
++
+                 // Un solo color para todo el buscador, escribas o no (launcher_xiaomi).
+                 val backgroundColor = ColorTokens.SearchTone.resolveColor(context)
+ 
+@@ -264,11 +278,12 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+ 
+         input.onFocusChangeListener = { _, hasFocus ->
+             if (hasFocus) {
+-                if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
+-                    input.setHint(R.string.all_apps_device_search_hint)
++                emptyText = if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
++                    resources.getString(R.string.all_apps_device_search_hint)
+                 } else {
+-                    input.setHint(R.string.all_apps_search_bar_hint)
++                    resources.getString(R.string.all_apps_search_bar_hint)
+                 }
++                fitEmptyText()
+ 
+                 if (isDirectFocus) {
+                     if (input.text.toString().isEmpty()) {
+@@ -293,7 +308,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+                     animatePadding(sidePadding(false))
+                 }
+                 focusedResultTitle = ""
+-                input.setHint("")
++                emptyText = ""
++                fitEmptyText()
+                 hint.text = ""
+             }
+ 
+@@ -401,6 +417,16 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+         onAppsUpdated()
+     }
+ 
++    /**
++     * Pone el texto de la barra vacía y, si no cabe antes del micrófono y Lens, lo termina en puntos
++     * (launcher_xiaomi): en pantallas angostas se montaba en ellos.
++     */
++    private fun fitEmptyText() {
++        val room = input.width - input.totalPaddingStart - input.totalPaddingEnd - endIconsOverInput
++        val text = if (room > 0) TextUtils.ellipsize(emptyText, input.paint, room.toFloat(), TextUtils.TruncateAt.END) else emptyText
++        if (!TextUtils.equals(text, input.hint)) input.hint = text
++    }
++
+     private fun updateHint() {
+         val inputString = input.text.toString()
+         val inputLowerCase = inputString.lowercase(Locale.getDefault())
+diff --git a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
+index 44b48a5..69e6645 100644
+--- a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
++++ b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
+@@ -93,7 +93,7 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
+                         val style = buildQsbStyle(
+                             context = LocalContext.current,
+                             themed = themed,
+-                            backgroundColor = getHotseatBackgroundColor(context, themed),
++                            backgroundColor = themeColorsVersion().let { getHotseatBackgroundColor(context, themed) },
+                             backgroundAlpha = prefs.hotseatQsbAlpha.observeAsState().value,
+                             cornerRadius = prefs.hotseatQsbCornerRadius.observeAsState().value,
+                             // Use light color as strokeColor is a static color that doesn't use darkColor
+diff --git a/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt b/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt
+index 2e2a475..efd6489 100644
+--- a/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt
++++ b/lawnchair/src/app/lawnchair/qsb/LawnQsbUi.kt
+@@ -389,7 +389,16 @@ fun LawnQsbUi(
+                     method = state.startIcon.method,
+                 ),
+                 contentDescription = state.startIcon.contentDescription,
+-                modifier = Modifier.size(24.dp),
++                modifier = if (state.startIcon.resId == R.drawable.ic_super_g_color) {
++                    // La G, igual de alta que el micrófono (launcher_xiaomi): llena el mismo espacio y se
++                    // achica lo que el micrófono trae de aire. El corrimiento la centra en la punta de la barra.
++                    Modifier
++                        .offset(x = 2.dp)
++                        .padding(dimensionResource(R.dimen.qsb_icon_padding))
++                        .fillMaxSize(20f / 24f)
++                } else {
++                    Modifier.size(24.dp)
++                },
+             )
+         }
+ 
+diff --git a/lawnchair/src/app/lawnchair/qsb/QsbIconUtil.kt b/lawnchair/src/app/lawnchair/qsb/QsbIconUtil.kt
+index fc57658..d942f18 100644
+--- a/lawnchair/src/app/lawnchair/qsb/QsbIconUtil.kt
++++ b/lawnchair/src/app/lawnchair/qsb/QsbIconUtil.kt
+@@ -5,10 +5,15 @@ import android.graphics.drawable.Drawable
+ import android.graphics.drawable.LayerDrawable
+ import androidx.annotation.DrawableRes
+ import androidx.compose.runtime.Composable
++import androidx.compose.runtime.DisposableEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.graphics.painter.Painter
+ import androidx.compose.ui.platform.LocalContext
+ import androidx.core.content.res.ResourcesCompat
++import app.lawnchair.theme.ThemeProvider
+ import app.lawnchair.theme.color.tokens.ColorTokens
+ import com.android.launcher3.R
+ import com.google.accompanist.drawablepainter.rememberDrawablePainter
+@@ -27,6 +32,10 @@ fun setThemedIconResource(
+     themed: Boolean,
+     method: ThemingMethod = ThemingMethod.THEME_BY_LAYER_ID,
+ ): Drawable {
++    if (themed && method == ThemingMethod.THEME_BY_LAYER_ID) {
++        smoothGoogleIcon(context, resId)?.let { return it }
++    }
++
+     val drawable = requireNotNull(ResourcesCompat.getDrawable(context.resources, resId, context.theme)) {
+         "Unable to resolve icon drawable for resId=$resId"
+     }.mutate()
+@@ -75,12 +84,33 @@ fun rememberThemedIconPainter(
+     method: ThemingMethod = ThemingMethod.THEME_BY_LAYER_ID,
+ ): Painter {
+     val context = LocalContext.current
+-    val drawable = remember(context, resId, themed, method) {
++    val drawable = remember(context, resId, themed, method, themeColorsVersion()) {
+         setThemedIconResource(context, resId, themed, method)
+     }
+     return rememberDrawablePainter(drawable)
+ }
+ 
++/**
++ * Cambia cada vez que cambian los colores del tema (launcher_xiaomi). Quien la lee se vuelve a dibujar:
++ * la barra del inicio se quedaba con los colores del fondo de pantalla anterior.
++ */
++@Composable
++internal fun themeColorsVersion(): Int {
++    val context = LocalContext.current
++    var version by remember { mutableIntStateOf(0) }
++    DisposableEffect(context) {
++        val provider = ThemeProvider.INSTANCE.get(context)
++        val listener = object : ThemeProvider.ColorSchemeChangeListener {
++            override fun onColorSchemeChanged() {
++                version++
++            }
++        }
++        provider.addListener(listener)
++        onDispose { provider.removeListener(listener) }
++    }
++    return version
++}
++
+ enum class ThemingMethod {
+     TINT,
+     THEME_BY_LAYER_ID,
+diff --git a/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt b/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt
+new file mode 100644
+index 0000000..b390976
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/qsb/SmoothGoogleIcon.kt
+@@ -0,0 +1,206 @@
++package app.lawnchair.qsb
++
++import android.content.Context
++import android.graphics.Bitmap
++import android.graphics.Canvas
++import android.graphics.ColorFilter
++import android.graphics.LinearGradient
++import android.graphics.Matrix
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.PixelFormat
++import android.graphics.Shader
++import android.graphics.SweepGradient
++import android.graphics.drawable.Drawable
++import androidx.annotation.DrawableRes
++import androidx.core.graphics.ColorUtils
++import androidx.core.graphics.PathParser
++import app.lawnchair.theme.color.tokens.ColorTokens
++import com.android.launcher3.R
++
++/**
++ * Los íconos de Google de la barra, lisos (launcher_xiaomi): los mismos cuatro colores del tema,
++ * fundidos en un degradado en vez de salir en pedazos. Da null si [resId] no es uno de ellos.
++ */
++internal fun smoothGoogleIcon(context: Context, @DrawableRes resId: Int): Drawable? {
++    val art = when (resId) {
++        R.drawable.ic_super_g_color -> googleG(SmoothColors(context))
++        R.drawable.ic_mic_color -> mic(SmoothColors(context))
++        R.drawable.ic_lens_color -> lens(SmoothColors(context))
++        else -> return null
++    }
++    return SmoothGoogleIcon(art, (context.resources.displayMetrics.density * SIZE).toInt())
++}
++
++/** Tamaño de los tres íconos, en dp. */
++private const val SIZE = 24f
++
++private class SmoothColors(context: Context) {
++    val primary = ColorTokens.QsbIconTintPrimary.resolveColor(context)
++    val secondary = ColorTokens.QsbIconTintSecondary.resolveColor(context)
++    val tertiary = ColorTokens.QsbIconTintTertiary.resolveColor(context)
++    val quaternary = ColorTokens.QsbIconTintQuaternary.resolveColor(context)
++
++    /** El segundo color pasa por aquí antes de fundirse con otro, para que la mezcla no se vea sucia. */
++    val secondarySoft = ColorUtils.blendARGB(secondary, quaternary, .25f)
++
++    /** Lo que va suelto en el centro: del primer color a casi el cuarto. */
++    fun core(x0: Float, y0: Float, x1: Float, y1: Float): Shader = LinearGradient(
++        x0,
++        y0,
++        x1,
++        y1,
++        intArrayOf(primary, primary, ColorUtils.blendARGB(primary, quaternary, .35f), ColorUtils.blendARGB(primary, quaternary, .8f)),
++        floatArrayOf(0f, .33f, .68f, 1f),
++        Shader.TileMode.CLAMP,
++    )
++}
++
++/** Un dibujo: el lado de la cuadrícula en la que está escrito y sus partes, de atrás para adelante. */
++private class Art(val viewport: Float, vararg val parts: Part)
++
++private class Part(val path: Path, val paint: Paint)
++
++private fun part(data: String, color: Int) = Part(PathParser.createPathFromPathData(data), Paint(Paint.ANTI_ALIAS_FLAG).apply { this.color = color })
++
++private fun part(data: String, shader: Shader) = Part(PathParser.createPathFromPathData(data), Paint(Paint.ANTI_ALIAS_FLAG).apply { this.shader = shader })
++
++/**
++ * Degradado que da la vuelta a un punto: grados desde la derecha, en el sentido del reloj, y su color.
++ * El primero y el último van en un hueco del dibujo: ahí se juntan los extremos, y en Android 10 se ve una raya.
++ */
++private fun sweep(x: Float, y: Float, vararg stops: Pair<Float, Int>): Shader = SweepGradient(
++    x,
++    y,
++    IntArray(stops.size) { stops[it].second },
++    FloatArray(stops.size) { (stops[it].first - stops[0].first) / 360f },
++).apply { setLocalMatrix(Matrix().apply { setRotate(stops[0].first, x, y) }) }
++
++private fun googleG(colors: SmoothColors) = with(colors) {
++    Art(
++        24f,
++        part(
++            "M23.47,13H18.6L18.47,14.51C18.18,15.99 17.33,17.24 16.07,18.09C14.99,18.81 13.62,19.25 12,19.25" +
++                "C8.87,19.25 6.22,17.14 5.27,14.29C5.02,13.57 4.89,12.8 4.89,12C4.89,11.2 5.03,10.43 5.27,9.71" +
++                "C6.22,6.86 8.87,4.75 12,4.75C13.77,4.75 15.35,5.36 16.6,6.55L20.02,3.13C17.95,1.19 15.24,0 12,0" +
++                "C7.31,0 3.26,2.7 1.29,6.62C0.47,8.24 0,10.06 0,12C0,13.94 0.47,15.76 1.29,17.38" +
++                "C3.26,21.3 7.31,24 12,24C15.24,24 17.95,22.92 19.93,21.09C22.02,19.16 23.33,16.36 23.47,13Z",
++            sweep(
++                12f,
++                12f,
++                -20f to primary,
++                52f to primary,
++                80f to secondarySoft,
++                104f to secondary,
++                122f to secondary,
++                133f to secondarySoft,
++                163f to tertiary,
++                206f to tertiary,
++                243f to quaternary,
++                340f to quaternary,
++            ),
++        ),
++        // La barrita llega hasta el centro, donde el degradado gira muy cerrado: va aparte y de un solo color.
++        part("M12,10H23.3C23.42,10.73 23.49,11.48 23.49,12.27C23.49,13.04 23.44,13.79 23.33,14.51H12Z", primary),
++    )
++}
++
++private fun mic(colors: SmoothColors) = with(colors) {
++    Art(
++        24f,
++        part("M11,18.7H13V22H11Z", secondary),
++        // El arco es como la mitad de abajo de la G: el segundo color queda donde nace el pie.
++        part(
++            "M7,12H5C5,13.93 5.78,15.68 7.05,16.95C8.32,18.21 10.07,19 12.01,19C15.88,19 18.99,15.86 18.99,12H16.99" +
++                "C16.99,14.76 14.76,17 12,17C10.62,17 9.37,16.44 8.46,15.53C7.56,14.63 7,13.38 7,12Z",
++            sweep(
++                12f,
++                12f,
++                -90f to quaternary,
++                40f to quaternary,
++                74f to secondarySoft,
++                92f to secondary,
++                104f to secondary,
++                118f to secondarySoft,
++                160f to tertiary,
++                270f to tertiary,
++            ),
++        ),
++        part(
++            "M12,15C13.66,15 14.99,13.66 14.99,12L15,5C15,3.34 13.66,2 12,2C10.34,2 9,3.34 9,5V12C9,13.66 10.34,15 12,15Z",
++            core(12f, 2f, 12f, 15f),
++        ),
++    )
++}
++
++private fun lens(colors: SmoothColors) = with(colors) {
++    // El marco y el punto comparten el mismo giro, para que los colores sigan de una parte a la otra.
++    val frame = sweep(
++        96f,
++        104f,
++        12f to secondarySoft,
++        24f to secondarySoft,
++        36f to secondary,
++        56f to secondary,
++        88f to secondarySoft,
++        118f to quaternary,
++        160f to quaternary,
++        200f to primary,
++        286f to primary,
++        322f to tertiary,
++        372f to tertiary,
++    )
++    Art(
++        192f,
++        part(
++            "M112,24H80L68,40H56.8C38.69,40 24,54.69 24,72.8V92H40V74C40,64.29 47.2,56 56,56H136" +
++                "C144.8,56 152,64.29 152,74V104H168V72.8C168,54.69 153.31,40 135.2,40H124Z" +
++                "M24,135.2C24,153.31 38.69,168 56.8,168H96V152L55.9,151.9C47.1,151.9 40,143.71 40,134V116H24Z" +
++                "M128.07,144a16,16 0,1 1,32 0a16,16 0,1 1,-32 0Z",
++            frame,
++        ),
++        part("M72.07,104a24,24 0,1 1,48 0a24,24 0,1 1,-48 0Z", core(80f, 82f, 114f, 128f)),
++    )
++}
++
++/**
++ * Se pinta una sola vez en una imagen y después solo se copia: es más liviano que rehacer los degradados en
++ * cada cuadro, y hay tarjetas gráficas que se cierran con ellos (el emulador de Android 14).
++ */
++private class SmoothGoogleIcon(private val art: Art, private val size: Int) : Drawable() {
++    private val paint = Paint(Paint.FILTER_BITMAP_FLAG)
++    private var painted: Bitmap? = null
++
++    override fun draw(canvas: Canvas) {
++        val area = bounds
++        if (area.isEmpty) return
++        val image = painted?.takeIf { it.width == area.width() && it.height == area.height() }
++            ?: paintImage(area.width(), area.height()).also { painted = it }
++        canvas.drawBitmap(image, null, area, paint)
++    }
++
++    private fun paintImage(width: Int, height: Int): Bitmap {
++        val image = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
++        val canvas = Canvas(image)
++        canvas.scale(width / art.viewport, height / art.viewport)
++        art.parts.forEach { canvas.drawPath(it.path, it.paint) }
++        return image
++    }
++
++    override fun getIntrinsicWidth() = size
++
++    override fun getIntrinsicHeight() = size
++
++    override fun setAlpha(alpha: Int) {
++        paint.alpha = alpha
++        invalidateSelf()
++    }
++
++    override fun setColorFilter(colorFilter: ColorFilter?) {
++        paint.colorFilter = colorFilter
++        invalidateSelf()
++    }
++
++    @Deprecated("Deprecated in Java")
++    override fun getOpacity() = PixelFormat.TRANSLUCENT
++}

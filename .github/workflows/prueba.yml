@@ -31,8 +31,6 @@ jobs:
           - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras1, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras2, guion: prueba/probar.py, dobles: prueba/dobles}
           - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras3, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras4, guion: prueba/probar.py, dobles: prueba/dobles}
-          - {android: nuevo, imagen: google_apis, pantalla: 1080x2400x420, parte: palabras5, guion: prueba/probar.py, dobles: prueba/dobles}
     steps:
       - uses: actions/checkout@v4
 

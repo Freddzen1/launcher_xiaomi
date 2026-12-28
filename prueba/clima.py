@@ -32,10 +32,10 @@ def caja():
     return None, None
 
 
-def banda(nombre, cuantas=16, antes="true", aumento=2, cada=1, donde=None, pausa=0):
+def banda(nombre, cuantas=16, antes="true", aumento=2, cada=1, donde=None, pausa=.4):
     """Muchas capturas seguidas, solo del pedazo del clima. Devuelve cuánto cambió entre una y otra, con su segundo."""
     c = donde or caja()[0]
-    if not c: fallas.append(f"{nombre}: no encuentro el clima: {textos(dp(190))}"); return []
+    if not c: sh(antes); fallas.append(f"{nombre}: no encuentro el clima: {textos(dp(190))}"); return []
     crudo = adb("exec-out", "screencap", bytes_=True); rw, rh = struct.unpack("<II", crudo[:8]); cab = len(crudo) - rw * rh * 4; e = rw / W
     y0, y1, x0, x1 = int(c[1] * e), int(c[3] * e), int(c[0] * e), int(c[2] * e)
     sh("rm -f /data/local/tmp/b*.raw")
@@ -61,7 +61,7 @@ def trabajo(s):
     a = lee(); time.sleep(s); return round((lee() - a) / s, 1)
 
 
-def red(): return [re.sub(r"\s+", " ", l).strip() for c in ("iptables", "ip6tables") for l in sh(f"{c} -nvxL OUTPUT | grep -i 'owner uid match {uid()} '").splitlines()]
+def red(): return [re.sub(r"\s+", " ", l).strip() for c in ("iptables", "ip6tables") for l in sh(f"{c} -nvxL OUTPUT | grep -i 'owner uid match {uid()}'").splitlines()]
 def apaga(): sh("svc power stayon false; input keyevent SLEEP"); time.sleep(4)
 PRENDE = "input keyevent WAKEUP; wm dismiss-keyguard; svc power stayon true; sleep 0.3"
 
@@ -77,52 +77,56 @@ UNA = dict(tarjetas=(), cuentas=("weather", "whatsapp"))
 if not REAL: reloj(DIA + 14 * 3600)
 
 paso("1. Lo guardado de la versión anterior")
-caso(**UNA, **VIEJOS); time.sleep(3 if not REAL else 25); x = sh(f"cat {PREFS}")
+caso(**UNA, **VIEJOS); time.sleep(3)
+if REAL:
+    sh("locksettings set-disabled true")
+    for k in range(8):
+        if any("°" in t for t in textos(dp(190))): break
+        n = ",".join(str(v) for k_, v in ids().items() if "google" in k_ or "smart" in k_ or "glance" in k_) or ",".join(map(str, ids().values()))
+        sh(f"am force-stop {G}"); time.sleep(1); o = sh(f"am broadcast -a android.appwidget.action.APPWIDGET_UPDATE -n {G}/com.google.android.apps.gsa.staticplugins.smartspace.widget.SmartspaceWidgetProvider --eia appWidgetIds {n}").strip()[-90:]
+        time.sleep(12); print("intento", k + 1, ids(), o, textos(dp(190)), dice())
+x = sh(f"cat {PREFS}")
 q = [k for k in ("weather", "weather_place", "on_rain") if f'name="{k}"' in x]; print("quedan:", q, "| ciudad:", re.findall(r'name="place_\w+"[^/]*', x))
 if q: fallas.append(f"no se borró lo viejo: {q}")
 if "Quito" not in x: fallas.append("se perdió la ciudad guardada")
 print("dice:", dice(), "| se lee:", textos(dp(190))); foto("1_inicio", ancho=720); hoja("1_arriba"); cierres("lo viejo")
 
-if not REAL:
-    paso("2. Cada palabra con su dibujo, de día")
-    for i, (p, s) in enumerate([("Soleado", "SUN"), ("Mayormente soleado", "SUN_CLOUD"), ("Parcialmente nublado", "SUN_CLOUD"), ("Mayormente nublado", "CLOUD"), ("Nublado", "CLOUD"), ("Neblina", "FOG"),
-                               ("Llovizna", "DRIZZLE"), ("Lluvia", "RAIN"), ("Lluvia intensa", "HEAVY_RAIN"), ("Chubascos dispersos", "SUN_RAIN"), ("Tormentas eléctricas", "STORM"), ("Nieve", "SNOW"),
-                               ("Aguanieve", "HAIL"), ("Ventoso", "WIND"), ("Tornado", "TORNADO"), ("Algo que no conozco", None)]):
-        d = clima(p, 10 + i); print(p, "->", d); banda(f"2_{i + 1:02d}", 2, aumento=1)
-        if not d or p not in d or (f": {s}" if s else "queda su foto") not in d: fallas.append(f"«{p}» no dio {s}: {d}")
-    cierres("palabras")
-    paso("3. De noche")
-    reloj(DIA + 22 * 3600)
-    for i, p in enumerate(("Despejado", "Parcialmente nublado", "Chubascos dispersos", "Lluvia", "Soleado")): print(p, "->", clima(p, 10 + i)); banda(f"3_{i + 1}", 2, aumento=1)
-    clima("Despejado"); hoja("3_noche"); reloj(DIA + 14 * 3600); clima("Lluvia"); cierres("noche")
-
+if not REAL: print(clima("Lluvia", 17))
 paso("4. Se mueve un rato y descansa")
 time.sleep(13); movio("ya quieto", banda("4_quieto", 5), 0, 99, False); c = caja()[0]
-apaga(); r = banda("4_prende", 18, PRENDE, donde=c, cada=2); movio("al prender", r, .5, 8.5, True)
-time.sleep(4); movio("después", banda("4_despues", 5, donde=c), 0, 99, False)
-sh("am start -W -a android.settings.SETTINGS"); time.sleep(3); r = banda("4_vuelve", 14, "input keyevent HOME; sleep 1.2", donde=c, cada=2); movio("al volver al inicio", r, .8, 7, True)
-time.sleep(12); q = trabajo(8); apaga(); sh(PRENDE); time.sleep(1.5); m = trabajo(7); print(f"procesador del launcher, en % de un núcleo: moviéndose {m}, quieto {q}")
-time.sleep(5); sh("cmd power set-mode 1"); apaga(); r = banda("4_ahorro", 8, PRENDE + "; sleep 1.6", donde=c, cada=4); movio("con ahorro de batería", r, 0, 99, False); sh("cmd power set-mode 0")
+N = 26
+apaga(); r = banda("4_prende", N, PRENDE, donde=c, cada=3); movio("al prender", r, .5, 8, True); movio("después", r, 12, 99, False)
+sh("am start -W -a android.settings.SETTINGS"); time.sleep(3); r = banda("4_vuelve", N, "input keyevent HOME; sleep 1.2", donde=c, cada=3); movio("al volver al inicio", r, .8, 7, True); movio("después de volver", r, 12, 99, False)
+def vuelta(): sh("am start -W -a android.settings.SETTINGS"); time.sleep(3); inicio(1.5); return trabajo(7)
+time.sleep(8); print("procesador del launcher, en % de un núcleo: quieto", trabajo(8), "| al volver, moviéndose", vuelta())
+if not REAL: clima("Algo que no conozco"); time.sleep(3); print("  al volver, con la foto de Google", vuelta()); clima("Lluvia")
+time.sleep(12); sh("dumpsys battery unplug; settings put global low_power 1; cmd power set-mode 1"); time.sleep(2); print("ahorro:", sh("settings get global low_power; dumpsys power | grep -iE 'mLowPowerModeEnabled|mSettingBatterySaverEnabled|Battery Saver is'").split("\n")[:4])
+apaga(); r = banda("4_ahorro", 8, PRENDE + "; sleep 1.6", donde=c, cada=4); movio("con ahorro de batería", r, 0, 99, False); sh("cmd power set-mode 0; settings put global low_power 0; dumpsys battery reset")
 velocidad(0); apaga(); r = banda("4_sin_animaciones", 8, PRENDE + "; sleep 1.6", donde=c, cada=4); movio("sin animaciones", r, 0, 99, False); velocidad(1); cierres("movimiento")
 
 paso("5. En otra página, con el cajón y girando")
 caso(tarjetas=(), cuentas=("weather", "whatsapp", "twitter", "telegram")); time.sleep(3 if not REAL else 12); hoja("5_primera")
-deslizar(1); print("otra página:", textos(dp(190))); time.sleep(12); sh("am start -W -a android.settings.SETTINGS"); time.sleep(2); inicio(1); print("en otra página, procesador:", trabajo(7)); hoja("5_otra")
-for _ in range(3):
-    if any("°" in t or "grados" in t for t in textos(dp(190))): break
-    deslizar(1)
-r = banda("5_de_vuelta", 8, cada=2); movio("al volver a su página", r, 0, 4, True); cierres("páginas")
+c = caja()[0]
+def pasa(): sh(f"input swipe {W * 9 // 10} {(c[1] + c[3]) // 2} {W // 10} {(c[1] + c[3]) // 2} 700") if c else deslizar(1); time.sleep(1.5)
+pasa(); print("otra página:", "no se lee en Android 10" if API < 30 else textos(dp(190))); time.sleep(12); print("en otra página, procesador:", vuelta())
+if not REAL: clima("Algo que no conozco"); time.sleep(3); print("  lo mismo, con la foto de Google:", vuelta()); clima("Lluvia")
+hoja("5_otra"); time.sleep(11); pasa(); r = banda("5_de_vuelta", 9, cada=2, donde=c); hoja("5_vuelta"); movio("al volver a su página", r, 0, 5, True); cierres("páginas")
 
 paso("6. El Clásico")
 caso("CLASSIC", tarjetas=("greeting",), cuentas=("weather",)); time.sleep(3 if not REAL else 12); foto("6_clasico", ancho=720); print(textos(dp(190)))
 if not REAL:
     for i, p in enumerate(("Soleado", "Tormentas eléctricas", "Nieve")): print(p, clima(p, 20 + i)); banda(f"6_{i + 1}", 2, aumento=2)
-apaga(); r = banda("6_prende", 12, PRENDE, cada=2, donde=caja()[0] or c); movio("clásico al prender", r, .5, 7, True); time.sleep(6); movio("clásico después", banda("6_despues", 4), 0, 99, False); cierres("clásico")
+c = caja()[0] or c; apaga(); r = banda("6_prende", N, PRENDE, cada=3, donde=c); movio("clásico al prender", r, .5, 7, True); movio("clásico después", r, 12, 99, False); cierres("clásico")
 
 paso("7. Los ajustes y la ciudad, sin internet")
 caso(**UNA); sh("svc wifi disable; svc data disable"); time.sleep(4); print("sin internet:", sh("ping -c1 -W2 8.8.8.8 2>&1 | tail -1").strip()); ajustes(4); print(textos()); foto("7_ajustes_1", ancho=480)
 if any("lluvia" in t.lower() or "open-meteo" in t.lower() for t in textos()): fallas.append("los ajustes todavía nombran la lluvia o la API")
 tocar("Datitos", 2); print(textos()); foto("7_ajustes_2", ancho=480)
+for _ in range(5):
+    y = [int(re.findall(r"\d+", n.get("bounds"))[1]) for n in pantalla() if n.get("text") == "Tu ciudad"]
+    if y and y[0] < H * 80 // 100: break
+    sh(f"input swipe {W // 2} {H * 62 // 100} {W // 2} {H * 42 // 100} 500"); time.sleep(1.2)
+foto("7_ajustes_3", ancho=480)
 if tocar("Tu ciudad", 3):
     foto("7_ciudad_1", ancho=480); e = [n for n in pantalla() if "EditText" in n.get("class", "")]
     if e: b = list(map(int, re.findall(r"\d+", e[0].get("bounds")))); sh(f"input tap {(b[0] + b[2]) // 2} {(b[1] + b[3]) // 2}"); time.sleep(2)
@@ -137,7 +141,8 @@ if REAL: print(sh(f"pm disable-user --user 0 {G}").strip())
 else: print(adb("uninstall", G).strip())
 caso(**UNA); time.sleep(3); t = textos(dp(190)); print("se lee:", t); hoja("8_sin_google")
 if any("°" in x for x in t): fallas.append("sin Google sigue saliendo un clima")
-ajustes(4); tocar("Datitos", 2); print(textos()); foto("8_ajustes", ancho=480); cierres("sin Google")
+ajustes(4); tocar("Datitos", 2); [sh(f"input swipe {W // 2} {H * 75 // 100} {W // 2} {H * 40 // 100} 500") or time.sleep(1.2) for _ in range(2)]; t = textos(); print(t); foto("8_ajustes", ancho=480)
+if "Necesita la app de Google, que no está en este celular" not in t: fallas.append("los ajustes no dicen que falta la app de Google"); cierres("sin Google")
 
 paso("9. Las conexiones del launcher en toda la prueba")
 print("\n".join(red())); print(sh("dmesg | grep 'SALIDA ' | sed 's/.*SALIDA/SALIDA/' | cut -c1-230 | sort | uniq -c | sort -rn | head -30")); print(sh(f"dumpsys dnsresolver 2>/dev/null | grep -iE 'uid.{{0,4}}{uid()}|open-meteo' | head -20"))

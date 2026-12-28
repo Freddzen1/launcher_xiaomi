@@ -1,0 +1,266 @@
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceConfig.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceConfig.kt
+index d302fcc..4647a0c 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceConfig.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceConfig.kt
+@@ -45,8 +45,8 @@ enum class GlanceKind(
+     val warm: Boolean = false,
+ ) : GlanceOption {
+     ROUTE("route", R.string.nova_glance_route, R.string.nova_glance_route_summary, R.drawable.nova_glance_turn, GlanceFigure(9, 0.055f, 0f)),
+-    TORCH("torch", R.string.nova_glance_torch, R.string.nova_glance_torch_summary, R.drawable.nova_glance_torch, GlanceFigure(8, 0.075f, 0f), warm = true),
+-    CALENDAR("calendar", R.string.nova_glance_calendar, R.string.nova_glance_calendar_summary, R.drawable.nova_glance_calendar, GlanceFigure(4, 0.10f, 0.78f)),
++    TORCH("torch", R.string.nova_glance_torch, R.string.nova_glance_torch_summary, R.drawable.nova_glance_torch, GlanceShapes.BURST, warm = true),
++    CALENDAR("calendar", R.string.nova_glance_calendar, R.string.nova_glance_calendar_summary, R.drawable.nova_glance_calendar, GlanceShapes.SHEET),
+     RAIN("rain", R.string.nova_glance_rain, R.string.nova_glance_rain_summary, R.drawable.nova_glance_rain, GlanceFigure(6, 0.075f, 0.2f), warm = true),
+     MUSIC("music", R.string.nova_glance_music, R.string.nova_glance_music_summary, R.drawable.nova_glance_music, GlanceFigure(12, 0.036f, 0f)),
+     GREETING("greeting", R.string.nova_glance_greeting, R.string.nova_glance_greeting_summary, R.drawable.nova_glance_wave, GlanceFigure(10, 0.05f, 0f)),
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
+index 058b24b..0446815 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceCookies.kt
+@@ -213,7 +213,7 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+     /** Un datito: el número en la galleta y su ícono en el circulito. */
+     private inner class Cookie(bit: GlanceBit) : GlanceCell(context), GlanceSeed {
+         override val view: View get() = this
+-        override val figure = figureOf(bit.id)
++        override val figure = GlanceShapes.of(bit.id)
+         private val shape = Path()
+         private val shadow = GlanceShadow(resources.displayMetrics.density)
+         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = colors.surface }
+@@ -505,9 +505,16 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+             } else {
+                 shape.addRoundRect(start, y - half, width.toFloat(), y + half, half, half, Path.Direction.CW)
+             }
+-            figure.write(cut, x, y, (CARD_RADIUS + AIR) * density)
++            val radius = (if (figure.spiky) SPIKY_RADIUS else CARD_RADIUS) * density
++            if (figure.spiky) {
++                // Con puntas tan hondas el hueco va redondo: siguiéndolas, la cápsula asomaría entre ellas.
++                cut.rewind()
++                cut.addCircle(x, y, radius * figure.tip + AIR * density, Path.Direction.CW)
++            } else {
++                figure.write(cut, x, y, radius + AIR * density)
++            }
+             shape.op(cut, Path.Op.DIFFERENCE)
+-            figure.write(cut, x, y, CARD_RADIUS * density)
++            figure.write(cut, x, y, radius)
+             shape.addPath(cut)
+             shadow.of(shape)
+             invalidate()
+@@ -555,6 +562,7 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+         const val TEXT_WIDTH = 164f
+ 
+         const val CARD_RADIUS = 28f
++        const val SPIKY_RADIUS = 26f
+         const val ICON = 26f
+         const val TEXT_START = 67f
+         const val TEXT_END = 20f
+@@ -564,25 +572,12 @@ internal class CookieSkin(context: Context, previewMode: Boolean, before: Int, a
+ 
+         /** Lo largo va más chiquito, para que quepa en la galleta. */
+         fun letterFor(text: String) = when {
++            text.endsWith("+") -> 19.5f
+             text.length <= 3 -> 22f
+             text.length == 4 -> 17f
+             else -> 14.5f
+         }
+ 
+-        /** Cada datito tiene su galleta, para reconocerlo de un vistazo. */
+-        fun figureOf(id: String) = when (id) {
+-            GlanceBit.SKY -> GlanceFigure(6, 0.075f, 0.2f)
+-            GlanceKind.CALENDAR.id -> GlanceKind.CALENDAR.figure
+-            GlanceCounter.WHATSAPP.id -> GlanceFigure(9, 0.055f, 0f)
+-            GlanceCounter.TELEGRAM.id -> GlanceFigure(4, 0.10f, 0.78f)
+-            GlanceCounter.OUTLOOK.id -> GlanceFigure(7, 0.06f, 0f)
+-            GlanceCounter.GMAIL.id -> GlanceFigure(12, 0.036f, 0f)
+-            GlanceCounter.CALLS.id -> GlanceFigure(5, 0.075f, -0.3f)
+-            GlanceCounter.SMS.id -> GlanceFigure(10, 0.05f, 0f)
+-            GlanceExtra.ALARM.id -> GlanceFigure(11, 0.045f, 0f)
+-            else -> GlanceFigure(8, 0.075f, 0f)
+-        }
+-
+         val CIRCLE = object : ViewOutlineProvider() {
+             override fun getOutline(view: View, outline: Outline) = outline.setOval(0, 0, view.width, view.height)
+         }
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
+index 3b7bdac..7dc6be2 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceDrawing.kt
+@@ -28,17 +28,39 @@ import kotlin.math.max
+ import kotlin.math.min
+ import kotlin.math.sin
+ 
+-/** Una figura expresiva: un círculo con [points] ondas. */
+-internal class GlanceFigure(private val points: Int, private val depth: Float, private val phase: Float) {
++/**
++ * Una figura expresiva: un círculo de radio [base] con ondas. La primera onda se repite [turns] veces
++ * en la vuelta, la segunda el doble, y así; [waves] trae cuánto mueve cada una: su coseno y su seno.
++ */
++internal class GlanceFigure(private val turns: Int, private val base: Float, private val waves: FloatArray) {
++
++    /** La más simple: [points] ondas iguales. */
++    constructor(points: Int, depth: Float, phase: Float) :
++        this(points, 1f, floatArrayOf(depth * cos(points * phase), depth * sin(points * phase)))
++
++    private val edge by lazy { FloatArray(STEPS) { reach(it * 2 * PI / STEPS, 1f) } }
++
++    /** Hasta dónde llega la punta más larga. */
++    val tip by lazy { edge.max() }
++
++    /** Tiene las puntas muy hondas. */
++    val spiky by lazy { edge.min() < tip * 0.65f }
+ 
+     /** Qué tan lejos del centro queda el borde en ese ángulo. */
+-    fun reach(angle: Double, radius: Float): Float = radius * (1 + depth * cos(points * (angle - phase))).toFloat()
++    fun reach(angle: Double, radius: Float): Float {
++        var reach = base.toDouble()
++        for (index in waves.indices step 2) {
++            val turn = turns * (index / 2 + 1) * angle
++            reach += waves[index] * cos(turn) + waves[index + 1] * sin(turn)
++        }
++        return radius * reach.toFloat()
++    }
+ 
+     fun write(path: Path, x: Float, y: Float, radius: Float) {
+         path.rewind()
+         for (step in 0 until STEPS) {
+             val angle = step * 2 * PI / STEPS
+-            val reach = reach(angle, radius)
++            val reach = radius * edge[step]
+             val px = x + reach * cos(angle).toFloat()
+             val py = y + reach * sin(angle).toFloat()
+             if (step == 0) path.moveTo(px, py) else path.lineTo(px, py)
+@@ -47,7 +69,7 @@ internal class GlanceFigure(private val points: Int, private val depth: Float, p
+     }
+ 
+     private companion object {
+-        const val STEPS = 160
++        const val STEPS = 360
+     }
+ }
+ 
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+index 81ff591..57022e7 100644
+--- a/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlancePreferences.kt
+@@ -610,6 +610,7 @@ private fun Bits(config: GlanceConfig, status: GlanceStatus?, requests: GlanceRe
+                 else -> stringResource(R.string.nova_glance_weather_place, place.name)
+             },
+             icon = GlanceExtra.WEATHER.icon,
++            figure = GlanceShapes.of(GlanceExtra.WEATHER.id),
+             checked = weather,
+             onToggle = { if (weather) requests.set(GlanceExtra.WEATHER, false) else turnOn() },
+             onClick = {
+@@ -655,6 +656,7 @@ private fun Bits(config: GlanceConfig, status: GlanceStatus?, requests: GlanceRe
+                 label = stringResource(extra.label),
+                 summary = stringResource(extra.summary),
+                 icon = extra.icon,
++                figure = GlanceShapes.of(extra.id),
+                 checked = on,
+                 onToggle = toggle,
+                 onClick = toggle,
+@@ -686,6 +688,7 @@ private fun CounterRow(counter: GlanceCounter, config: GlanceConfig, status: Gla
+             },
+         ),
+         icon = counter.icon,
++        figure = GlanceShapes.of(counter.id),
+         checked = on,
+         enabled = !missing,
+         onToggle = toggle,
+diff --git a/lawnchair/src/app/lawnchair/nova/glance/GlanceShapes.kt b/lawnchair/src/app/lawnchair/nova/glance/GlanceShapes.kt
+new file mode 100644
+index 0000000..6c10585
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/glance/GlanceShapes.kt
+@@ -0,0 +1,93 @@
++package app.lawnchair.nova.glance
++
++/**
++ * Las formas de los datitos: las de «Forma del ícono», medidas en las capturas del celular y todas
++ * del mismo peso. Cada una es un círculo con ondas, así que cualquiera puede crecer hasta el cuadrito.
++ */
++internal object GlanceShapes {
++
++    /** El solecito de 8 puntas suaves. */
++    val SUN = GlanceFigure(8, 0.97f, floatArrayOf(0.1231f, 0f, 0.0038f, 0f, -0.0051f, 0f))
++
++    /** El cuadrado de esquinas redondas: la hojita, y desde ella crece el cuadrito. */
++    val SHEET = GlanceFigure(4, 0.9726f, floatArrayOf(-0.0733f, 0f, 0.0005f, 0f, 0.0027f, 0f))
++
++    /** El trébol. */
++    val CLOVER = GlanceFigure(
++        4,
++        0.9701f,
++        floatArrayOf(
++            -0.1183f, 0f, -0.0282f, 0f, -0.0118f, 0f, -0.0064f, 0f, -0.004f, 0f,
++            -0.0028f, 0f, -0.0018f, 0f,
++        ),
++    )
++
++    /** La píldora, de lado. */
++    val PILL = GlanceFigure(2, 0.9716f, floatArrayOf(0.0004f, -0.0937f, 0.0144f, -0.0002f, 0.0001f, 0.0053f, -0.0021f, -0.0001f))
++
++    /** La de 7 ondas. */
++    val SEVEN = GlanceFigure(7, 0.9733f, floatArrayOf(0.0002f, 0.0511f, 0.0059f, 0f))
++
++    /** El cojín de 4 ondas. */
++    val PILLOW = GlanceFigure(2, 0.972f, floatArrayOf(-0.0093f, 0.0133f, -0.0819f, 0.0249f, -0.0016f, -0.003f, -0.0038f, 0.0027f))
++
++    /** La piedrita. */
++    val PEBBLE = GlanceFigure(
++        1,
++        0.9722f,
++        floatArrayOf(
++            0.0034f, -0.0017f, -0.0156f, -0.0153f, 0.0346f, -0.0061f, -0.0681f, 0.0065f, 0.0054f, -0.0192f,
++            -0.0008f, 0.0018f, -0.0025f, -0.0014f, -0.0019f, -0.0009f,
++        ),
++    )
++
++    /** El triángulo suave. */
++    val PICK = GlanceFigure(
++        1,
++        0.9715f,
++        floatArrayOf(
++            0.0006f, -0.001f, 0.005f, 0.0145f, 0.0743f, 0.0524f, -0.0226f, 0.0048f, 0.0108f, -0.0154f,
++            -0.0029f, -0.0059f, 0.0039f, 0.0014f, -0.007f, 0.0027f, 0.0009f, -0.0006f, -0.0003f, 0.0005f,
++            0.0016f, 0f,
++        ),
++    )
++
++    /** El cuadrado más redondo. */
++    val SOFT_SQUARE = GlanceFigure(4, 0.9734f, floatArrayOf(-0.0464f, 0f, -0.0058f, 0f))
++
++    /** La estrella de 10 puntas. */
++    val STAR = GlanceFigure(10, 0.9703f, floatArrayOf(-0.1184f, 0f, 0.0079f, 0f, 0.0007f, 0f, -0.0012f, 0f, 0.0019f, 0f))
++
++    /** La de 12 ondas. */
++    val TWELVE = GlanceFigure(12, 0.9735f, floatArrayOf(0.0433f, 0f, -0.0022f, 0f, -0.0018f, 0f))
++
++    /** El estallido: tiene las puntas muy hondas, así que no lleva número. */
++    val BURST = GlanceFigure(
++        1,
++        0.8526f,
++        floatArrayOf(
++            0.0028f, 0.004f, 0.0072f, 0.0124f, 0.0481f, -0.0434f, -0.0397f, -0.0082f, 0.0037f, 0.0077f,
++            0.0161f, -0.0061f, 0.019f, 0.0108f, -0.0309f, -0.0047f, 0.0037f, -0.0041f, -0.0234f, 0.0176f,
++            0.0539f, -0.0786f, 0.0106f, -0.0355f, 0.0032f, 0.0066f, -0.0074f, -0.0291f, -0.0136f, 0.0026f,
++            -0.0012f, 0.0047f, 0.0042f, -0.0004f, -0.0051f, -0.003f, 0.0096f, 0.0036f, 0.001f, -0.0038f,
++            0.0012f, 0.0133f, -0.001f, -0.0029f, -0.0048f, 0.0019f, 0.0031f, -0.0032f, -0.0033f, 0.0011f,
++            -0.0015f, 0.0008f, -0.0021f, 0.0027f, 0.001f, -0.0008f, -0.0011f, -0.0003f, 0.001f, 0.0007f,
++            -0.0027f, -0.0005f, 0.0026f, -0.0018f, -0.0031f, 0.0001f,
++        ),
++    )
++
++    /** Cada datito tiene la suya, para reconocerlo de un vistazo. */
++    fun of(id: String): GlanceFigure = when (id) {
++        GlanceBit.SKY, GlanceExtra.WEATHER.id -> SUN
++        GlanceKind.CALENDAR.id -> SHEET
++        GlanceCounter.WHATSAPP.id -> CLOVER
++        GlanceCounter.TELEGRAM.id -> PILL
++        GlanceCounter.GMAIL.id -> SEVEN
++        GlanceCounter.OUTLOOK.id -> PILLOW
++        GlanceCounter.CALLS.id -> PEBBLE
++        GlanceCounter.SMS.id -> PICK
++        GlanceExtra.SUN.id -> STAR
++        GlanceExtra.ALARM.id -> TWELVE
++        else -> SOFT_SQUARE
++    }
++}

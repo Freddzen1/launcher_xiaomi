@@ -21,10 +21,18 @@ index 7496132..a240203 100644
              android:background="@android:color/transparent"
              android:ellipsize="end"
 diff --git a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
-index 82da27c..17eb8bd 100644
+index 82da27c..e190c13 100644
 --- a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
 +++ b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
-@@ -19,6 +19,7 @@ import android.view.ViewTreeObserver
+@@ -9,6 +9,7 @@ import android.provider.SearchRecentSuggestions
+ import android.text.Selection
+ import android.text.SpannableStringBuilder
+ import android.text.Spanned.SPAN_POINT_MARK
++import android.text.TextUtils
+ import android.text.method.TextKeyListener
+ import android.text.style.ForegroundColorSpan
+ import android.util.AttributeSet
+@@ -19,6 +20,7 @@ import android.view.ViewTreeObserver
  import android.view.animation.DecelerateInterpolator
  import android.widget.FrameLayout
  import android.widget.TextView
@@ -32,37 +40,82 @@ index 82da27c..17eb8bd 100644
  import androidx.compose.runtime.getValue
  import androidx.compose.runtime.mutableFloatStateOf
  import androidx.compose.runtime.mutableStateOf
-@@ -30,6 +31,7 @@ import androidx.core.view.ViewCompat
- import androidx.core.view.isGone
- import androidx.core.view.isInvisible
- import androidx.core.view.isVisible
-+import androidx.core.view.updateLayoutParams
- import androidx.core.widget.addTextChangedListener
- import androidx.interpolator.view.animation.FastOutSlowInInterpolator
- import androidx.lifecycle.lifecycleScope
-@@ -124,6 +126,7 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
-         bgAlphaAnimator.addUpdateListener { updateBgAlpha() }
+@@ -82,6 +84,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+     ViewTreeObserver.OnGlobalLayoutListener {
  
-         hint = ViewCompat.requireViewById(this, R.id.hint)
-+        val hintMarginEnd = (hint.layoutParams as MarginLayoutParams).marginEnd
+     private lateinit var hint: TextView
++    private var emptyText = ""
++    private var endIconsOverInput = 0
+     private lateinit var input: FallbackSearchInputView
+     private lateinit var qsbShell: ComposeView
  
+@@ -128,6 +132,9 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
          input = ViewCompat.requireViewById(this, R.id.input)
          input.setTextColor(ColorTokens.SearchToneText.resolveColor(context))
-@@ -177,6 +180,14 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+         input.setHintTextColor(ColorTokens.SearchToneTextSoft.resolveColor(context))
++        input.addOnLayoutChangeListener { _, left, _, right, _, oldLeft, _, oldRight, _ ->
++            if (right - left != oldRight - oldLeft) input.post { fitEmptyText() }
++        }
+ 
+         qsbShell = ViewCompat.requireViewById(this, R.id.qsb_shell)
+ 
+@@ -177,6 +184,13 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
                      showLens = lensIntent != null,
                  )
  
-+                // El texto de la barra vacía termina antes del micrófono y Lens (launcher_xiaomi).
 +                val endIcons = state.endIcons.count { it.visible }
 +                LaunchedEffect(endIcons) {
-+                    hint.updateLayoutParams<MarginLayoutParams> {
-+                        marginEnd = hintMarginEnd + (endIcons - 1).coerceAtLeast(0) * resources.getDimensionPixelSize(R.dimen.qsb_icon_width)
-+                    }
++                    // Al lado del texto ya hay sitio para un ícono; los demás van encima de él.
++                    endIconsOverInput = (endIcons - 1).coerceAtLeast(0) * resources.getDimensionPixelSize(R.dimen.qsb_icon_width)
++                    fitEmptyText()
 +                }
 +
                  // Un solo color para todo el buscador, escribas o no (launcher_xiaomi).
                  val backgroundColor = ColorTokens.SearchTone.resolveColor(context)
  
+@@ -264,11 +278,12 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+ 
+         input.onFocusChangeListener = { _, hasFocus ->
+             if (hasFocus) {
+-                if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
+-                    input.setHint(R.string.all_apps_device_search_hint)
++                emptyText = if (prefs2.searchAlgorithm.firstCached() != LawnchairSearchAlgorithm.APP_SEARCH) {
++                    resources.getString(R.string.all_apps_device_search_hint)
+                 } else {
+-                    input.setHint(R.string.all_apps_search_bar_hint)
++                    resources.getString(R.string.all_apps_search_bar_hint)
+                 }
++                fitEmptyText()
+ 
+                 if (isDirectFocus) {
+                     if (input.text.toString().isEmpty()) {
+@@ -293,7 +308,8 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+                     animatePadding(sidePadding(false))
+                 }
+                 focusedResultTitle = ""
+-                input.setHint("")
++                emptyText = ""
++                fitEmptyText()
+                 hint.text = ""
+             }
+ 
+@@ -401,6 +417,16 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+         onAppsUpdated()
+     }
+ 
++    /**
++     * Pone el texto de la barra vacía y, si no cabe antes del micrófono y Lens, lo termina en puntos
++     * (launcher_xiaomi): en pantallas angostas se montaba en ellos.
++     */
++    private fun fitEmptyText() {
++        val room = input.width - input.totalPaddingStart - input.totalPaddingEnd - endIconsOverInput
++        val text = if (room > 0) TextUtils.ellipsize(emptyText, input.paint, room.toFloat(), TextUtils.TruncateAt.END) else emptyText
++        if (!TextUtils.equals(text, input.hint)) input.hint = text
++    }
++
+     private fun updateHint() {
+         val inputString = input.text.toString()
+         val inputLowerCase = inputString.lowercase(Locale.getDefault())
 diff --git a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
 index 44b48a5..69e6645 100644
 --- a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt

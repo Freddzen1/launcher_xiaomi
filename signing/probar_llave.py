@@ -69,7 +69,7 @@ def alrededor():
     """Lo que Android le tiene dado."""
     listo = lambda s: sorted(set(re.findall(rf"{re.escape(P)}[\w./$]*", s)))
     return {
-        "inicio del celular": P in sh("cmd role holders android.app.role.HOME" if API >= 31 else "cmd shortcut get-default-launcher; dumpsys role | grep -A3 role.HOME"),
+        "inicio del celular": P in sh("cmd package resolve-activity --brief -a android.intent.action.MAIN -c android.intent.category.HOME"),
         "accesibilidad": listo(sh("settings get secure enabled_accessibility_services")),
         "notificaciones": listo(sh("settings get secure enabled_notification_listeners")),
         "permisos": sorted(set(re.findall(r"(android\.permission\.\w+): granted=true", sh(f"dumpsys package {P}")))),
@@ -109,17 +109,17 @@ foto("3_con_lo_suyo"); mio = inicio(); print("filas antes y después de arrastra
 print(sh(f"am start -W -n {P}/app.lawnchair.ui.preferences.PreferenceActivity").strip().replace("\n", " | ")[-160:]); time.sleep(6); print(textos()[:30]); uno = ajustes()
 for parte in ("General", "Home screen", "Pantalla de inicio", "Inicio"):
     n = next((n for n in nodos() if n.get("text") == parte), None)
-    if n: x, y = centro(n); sh(f"input tap {x} {y}"); time.sleep(3); break
+    if n is not None: x, y = centro(n); sh(f"input tap {x} {y}"); time.sleep(3); print(f"en {parte}:", textos()[:25]); break
 for n in [n for n in nodos() if n.get("checkable") == "true"][:2]: x, y = centro(n); sh(f"input tap {x} {y}"); time.sleep(1.5)
-foto("4_ajuste"); sh("input keyevent HOME"); time.sleep(3); dos = ajustes(); print("ajustes cambiados a mano:", [k for k in dos if dos[k] != uno.get(k)])
+foto("4_ajuste"); sh("input keyevent HOME"); time.sleep(3); dos = ajustes(); tocados = [k for k in dos if dos[k] != uno.get(k)]; igual(f"ajustes cambiados a mano, de {len(dos)}: {tocados}", bool(tocados), True)
 # El modo encima de POCO, prendido.
 if servicio: sh(f"settings put secure enabled_accessibility_services {servicio[0]}; settings put secure accessibility_enabled 1"); time.sleep(4); sh("input keyevent HOME"); time.sleep(5)
 
-mio, dos, tiene = inicio(), ajustes(), alrededor(); print("tiene:", tiene); foto("5_antes")
+mio, dos, tiene = inicio(), ajustes(), alrededor(); print("tiene:", tiene); foto("5_antes"); igual("es el inicio del celular", tiene["inicio del celular"], True); igual("y no se movió nada de lo cambiado", [k for k in tocados if dos.get(k) == uno.get(k)], [])
 igual("hay algo en el inicio", any(mio.values()), True)
 nueva = firmar(FINAL, "/tmp/final_nueva.apk", "nueva"); igual("la nueva entra encima", pone(nueva), True); time.sleep(10); sh("input keyevent HOME"); time.sleep(10); foto("6_despues"); print(textos()[:40])
 igual("su pantalla de inicio sigue igual", inicio(), mio)
-ahora = ajustes(); print("ajustes que se movieron solos:", {k: (str(v)[:40], str(ahora.get(k))[:40]) for k, v in dos.items() if ahora.get(k) != v}); igual("no se perdió ningún ajuste", [k for k in dos if k not in ahora], [])
+ahora = ajustes(); print("ajustes que se movieron solos:", {k: (str(v)[:40], str(ahora.get(k))[:40]) for k, v in dos.items() if ahora.get(k) != v}); igual("no se perdió ningún ajuste", [k for k in dos if k not in ahora], []); igual("ni cambiaron los suyos", [k for k in tocados if ahora.get(k) != dos.get(k) and "last_seen" not in k], [])
 igual("Android le sigue dando lo mismo", alrededor(), tiene)
 igual("sigue adelante", P in sh("dumpsys activity activities | grep -E 'topResumedActivity|mResumedActivity'"), True)
 igual("la de siempre ya no entra", pone(FINAL), False)

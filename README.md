@@ -16,6 +16,9 @@ que aparece su inicio, un servicio de accesibilidad abre Lawnchair encima.
 - `comprobar_apks.py`: revisa eso mismo y que al final no le falte nada de lo que añade este repo.
 - `signing/debug.keystore`: firma de depuración fija (contraseña `android`), solo
   para que cada APK nuevo se instale encima del anterior.
+- `signing/firmar.sh`: pasa un APK a una llave propia, que se guarda fuera de este repo (secretos `LLAVE_NUEVA`
+  y `LLAVE_NUEVA_CLAVE`). Mientras no existan, todo sigue con la firma de siempre. `signing/probar_llave.py` lo
+  prueba en un celular emulado con llaves de usar y tirar.
 
 ## «De un vistazo» propio
 

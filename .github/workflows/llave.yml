@@ -1,0 +1,78 @@
+name: Prueba de la llave
+
+# A mano: pasa el último launcher a una llave de usar y tirar en un celular emulado y mira que
+# su pantalla de inicio, sus ajustes y sus permisos sigan ahí. No toca la firma de verdad.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  llave:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        android: ['nuevo', '29']
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Permitir la aceleración
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Bajar los últimos APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow apk.yml --branch main --status success --limit 1 --json databaseId --jq '.[0].databaseId')
+          echo "compilación $id"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n lawnchair-poco-final -D apk
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n lawnchair-poco -D apk
+          ls -la apk
+
+      - name: Bajar Android
+        run: |
+          SDK=$(find "$ANDROID_HOME/cmdline-tools" -name sdkmanager | head -1)
+          if [ "${{ matrix.android }}" = nuevo ]; then
+            IMG=$("$SDK" --list 2>/dev/null </dev/null | grep "system-images;android-3[5-9].*x86_64" | awk '{print $1}' | grep -E "android-[0-9.]+;google_apis(_ps16k)?;" | sort -V | tail -1)
+          else
+            IMG="system-images;android-${{ matrix.android }};google_apis;x86_64"
+          fi
+          echo "IMG=$IMG" | tee -a "$GITHUB_ENV"
+          "$SDK" --install emulator platform-tools "$IMG" </dev/null > /tmp/sdk.log 2>&1 || tail -5 /tmp/sdk.log
+          echo "$(dirname "$SDK")" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/emulator" >> "$GITHUB_PATH"
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Prender el celular
+        env:
+          ANDROID_AVD_HOME: /home/runner/.android/avd
+        run: |
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd -n p -k "$IMG" -d pixel_6 --force
+          sed -i -E '/^(hw.lcd.(width|height|density)|skin.(name|path|dynamic))/d' "$ANDROID_AVD_HOME/p.avd/config.ini"
+          printf 'hw.lcd.width=1080\nhw.lcd.height=2400\nhw.lcd.density=420\nskin.name=1080x2400\nskin.path=1080x2400\nskin.dynamic=yes\n' >> "$ANDROID_AVD_HOME/p.avd/config.ini"
+          nohup emulator -avd p -no-window -no-audio -no-boot-anim -no-snapshot -gpu swiftshader_indirect -memory 4096 -cores 4 > /tmp/emulador.log 2>&1 &
+          for i in $(seq 1 90); do
+            [ "$(timeout 5 adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            sleep 4
+          done
+          [ "$(timeout 5 adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]
+          sleep 10
+
+      - name: Cambiar la llave
+        timeout-minutes: 20
+        run: python3 -u signing/probar_llave.py apk/launcher-final.apk apk/launcher-de-siempre.apk
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fotos-${{ matrix.android }}
+          path: fotos
+          retention-days: 3

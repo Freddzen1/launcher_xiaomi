@@ -8,7 +8,7 @@ que aparece su inicio, un servicio de accesibilidad abre Lawnchair encima.
 - `patches/`: cambios sobre el código de Lawnchair, como diffs de git (recorte de la
   cámara, grupos del cajón, cuadro multimedia, navegación de Maps, widgets en las barras, Privado,
   «Preguntarle a Luna» en la búsqueda, «De un vistazo» propio, buscador del cajón, dock más cerca de la
-  barra de abajo).
+  barra de abajo, inicio y cajón con el celular acostado).
 - `apply.py`: aplica `patches/`, copia `overlay/` sobre Lawnchair y registra el servicio en el manifest.
 - `.github/workflows/apk.yml`: baja Lawnchair (versión fija), aplica el modo y arma dos APK: `lawnchair-poco`
   (el de siempre, de prueba) y `lawnchair-poco-final` (el mismo, achicado y más ligero).
@@ -77,5 +77,17 @@ termina en puntos antes del micrófono.
 - Las apps van en tarjetas: la primera grande y las demás alrededor. Si es una sola, trae sus accesos directos.
 - El ícono se adapta a su tarjeta: si es temático se usa solo el dibujo; si no, va a todo color en forma de galleta.
 - «Buscar en la web», «Buscar más apps» y los ajustes se quedan abajo y suben con el teclado.
+
+## Con el celular acostado
+
+El parche 42 acomoda el inicio y el cajón para cuando el celular está de lado. De pie y en tabletas todo
+sigue igual.
+
+- El dock va abajo, en una sola fila con la barra a la derecha. Para pasarla a la izquierda se cambia
+  `LANDSCAPE_BAR_AT_END` en `DeviceProfile.java`.
+- Los íconos del inicio se achican hasta caber enteros en su fila. Si con sus nombres no caben, los nombres
+  se esconden mientras esté acostado.
+- El cajón tiene el doble de columnas, con la barra y las filas más bajas, y en Trabajo el botón de pausar
+  queda solo con su ícono.
 
 Basado en [Lawnchair](https://github.com/LawnchairLauncher/lawnchair) (GPL-3.0).

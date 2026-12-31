@@ -1,0 +1,710 @@
+diff --git a/lawnchair/res/values/nova_search.xml b/lawnchair/res/values/nova_search.xml
+index 5e94ef4..62ce2ad 100644
+--- a/lawnchair/res/values/nova_search.xml
++++ b/lawnchair/res/values/nova_search.xml
+@@ -9,6 +9,8 @@
+ 
+     <!-- De la barra de estado a la barra del buscador, cuando el cajón llena la pantalla. -->
+     <dimen name="nova_search_bar_top">8dp</dimen>
++    <!-- Alto de la barra del buscador con el celular acostado. -->
++    <dimen name="nova_search_bar_low">52dp</dimen>
+     <dimen name="nova_search_side">12dp</dimen>
+     <dimen name="nova_search_side_drawer">16dp</dimen>
+     <!-- Caja del ícono en las tarjetas; de ahí se achica o se agranda. -->
+diff --git a/lawnchair/src/app/lawnchair/DeviceProfileOverrides.kt b/lawnchair/src/app/lawnchair/DeviceProfileOverrides.kt
+index 01b9ad6..0968965 100644
+--- a/lawnchair/src/app/lawnchair/DeviceProfileOverrides.kt
++++ b/lawnchair/src/app/lawnchair/DeviceProfileOverrides.kt
+@@ -160,6 +160,11 @@ class DeviceProfileOverrides @Inject constructor(
+             // apply grid size
+             idp.numAllAppsColumns = numAllAppsColumns
+             idp.numDatabaseAllAppsColumns = numAllAppsColumns
++            if (idp.deviceType == InvariantDeviceProfile.TYPE_PHONE) {
++                // Las sugerencias del cajón alcanzan para la fila acostada, que tiene el doble de
++                // columnas; de pie se ven las primeras, como siempre (launcher_xiaomi).
++                idp.numDatabaseAllAppsColumns = numAllAppsColumns * 2
++            }
+             idp.numFolderRows[INDEX_DEFAULT] = numFolderRows
+             idp.numFolderColumns[INDEX_DEFAULT] = numFolderColumns
+ 
+diff --git a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+index e190c13..063584f 100644
+--- a/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
++++ b/lawnchair/src/app/lawnchair/allapps/AllAppsSearchInput.kt
+@@ -2,6 +2,7 @@ package app.lawnchair.allapps
+ 
+ import android.animation.ValueAnimator
+ import android.annotation.SuppressLint
++import android.appwidget.AppWidgetManager
+ import android.content.Context
+ import android.graphics.Color
+ import android.graphics.Rect
+@@ -29,6 +30,7 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.platform.ViewCompositionStrategy
+ import androidx.core.view.ViewCompat
++import androidx.core.view.children
+ import androidx.core.view.isGone
+ import androidx.core.view.isInvisible
+ import androidx.core.view.isVisible
+@@ -37,6 +39,7 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator
+ import androidx.lifecycle.lifecycleScope
+ import app.lawnchair.allapps.views.SearchContainerView
+ import app.lawnchair.launcher
++import app.lawnchair.nova.BarWidgets
+ import app.lawnchair.preferences.PreferenceManager
+ import app.lawnchair.preferences2.PreferenceManager2
+ import app.lawnchair.preferences2.asState
+@@ -553,7 +556,11 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+     }
+ 
+     override fun setInsets(insets: Rect) {
++        // Acostado es más baja (launcher_xiaomi).
++        val height = barHeight(context, launcher.deviceProfile)
++        children.forEach { it.layoutParams.height = height }
+         (layoutParams as MarginLayoutParams).apply {
++            this.height = height
+             topMargin = when {
+                 hideSearchBar -> 0
+ 
+@@ -613,4 +620,19 @@ class AllAppsSearchInput(context: Context, attrs: AttributeSet?) :
+         invalidate()
+         requestLayout()
+     }
++
++    companion object {
++        /**
++         * Alto de la barra del cajón (launcher_xiaomi). Con el celular acostado es más baja, para
++         * que quepan más apps; si en su lugar hay un widget, se queda con su alto.
++         */
++        @JvmStatic
++        fun barHeight(context: Context, dp: DeviceProfile): Int {
++            val hasWidget = BarWidgets.init(context).widgetId(BarWidgets.DRAWER).value !=
++                AppWidgetManager.INVALID_APPWIDGET_ID
++            return context.resources.getDimensionPixelSize(
++                if (dp.isLandscapeDock && !hasWidget) R.dimen.nova_search_bar_low else R.dimen.search_box_height,
++            )
++        }
++    }
+ }
+diff --git a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
+index 69e6645..e41252d 100644
+--- a/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
++++ b/lawnchair/src/app/lawnchair/qsb/LawnQsbLayout.kt
+@@ -230,7 +230,8 @@ class LawnQsbLayout(context: Context, attrs: AttributeSet?) : FrameLayout(contex
+             dp.numShownHotseatIcons,
+         )
+         val iconSize = (dp.iconSizePx * 0.92f).toInt()
+-        val widthReduction = cellWidth - iconSize
++        // Acostado, el dock ya le da su ancho (launcher_xiaomi).
++        val widthReduction = if (dp.isLandscapeDock) 0 else cellWidth - iconSize
+         val width = requestedWidth - widthReduction
+         setMeasuredDimension(width, height)
+ 
+diff --git a/lawnchair/src/app/lawnchair/search/algorithms/LawnchairASISearchAlgorithm.kt b/lawnchair/src/app/lawnchair/search/algorithms/LawnchairASISearchAlgorithm.kt
+index bd9be57..6e1b70a 100644
+--- a/lawnchair/src/app/lawnchair/search/algorithms/LawnchairASISearchAlgorithm.kt
++++ b/lawnchair/src/app/lawnchair/search/algorithms/LawnchairASISearchAlgorithm.kt
+@@ -14,6 +14,7 @@ import app.lawnchair.preferences.PreferenceChangeListener
+ import app.lawnchair.preferences.PreferenceManager
+ import app.lawnchair.search.adapter.SearchTargetCompat
+ import app.lawnchair.util.requireSystemService
++import com.android.launcher3.InvariantDeviceProfile.TYPE_PHONE
+ import com.android.launcher3.LauncherAppState
+ import com.android.launcher3.allapps.BaseAllAppsAdapter
+ import com.android.launcher3.search.SearchCallback
+@@ -73,7 +74,8 @@ class LawnchairASISearchAlgorithm(context: Context) :
+             searchSession?.destroy()
+             val idp = LauncherAppState.getIDP(context)
+             val extras = bundleOf(
+-                "launcher.gridSize" to idp.numDatabaseAllAppsColumns,
++                "launcher.gridSize" to
++                    if (idp.deviceType == TYPE_PHONE) idp.numAllAppsColumns else idp.numDatabaseAllAppsColumns,
+                 "allowlist_enabled" to false,
+                 "launcher.maxInlineIcons" to 3,
+             )
+diff --git a/quickstep/src/com/android/launcher3/appprediction/PredictionRowView.java b/quickstep/src/com/android/launcher3/appprediction/PredictionRowView.java
+index a866f13..eb93869 100644
+--- a/quickstep/src/com/android/launcher3/appprediction/PredictionRowView.java
++++ b/quickstep/src/com/android/launcher3/appprediction/PredictionRowView.java
+@@ -158,6 +158,10 @@ public class PredictionRowView<T extends Context & ActivityContext>
+         int extraHeight = deviceProfile.inv.enableTwoLinesInAllApps
+                 ? (textHeight + mTopRowExtraHeight) : mTopRowExtraHeight;
+         totalHeight += extraHeight;
++        if (deviceProfile.isLandscapeDock) {
++            // launcher_xiaomi: acostado, tan baja como las demás filas.
++            totalHeight = deviceProfile.getAllAppsProfile().getCellHeightPx();
++        }
+         return getVisibility() == GONE ? 0 : totalHeight + getPaddingTop() + getPaddingBottom();
+     }
+ 
+diff --git a/src/com/android/launcher3/DeviceProfile.java b/src/com/android/launcher3/DeviceProfile.java
+index 5eb686b..df3f7d8 100644
+--- a/src/com/android/launcher3/DeviceProfile.java
++++ b/src/com/android/launcher3/DeviceProfile.java
+@@ -106,6 +106,27 @@ public class DeviceProfile {
+ 
+     private static final float MAX_ASPECT_RATIO_FOR_ALTERNATE_EDIT_STATE = 1.5f;
+ 
++    // launcher_xiaomi: medidas del celular acostado, en dp.
++    /** La barra del dock va a la derecha de los íconos; en false, a la izquierda. */
++    private static final boolean LANDSCAPE_BAR_AT_END = true;
++    private static final int LANDSCAPE_BAR_HEIGHT_DP = 66;
++    private static final int LANDSCAPE_BAR_WIDTH_DP = 392;
++    private static final int LANDSCAPE_BAR_MIN_WIDTH_DP = 240;
++    private static final int LANDSCAPE_DOCK_CELL_DP = 88;
++    private static final int LANDSCAPE_DOCK_CELL_MIN_DP = 72;
++    private static final int LANDSCAPE_DOCK_CELL_ALONE_DP = 120;
++    private static final int LANDSCAPE_DOCK_GAP_DP = 12;
++    private static final int LANDSCAPE_DOCK_BOTTOM_DP = 14;
++    private static final int LANDSCAPE_DOCK_TOP_DP = 4;
++    /** Lo que ocupa el ícono en el alto de su fila. */
++    private static final float LANDSCAPE_ICON_ROOM = 0.92f;
++    /** Con nombres, el ícono no baja de aquí: si no cabe, se van los nombres. */
++    private static final int LANDSCAPE_LABELED_ICON_DP = 44;
++    private static final int LANDSCAPE_LABEL_GAP_DP = 2;
++    private static final int LANDSCAPE_DRAWER_ICON_DP = 58;
++    private static final int LANDSCAPE_DRAWER_SIDE_DP = 22;
++    private static final int LANDSCAPE_DRAWER_COLUMN_MIN_DP = 76;
++
+     public static final PointF DEFAULT_SCALE = new PointF(1.0f, 1.0f);
+     public static final ViewScaleProvider DEFAULT_PROVIDER = itemInfo -> DEFAULT_SCALE;
+     public static final Consumer<DeviceProfile> DEFAULT_DIMENSION_PROVIDER = dp -> {
+@@ -124,6 +145,11 @@ public class DeviceProfile {
+ 
+     public boolean isPredictiveBackSwipe;
+     public final boolean isQsbInline;
++    /**
++     * launcher_xiaomi: celular acostado con el dock abajo, en una sola fila con la barra, en lugar
++     * del dock al costado. De pie y en tabletas es false y todo sigue igual.
++     */
++    public final boolean isLandscapeDock;
+ 
+     // Device properties in current orientation
+ 
+@@ -275,6 +301,11 @@ public class DeviceProfile {
+ 
+     private int mHotseatQsbSpaceBase; // LC-Note: This is to keep QSB space as a reference to be used later.
+ 
++    // launcher_xiaomi: solo con isLandscapeDock.
++    private final int mLandscapeMarginPx;
++    private int mLandscapeIconsWidthPx;
++    private int mLandscapeIconsHeightPx;
++
+     /** Used only as an alternative to mocking when null values cannot be used. */
+     @VisibleForTesting
+     public DeviceProfile() {
+@@ -315,6 +346,8 @@ public class DeviceProfile {
+         mIconSizeSteps = null;
+         isPredictiveBackSwipe = false;
+         isQsbInline = false;
++        isLandscapeDock = false;
++        mLandscapeMarginPx = 0;
+         isLeftRightSplit = false;
+         mIsScalableGrid = false;
+         mTypeIndex = 0;
+@@ -398,6 +431,8 @@ public class DeviceProfile {
+                 && inv.allAppsCellSpecsId != INVALID_RESOURCE_HANDLE;
+ 
+         mIsScalableGrid = inv.isScalable && !isVerticalBarLayout() && !isMultiWindowMode;
++        isLandscapeDock = !transposeLayoutWithOrientation
++                && canDockGoBelow(inv, windowBounds, mDeviceProperties.isTablet(), isMultiWindowMode);
+         // Determine device posture.
+         mInfo = info;
+         boolean isTaskBarEnabled = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getEnableTaskbarOnPhone());
+@@ -409,6 +444,7 @@ public class DeviceProfile {
+         // Some more constants.
+         context = getContext(context, info, inv.isFixedLandscape
+                         || isVerticalBarLayout()
++                        || isLandscapeDock
+                         || (mDeviceProperties.isTablet() && mDeviceProperties.isLandscape())
+                         ? Configuration.ORIENTATION_LANDSCAPE
+                         : Configuration.ORIENTATION_PORTRAIT,
+@@ -523,7 +559,12 @@ public class DeviceProfile {
+         numHotseatPages = Math.max(1, Math.min(5, PreferenceManager.getInstance(context).getDockPages().get()));
+         mHotseatColumnSpan = inv.numColumns;
+ 
+-        numShownAllAppsColumns = displayOptionSpec.numAllAppsColumns;
++        numShownAllAppsColumns = isLandscapeDock
++                ? getLandscapeDrawerColumns(displayOptionSpec.numAllAppsColumns)
++                : displayOptionSpec.numAllAppsColumns;
++        mLandscapeMarginPx = Math.max(pxFromDp(24, mMetrics),
++                Math.max(mInsets.left, mInsets.right) + Math.round(workspacePaddingHorizontalFactor
++                        * res.getDimensionPixelSize(R.dimen.dynamic_grid_left_right_margin)));
+ 
+         int hotseatBarBottomSpace = pxFromDp(inv.hotseatBarBottomSpace[mTypeIndex], mMetrics);
+         int minQsbMargin = res.getDimensionPixelSize(R.dimen.min_qsb_margin);
+@@ -905,6 +946,10 @@ public class DeviceProfile {
+         boolean isLabelInDock = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getEnableLabelInDock());
+         HotseatMode hotseatMode = PreferenceCacheExtensionsKt.firstCached(preferenceManager2.getHotseatMode());
+         boolean isQsbEnable = hotseatMode.getLayoutResourceId() != R.layout.empty_view;
++        if (isLandscapeDock) {
++            updateLandscapeDock(hotseatIconSizePx, isLabelInDock ? iconTextHeight : 0, isQsbEnable);
++            return;
++        }
+         // Ensure there is enough space for folder icons and vertical centering in dock cells.
+         hotseatCellHeightPx = app.lawnchair.util.DockCellSize.calculate(
+                 hotseatIconSizePx, iconTextHeight, isLabelInDock, pxFromDp(48, mMetrics));
+@@ -967,6 +1012,156 @@ public class DeviceProfile {
+         }
+     }
+ 
++    // ── Celular acostado (launcher_xiaomi) ───────────────────────────────
++
++    /** Si en esta pantalla el dock va abajo aunque el celular esté acostado. */
++    private static boolean canDockGoBelow(InvariantDeviceProfile inv, WindowBounds bounds,
++            boolean isTablet, boolean isMultiWindowMode) {
++        return bounds.isLandscape() && !isTablet && !isMultiWindowMode && !inv.isFixedLandscape
++                && !inv.isScalable && inv.workspaceSpecsId == INVALID_RESOURCE_HANDLE;
++    }
++
++    /**
++     * El dock acostado: una fila con los íconos a un lado y la barra al otro, centrados entre sí.
++     * La barra tiene la preferencia; si con ella los íconos no caben, se angosta.
++     */
++    private void updateLandscapeDock(int iconSize, int labelHeight, boolean hasBar) {
++        int labelRoom = labelHeight > 0
++                ? labelHeight + pxFromDp(LANDSCAPE_LABEL_GAP_DP, mMetrics) : 0;
++        hotseatCellHeightPx = Math.max(iconSize + 2 * labelRoom, pxFromDp(48, mMetrics));
++        mLandscapeIconsHeightPx = hotseatCellHeightPx * numHotseatRows
++                + (numHotseatPages > 1 ? Math.round(Hotseat.DOCK_PAGE_INDICATOR_HEIGHT_DP
++                        * mMetrics.density) : 0);
++
++        // Con botones en lugar de gestos, por encima de ellos.
++        hotseatBarBottomSpacePx = Math.max(pxFromDp(LANDSCAPE_DOCK_BOTTOM_DP, mMetrics),
++                mDeviceProperties.isGestureMode() || mInsets.bottom == 0
++                        ? 0 : mInsets.bottom + pxFromDp(LANDSCAPE_DOCK_TOP_DP, mMetrics));
++        boolean isHotseatEnabled =
++                PreferenceCacheExtensionsKt.firstCached(preferenceManager2.isHotseatEnabled());
++        hotseatBarSizePx = !isHotseatEnabled ? 0
++                : hotseatBarBottomSpacePx + getLandscapeDockContentHeight()
++                        + pxFromDp(LANDSCAPE_DOCK_TOP_DP, mMetrics);
++
++        int room = mDeviceProperties.getWidthPx() - 2 * mLandscapeMarginPx;
++        int icons = Math.max(1, numShownHotseatIcons);
++        if (!hasBar) {
++            hotseatQsbWidth = 0;
++            mLandscapeIconsWidthPx =
++                    Math.min(room, icons * pxFromDp(LANDSCAPE_DOCK_CELL_ALONE_DP, mMetrics));
++            return;
++        }
++        room -= pxFromDp(LANDSCAPE_DOCK_GAP_DP, mMetrics);
++        int cellMin = Math.max(pxFromDp(LANDSCAPE_DOCK_CELL_MIN_DP, mMetrics), iconSize);
++        hotseatQsbWidth = Utilities.boundToRange(room - icons * cellMin,
++                pxFromDp(LANDSCAPE_BAR_MIN_WIDTH_DP, mMetrics),
++                pxFromDp(LANDSCAPE_BAR_WIDTH_DP, mMetrics));
++        mLandscapeIconsWidthPx = Math.min(room - hotseatQsbWidth,
++                icons * pxFromDp(LANDSCAPE_DOCK_CELL_DP, mMetrics));
++    }
++
++    private int getLandscapeDockContentHeight() {
++        return Math.max(mLandscapeIconsHeightPx, getHotseatProfile().getQsbHeight() > 0
++                ? pxFromDp(LANDSCAPE_BAR_HEIGHT_DP, mMetrics) : 0);
++    }
++
++    /** Del borde de abajo de la pantalla al centro del dock. */
++    private int getLandscapeDockCenter() {
++        return hotseatBarBottomSpacePx + getLandscapeDockContentHeight() / 2;
++    }
++
++    /** Margen a cada lado del inicio acostado, contando la cámara o los botones. */
++    public int getLandscapeMarginPx() {
++        return mLandscapeMarginPx;
++    }
++
++    /** Si la barra del dock acostado va a la derecha de los íconos. */
++    public boolean isLandscapeBarOnRight(boolean isRtl) {
++        return LANDSCAPE_BAR_AT_END != isRtl;
++    }
++
++    /**
++     * Los íconos se achican hasta caber en su fila: antes seguían del tamaño de siempre y la celda
++     * los cortaba. El alto de la fila depende del dock y el del dock, de los íconos, así que se
++     * llega en unas vueltas. Los nombres se quedan solo si caben con un ícono que aún se vea bien.
++     */
++    private void fitIconsInLandscape(Context context) {
++        final int ownIconSize = iconSizePx;
++        final int ownTextSize = iconTextSizePx;
++        final int labeledIcon =
++                Math.min(ownIconSize, pxFromDp(LANDSCAPE_LABELED_ICON_DP, mMetrics));
++        final int labelGap = pxFromDp(LANDSCAPE_LABEL_GAP_DP, mMetrics);
++        boolean hasLabels = ownTextSize * mTextFactors.getIconTextSizeFactor() >= 1f;
++
++        iconSizePx = labeledIcon;
++        for (int i = 0; i < 4; i++) {
++            iconTextSizePx = hasLabels ? ownTextSize : 0;
++            updateIconSize(1f, context);
++            updateWorkspacePadding();
++            Point cell = getCellSize();
++            int room = Math.round(cell.y * LANDSCAPE_ICON_ROOM);
++            if (hasLabels) {
++                int labeledRoom =
++                        room - Utilities.calculateTextHeight(iconTextSizePx) - labelGap;
++                hasLabels = labeledRoom >= labeledIcon;
++                if (hasLabels) room = labeledRoom;
++            }
++            iconSizePx = Math.max(1, Math.min(ownIconSize, Math.min(cell.x, room)));
++        }
++
++        iconTextSizePx = hasLabels ? ownTextSize : 0;
++        updateIconSize(1f, context);
++        updateWorkspacePadding();
++        iconDrawablePaddingPx = hasLabels ? labelGap : 0;
++        maxIconTextLineCount = hasLabels ? 1 : 0;
++        cellHeightPx = iconSizePx + iconDrawablePaddingPx
++                + (hasLabels ? Utilities.calculateTextHeight(iconTextSizePx) : 0);
++    }
++
++    /** Acostado caben el doble de columnas en el cajón, si no quedan muy angostas. */
++    private int getLandscapeDrawerColumns(int own) {
++        int fit = mDeviceProperties.getAvailableWidthPx()
++                / pxFromDp(LANDSCAPE_DRAWER_COLUMN_MIN_DP, mMetrics);
++        return Math.max(own, Math.min(2 * own, fit));
++    }
++
++    /** Filas más bajas en el cajón acostado, con el ícono y el nombre enteros. */
++    private AllAppsProfile fitAllAppsInLandscape(AllAppsProfile own) {
++        int columnWidth = (mDeviceProperties.getAvailableWidthPx()
++                - 2 * pxFromDp(LANDSCAPE_DRAWER_SIDE_DP, mMetrics)) / numShownAllAppsColumns;
++        int iconSize = Math.min(own.getIconSizePx(), Math.min(
++                pxFromDp(LANDSCAPE_DRAWER_ICON_DP, mMetrics), Math.round(columnWidth * 0.8f)));
++        int iconPadding = Math.min(own.getIconDrawablePaddingPx(), pxFromDp(4, mMetrics));
++        int cellHeight = iconSize + iconPadding
++                + Utilities.calculateTextHeight(own.getIconTextSizePx()) + pxFromDp(10, mMetrics);
++        return new AllAppsProfile(own.getBorderSpacePx(),
++                Math.min(own.getCellHeightPx(), cellHeight), iconSize, own.getIconTextSizePx(),
++                iconPadding, own.getMaxAllAppsTextLineCount(), iconSize + 2 * iconPadding);
++    }
++
++    /** Alto máximo de una carpeta abierta, con su título. */
++    public int getMaxFolderHeightPx() {
++        return isLandscapeDock ? getAbsoluteOpenFolderBounds().height()
++                : mDeviceProperties.getAvailableHeightPx() - getTotalWorkspacePadding().y;
++    }
++
++    /**
++     * La celda con la que se cuenta cuántas ocupa un widget nuevo. Acostado sigue siendo la que
++     * dejaba el dock al costado: ese número vale también de pie, y ahí no cambia nada.
++     */
++    public void getWidgetSpanCellSize(Point result) {
++        getCellSize(result);
++        if (!isLandscapeDock) return;
++        int iconSize = Math.max(1, pxFromDp(inv.iconSize[mTypeIndex], mMetrics));
++        int cellHeight = app.lawnchair.util.DockCellSize.calculate(iconSize, 0, false,
++                pxFromDp(48, mMetrics));
++        int sideDock = hotseatBarSizePx == 0 ? 0 : iconSize + workspacePageIndicatorHeight
++                + getHotseatProfile().getBarWorkspaceSpacePx() + cellHeight / 2 - 16;
++        result.x = (mDeviceProperties.getAvailableWidthPx() - workspacePageIndicatorHeight
++                - sideDock) / inv.numColumns;
++        result.y = (mDeviceProperties.getAvailableHeightPx() - edgeMarginPx) / inv.numRows;
++    }
++
+     /**
+      * Calculates the width of the hotseat, changing spaces between the icons and removing icons if
+      * necessary.
+@@ -1177,6 +1372,11 @@ public class DeviceProfile {
+         iconSizePx = Math.max(1, pxFromDp(invIconSizeDp, mMetrics));
+         iconTextSizePx = pxFromSp(invIconTextSizeSp, mMetrics);
+ 
++        if (isLandscapeDock) {
++            fitIconsInLandscape(context);
++            return 0;
++        }
++
+         updateIconSize(1f, context);
+         updateWorkspacePadding();
+ 
+@@ -1407,6 +1607,7 @@ public class DeviceProfile {
+                     mIconDrawablePaddingOriginalPx,
+                     allAppsCellHeightMultiplier
+             );
++            if (isLandscapeDock) mAllAppsProfile = fitAllAppsInLandscape(mAllAppsProfile);
+         }
+         updateAllAppsContainerWidth();
+         if (isVerticalLayout && !mIsResponsiveGrid) {
+@@ -1490,6 +1691,12 @@ public class DeviceProfile {
+         int rightPadding = (int) (allAppsPadding.right != 0 ? allAppsPadding.right * marginMultiplier
+                 : marginMultiplier);
+ 
++        if (isLandscapeDock) {
++            int side = pxFromDp(LANDSCAPE_DRAWER_SIDE_DP, mMetrics);
++            leftPadding = Math.max(leftPadding, side);
++            rightPadding = Math.max(rightPadding, side);
++        }
++
+         allAppsPadding.left = leftPadding;
+         allAppsPadding.right = rightPadding;
+     }
+@@ -1523,7 +1730,7 @@ public class DeviceProfile {
+                 + ((numFolderRows - 1) * folderCellLayoutBorderSpacePx.y)
+                 + folderFooterHeightPx
+                 + folderContentPaddingTop;
+-        int contentMaxHeight = mDeviceProperties.getAvailableHeightPx() - totalWorkspacePadding.y;
++        int contentMaxHeight = getMaxFolderHeightPx();
+         float scaleY = contentMaxHeight / contentUsedHeight;
+ 
+         // Check if the folder fit within the available width.
+@@ -1644,6 +1851,8 @@ public class DeviceProfile {
+ 
+     public void updateInsets(Rect insets) {
+         mInsets.set(insets);
++        // launcher_xiaomi: al darlo vuelta, la cámara pasa al otro lado.
++        if (isLandscapeDock) updateWorkspacePadding();
+     }
+ 
+     /**
+@@ -1768,7 +1977,11 @@ public class DeviceProfile {
+      */
+     private void updateWorkspacePadding() {
+         Rect padding = workspacePadding;
+-        if (isVerticalBarLayout()) {
++        if (isLandscapeDock) {
++            padding.set(Math.max(0, mLandscapeMarginPx - mInsets.left), 0,
++                    Math.max(0, mLandscapeMarginPx - mInsets.right),
++                    Math.max(0, hotseatBarSizePx - mInsets.bottom));
++        } else if (isVerticalBarLayout()) {
+             if (mIsResponsiveGrid) {
+                 padding.top = mResponsiveWorkspaceHeightSpec.getStartPaddingPx();
+                 padding.bottom = Math.max(0,
+@@ -1920,6 +2133,20 @@ public class DeviceProfile {
+                 hotseatBarPadding.set(getHotseatProfile().getBarWorkspaceSpacePx(), paddingTop,
+                         mInsets.right + getHotseatProfile().getBarEdgePaddingPx(), paddingBottom);
+             }
++        } else if (isLandscapeDock) {
++            int bottom = getHotseatBarBottomPadding();
++            int otherSide = mDeviceProperties.getWidthPx() - mLandscapeIconsWidthPx;
++            int left;
++            if (hotseatQsbWidth == 0) {
++                left = otherSide / 2;
++            } else if (isLandscapeBarOnRight(Utilities.isRtl(context.getResources()))) {
++                left = mLandscapeMarginPx;
++            } else {
++                left = otherSide - mLandscapeMarginPx;
++            }
++            hotseatBarPadding.set(left,
++                    Math.max(0, hotseatBarSizePx - bottom - mLandscapeIconsHeightPx),
++                    otherSide - left, bottom);
+         } else if (inv.isFixedLandscape) {
+             // Center the QSB vertically with hotseat
+             int hotseatBarBottomPadding = getHotseatBarBottomPadding();
+@@ -2060,6 +2287,9 @@ public class DeviceProfile {
+      * Returns the number of pixels the QSB is translated from the bottom of the screen.
+      */
+     public int getQsbOffsetY() {
++        if (isLandscapeDock) {
++            return getLandscapeDockCenter() - getHotseatProfile().getQsbHeight() / 2;
++        }
+         if (mDeviceProperties.isPhone() && isQsbInline) {
+             return getHotseatBarBottomPadding()
+                     - ((getHotseatProfile().getQsbHeight() - hotseatCellHeightPx) / 2);
+@@ -2075,6 +2305,7 @@ public class DeviceProfile {
+      * Returns the number of pixels the hotseat is translated from the bottom of the screen.
+      */
+     private int getHotseatBarBottomPadding() {
++        if (isLandscapeDock) return getLandscapeDockCenter() - mLandscapeIconsHeightPx / 2;
+         if (isQsbOnTop() || isQsbInline) { // LC-Note: isQsbOnTop
+             return hotseatBarBottomSpacePx - (Math.abs(hotseatCellHeightPx - iconSizePx) / 2);
+         } else {
+@@ -2150,6 +2381,12 @@ public class DeviceProfile {
+      * @return the bounds for which the open folders should be contained within
+      */
+     public Rect getAbsoluteOpenFolderBounds() {
++        if (isLandscapeDock) {
++            // Abierta puede tapar el dock: acostado no sobra alto.
++            return new Rect(mLandscapeMarginPx, mInsets.top,
++                    mDeviceProperties.getWidthPx() - mLandscapeMarginPx,
++                    mDeviceProperties.getHeightPx() - Math.max(mInsets.bottom, edgeMarginPx));
++        }
+         if (isVerticalBarLayout()) {
+             // Folders should only appear right of the drop target bar and left of the hotseat
+             return new Rect(
+@@ -2225,6 +2462,7 @@ public class DeviceProfile {
+ 
+         writer.println(prefix + "\tisTablet:" + mDeviceProperties.isTablet());
+         writer.println(prefix + "\tisPhone:" + mDeviceProperties.isPhone());
++        writer.println(prefix + "\tisLandscapeDock:" + isLandscapeDock);
+         writer.println(prefix + "\ttransposeLayoutWithOrientation:"
+                 + mDeviceProperties.getTransposeLayoutWithOrientation());
+         writer.println(prefix + "\tisGestureMode:" + mDeviceProperties.isGestureMode());
+@@ -2647,8 +2885,9 @@ public class DeviceProfile {
+                 throw new IllegalArgumentException("Window bounds not set");
+             }
+             if (mTransposeLayoutWithOrientation == null) {
+-                mTransposeLayoutWithOrientation =
+-                        !(mInfo.isTablet(mWindowBounds) || mInv.isFixedLandscape);
++                boolean isTablet = mInfo.isTablet(mWindowBounds);
++                mTransposeLayoutWithOrientation = !(isTablet || mInv.isFixedLandscape
++                        || canDockGoBelow(mInv, mWindowBounds, isTablet, mIsMultiWindowMode));
+             }
+             if (mIsGestureMode == null) {
+                 mIsGestureMode = mInfo.getNavigationMode().hasGestures;
+diff --git a/src/com/android/launcher3/Hotseat.java b/src/com/android/launcher3/Hotseat.java
+index de80f51..ed0510c 100644
+--- a/src/com/android/launcher3/Hotseat.java
++++ b/src/com/android/launcher3/Hotseat.java
+@@ -95,7 +95,7 @@ public class Hotseat extends FrameLayout implements Insettable {
+     // Ratio of empty space, qsb should take up to appear visually centered.
+     public static final float QSB_CENTER_FACTOR = .325f;
+     private static final int BUBBLE_BAR_ADJUSTMENT_ANIMATION_DURATION_MS = 250;
+-    private static final int DOCK_PAGE_INDICATOR_HEIGHT_DP = 8;
++    static final int DOCK_PAGE_INDICATOR_HEIGHT_DP = 8;
+ 
+     @ViewDebug.ExportedProperty(category = "launcher")
+     private boolean mHasVerticalHotseat;
+@@ -535,7 +535,7 @@ public class Hotseat extends FrameLayout implements Insettable {
+         }
+ 
+         int width;
+-        if (dp.isQsbInline) {
++        if (dp.isQsbInline || dp.isLandscapeDock) {
+             width = dp.hotseatQsbWidth;
+         } else {
+             width = mPagedView.getMeasuredWidth();
+@@ -580,6 +580,11 @@ public class Hotseat extends FrameLayout implements Insettable {
+             int qsbSpace = dp.hotseatBorderSpace;
+             left = Utilities.isRtl(getResources()) ? r - getPaddingRight() + qsbSpace
+                     : l + getPaddingLeft() - qsbMeasuredWidth - qsbSpace;
++        } else if (dp.isLandscapeDock) {
++            // launcher_xiaomi: acostado, la barra va al lado de los íconos.
++            left = dp.isLandscapeBarOnRight(Utilities.isRtl(getResources()))
++                    ? width - dp.getLandscapeMarginPx() - qsbMeasuredWidth
++                    : dp.getLandscapeMarginPx();
+         } else {
+             left = (width - qsbMeasuredWidth) / 2;
+         }
+diff --git a/src/com/android/launcher3/Workspace.java b/src/com/android/launcher3/Workspace.java
+index c54fc7c..329eb0a 100644
+--- a/src/com/android/launcher3/Workspace.java
++++ b/src/com/android/launcher3/Workspace.java
+@@ -404,6 +404,10 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
+             // We assume symmetrical padding in portrait mode.
+             int maxInsets = Math.max(insets.left, insets.right);
+             int maxPadding = Math.max(grid.edgeMarginPx, padding.left + 1);
++            if (grid.isLandscapeDock) {
++                // Un lado lleva la cámara y el otro no: que no asome la página de al lado.
++                maxPadding = Math.max(maxPadding, grid.getLandscapeMarginPx() + 1);
++            }
+             setPageSpacing(Math.max(maxInsets, maxPadding));
+         }
+ 
+@@ -427,6 +431,11 @@ public class Workspace<T extends View & PageIndicator> extends PagedView<T>
+             lp.leftMargin = lp.rightMargin = 0;
+             lp.gravity = Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM;
+             lp.bottomMargin = grid.hotseatBarSizePx - grid.workspaceCellPaddingXPx;
++            if (grid.isLandscapeDock) {
++                // Los puntos, en el hueco entre la última fila y el dock.
++                lp.bottomMargin = Math.max(0,
++                        grid.hotseatBarSizePx - grid.workspacePageIndicatorHeight / 2);
++            }
+         }
+         mPageIndicator.setLayoutParams(lp);
+     }
+diff --git a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
+index faed545..a48dbbe 100644
+--- a/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
++++ b/src/com/android/launcher3/allapps/ActivityAllAppsContainerView.java
+@@ -1085,8 +1085,12 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
+         RelativeLayout.LayoutParams layoutParams = (LayoutParams) v.getLayoutParams();
+         layoutParams.addRule(RelativeLayout.ALIGN_TOP, R.id.search_container_all_apps);
+ 
+-        int topMargin = getContext().getResources().getDimensionPixelSize(
+-                R.dimen.all_apps_header_top_margin);
++        // launcher_xiaomi: acostado la barra es más baja y no queda hueco debajo.
++        DeviceProfile dp = mActivityContext.getDeviceProfile();
++        int topMargin = dp.isLandscapeDock
++                ? app.lawnchair.allapps.AllAppsSearchInput.barHeight(getContext(), dp)
++                : getContext().getResources().getDimensionPixelSize(
++                        R.dimen.all_apps_header_top_margin);
+         if (includeTabsMargin) {
+             topMargin += getContext().getResources().getDimensionPixelSize(
+                     R.dimen.all_apps_header_pill_height);
+@@ -1443,6 +1447,11 @@ public class ActivityAllAppsContainerView<T extends Context & ActivityContext>
+             layoutWithoutSearchContainer(mHeader, false /* includeTabsMargin */);
+             layoutWithoutSearchContainer(getAppsRecyclerViewContainer(), mUsingTabs);
+             layoutWithoutSearchContainer(getSearchRecyclerView(), false /* includeTabsMargin */);
++        } else if (!isAppDrawerSearchBarHidden() && !isSearchBarFloating()) {
++            // launcher_xiaomi: al girar cambia el alto de la barra.
++            layoutBelowSearchContainer(mHeader, false /* includeTabsMargin */);
++            layoutBelowSearchContainer(getAppsRecyclerViewContainer(), mUsingTabs);
++            layoutBelowSearchContainer(getSearchRecyclerView(), false /* includeTabsMargin */);
+         }
+         InsettableFrameLayout.dispatchInsets(this, insets);
+     }
+diff --git a/src/com/android/launcher3/allapps/FloatingHeaderView.java b/src/com/android/launcher3/allapps/FloatingHeaderView.java
+index 1a6fdd8..43ee13f 100644
+--- a/src/com/android/launcher3/allapps/FloatingHeaderView.java
++++ b/src/com/android/launcher3/allapps/FloatingHeaderView.java
+@@ -494,7 +494,8 @@ public class FloatingHeaderView extends LinearLayout implements
+     @Override
+     public void setInsets(Rect insets) {
+         var dp =  ActivityContext.lookupContext(getContext()).getDeviceProfile();
+-        int leftRightPadding = dp.allAppsPadding.left + dp.allAppsPadding.right;
++        int leftRightPadding = dp.isLandscapeDock ? dp.allAppsPadding.left
++                : dp.allAppsPadding.left + dp.allAppsPadding.right;
+         setPadding(leftRightPadding, getPaddingTop(), leftRightPadding, getPaddingBottom());
+     }
+ 
+diff --git a/src/com/android/launcher3/allapps/WorkUtilityView.java b/src/com/android/launcher3/allapps/WorkUtilityView.java
+index 6aef8de..36b1564 100644
+--- a/src/com/android/launcher3/allapps/WorkUtilityView.java
++++ b/src/com/android/launcher3/allapps/WorkUtilityView.java
+@@ -192,6 +192,7 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
+ 
+             lp.bottomMargin = bottomMargin;
+         }
++        if (mActivityContext.getDeviceProfile().isLandscapeDock) shrink();
+     }
+ 
+     @Override
+@@ -424,6 +425,11 @@ public class WorkUtilityView extends LinearLayout implements Insettable,
+     }
+ 
+     public void extend() {
++        if (mActivityContext.getDeviceProfile().isLandscapeDock) {
++            // launcher_xiaomi: acostado se queda solo con el ícono, para no tapar apps.
++            shrink();
++            return;
++        }
+         animateWorkUtilityViews(true);
+     }
+ 
+diff --git a/src/com/android/launcher3/folder/Folder.java b/src/com/android/launcher3/folder/Folder.java
+index 59052f8..41149f5 100644
+--- a/src/com/android/launcher3/folder/Folder.java
++++ b/src/com/android/launcher3/folder/Folder.java
+@@ -1428,8 +1428,7 @@ public class Folder extends AbstractFloatingView implements ClipPathView, DragSo
+     @VisibleForTesting
+     int getMaxContentAreaHeight() {
+         DeviceProfile grid = mActivityContext.getDeviceProfile();
+-        return grid.getDeviceProperties().getAvailableHeightPx() - grid.getTotalWorkspacePadding().y
+-                - getFooterHeight();
++        return grid.getMaxFolderHeightPx() - getFooterHeight();
+     }
+ 
+     @VisibleForTesting
+diff --git a/src/com/android/launcher3/graphics/SysUiScrim.java b/src/com/android/launcher3/graphics/SysUiScrim.java
+index 33a6203..7786562 100644
+--- a/src/com/android/launcher3/graphics/SysUiScrim.java
++++ b/src/com/android/launcher3/graphics/SysUiScrim.java
+@@ -189,7 +189,7 @@ public class SysUiScrim implements View.OnAttachStateChangeListener {
+     public void onInsetsChanged(Rect insets) {
+         DeviceProfile dp = mContainer.getDeviceProfile();
+         mDrawTopScrim = insets.top > 0;
+-        mDrawBottomScrim = !dp.isVerticalBarLayout() && !dp.getDeviceProperties().isGestureMode() && !dp.isTaskbarPresent;
++        mDrawBottomScrim = !dp.isVerticalBarLayout() && !dp.isLandscapeDock && !dp.getDeviceProperties().isGestureMode() && !dp.isTaskbarPresent;
+     }
+ 
+     @Override
+diff --git a/src/com/android/launcher3/widget/LauncherAppWidgetProviderInfo.java b/src/com/android/launcher3/widget/LauncherAppWidgetProviderInfo.java
+index 369d691..ebead16 100644
+--- a/src/com/android/launcher3/widget/LauncherAppWidgetProviderInfo.java
++++ b/src/com/android/launcher3/widget/LauncherAppWidgetProviderInfo.java
+@@ -120,7 +120,7 @@ public class LauncherAppWidgetProviderInfo extends AppWidgetProviderInfo impleme
+                 continue;
+             }
+ 
+-            dp.getCellSize(cellSize);
++            dp.getWidgetSpanCellSize(cellSize);
+             Rect widgetPadding = dp.widgetPadding;
+ 
+             minSpanX = Math.max(minSpanX,

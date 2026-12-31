@@ -16,7 +16,7 @@ def ver(quien):
         sh(f"input swipe {w * 7 // 10} {h * 8 // 10} {w * 2 // 10} {h * 8 // 10} 250"); time.sleep(2.5); fotos(n + "_0_trabajo", 500); inicio(2); print("antes:", estado()); deslizar(a); print("otra vez:", estado())
         b = [x for x in pantalla() if P in x.get("package", "") and "EditText" in x.get("class", "")]; print([(x.get("bounds"), x.get("focused")) for x in b])
         adb("logcat", "-c"); w = H if a else W
-        sh(f"input tap {w // 2} {alto_estado + dp(34)}"); time.sleep(1); print("al segundo:", estado()); fotos(n + "_1_toque", 600); time.sleep(2); print("a los tres:", estado()); fotos(n + "_2_teclado", 600)
+        x0, y0, x1, y1 = map(int, re.findall(r"-?\d+", b[0].get("bounds"))); print("toco en", (x0 + x1) // 2, (y0 + y1) // 2); sh(f"input tap {(x0 + x1) // 2} {(y0 + y1) // 2}"); time.sleep(1); print("al segundo:", estado()); time.sleep(2); print("a los tres:", estado(), "con foco" if any(x.get("focused") == "true" for x in pantalla() if "EditText" in x.get("class", "")) else "SIN FOCO"); fotos(n + "_2_teclado", 600)
         sh("input text zorro"); time.sleep(2.5); print("escrito:", estado()); fotos(n + "_3_escrito", 600)
         print("\n".join(l[:220] for l in adb("logcat", "-d", "-v", "time").splitlines() if re.search(r"ImeTracker|InputMethodManager|START u0|ActivityTaskManager|WindowManager: .*(back|home)|GestureNav|lawnchair", l))[-5000:])
         sh("input keyevent BACK"); time.sleep(1.5); print("atrás:", estado()); inicio(1)

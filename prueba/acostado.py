@@ -62,7 +62,7 @@ def llenar_(filas=5, cols=4, dock=4):
     for x in range(dock): poner_(-101, x, x, 0, A[(x + 6) % len(A)], f"Dock {x}")
     c.commit(); c.execute("pragma wal_checkpoint(truncate)"); c.close()
     adb("push", f"/tmp/bd/{f}", "/data/local/tmp/bd/nueva.db")
-    sh(f"rm -f {B}/{f}-wal {B}/{f}-shm {B}/{f}-journal; cat /data/local/tmp/bd/nueva.db > {B}/{f}; restorecon -R {B}")
+    sh(f"rm -f {B}/{f}-wal {B}/{f}-shm {B}/{f}-journal; cat /data/local/tmp/bd/nueva.db > {B}/{f}; restorecon -R {B}; am force-stop {P}")  # el sistema lo vuelve a abrir solo: así lee lo nuevo
 
 
 def llenar(filas=5, cols=4, dock=4):

@@ -10,26 +10,14 @@ def orden(paquete, q, t_=1.2, **k):
     sh(f"am broadcast -f 32 -n {paquete}/prueba.Orden --es q {q}" + "".join(f" --e{'i' if isinstance(v, int) else 's'} {n} " + (str(v) if isinstance(v, int) else f"'{v}'") for n, v in k.items())); time.sleep(t_)
 
 
-UID = re.sub(r"\D", "", sh(f"dumpsys package {MAPS} | grep -m1 -oE 'userId=[0-9]+|appId=[0-9]+'"))
-sh(f"pm enable {MAPS}; pm grant {MAPS} android.permission.POST_NOTIFICATIONS")
-
-
-def maps(q, t_=1.2, **k):
-    """Pone un aviso con el usuario del Maps que trae el celular virtual."""
-    a = " ".join(f"'{n}={v}'" for n, v in dict(q=q, **k).items())
-    r = sh(f"su {UID} env CLASSPATH=$(pm path prueba.musica | head -1 | cut -d: -f2) app_process /system/bin prueba.Ruta {a}")
-    if "aviso puesto" not in r: print("maps", q, UID, r.strip()[-600:])
-    time.sleep(t_)
-
-
 def ruta(p=46, t_=1.2, **k):
     d = dict(IZQ); d.update(k)
     if API < 36: d.update(t=d["t"].split(" · ")[0], x=d["t"].split(" · ")[-1], s="12 min · 4.6 km · 10:20 p. m.") if " · " in d["t"] else None
-    maps("ruta", t_, p=p, **d)
+    orden(MAPS, "ruta", t_, p=p, **d)
 
 
 def musica(suena=1, t_=1.4, **k): orden(MUS, "musica", t_, suena=suena, **k)
-def nada(q, t_=1.4): maps("nada", t_) if q == MAPS else orden(q, "nada", t_)
+def nada(q, t_=1.4): orden(q, "nada", t_)
 
 
 def vistas():
@@ -70,7 +58,7 @@ def ancho(v, i): return v[i][2] - v[i][0] if i in v and v[i][4] else 0
 
 
 sh("cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.hole"); time.sleep(3)
-for a in (MUS,): sh(f"pm grant {a} android.permission.POST_NOTIFICATIONS")
+for a in (MAPS, MUS): sh(f"pm grant {a} android.permission.POST_NOTIFICATIONS")
 A = dict(pref_workspaceRows=5, pref_workspaceColumns=4, pref_hotseatColumns=4, pref_allowRotation=True)
 
 
@@ -155,6 +143,6 @@ sh(f"input swipe {W // 2} {H * 8 // 10} {W // 2} {H * 3 // 10} 500"); time.sleep
 
 paso("avisos raros")
 for n in range(5):
-    maps("rara", 2, n=n); v = vistas(); lugar(v, *FILA); cierres(f"aviso raro {n}"); print("   ", activa(), estado())
+    orden(MAPS, "rara", 2, n=n); v = vistas(); lugar(v, *FILA); cierres(f"aviso raro {n}"); print("   ", activa(), estado())
     w = [l for l in adb("logcat", "-d", "-v", "brief", "NavCardRow:V", "MediaCardRow:V", "*:S").splitlines() if "beginning" not in l]; print("\n".join(w[:4]))
 achicar(png("raro"), "raro", 360, RECORTE); nada(MAPS); nada(MUS); inicio(2); sh("cmd uimode night no"); time.sleep(4); arrancar(6); musica(1); ruta(46); deslizar(False); time.sleep(2); ver("claro", 360); v = vistas(); tocar(v, "nova_nav_row"); time.sleep(1.5); achicar(png("claro2"), "claro_maps", 540, RECORTE)

@@ -19,6 +19,7 @@ X
   $BT/apksigner sign --ks ~/.android/debug.keystore --ks-pass pass:android --out $OUT/$1.apk $W/b.apk; rm -f $W/a.apk $W/b.apk
 }
 O='<receiver android:name="prueba.Orden" android:exported="true"/>'
+app com.google.android.apps.maps Maps @mipmap/i_verde "" "$O"
 app prueba.musica Canciones @mipmap/i_foto "" "$O"
 app prueba.ala "Zorro ala" @mipmap/i_azul
 app prueba.alba "Zorro alba" @mipmap/i_blanco '<meta-data android:name="android.app.shortcuts" android:resource="@xml/atajos"/>'

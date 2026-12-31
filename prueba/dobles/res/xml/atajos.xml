@@ -1,0 +1,5 @@
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+<shortcut android:shortcutId="a" android:enabled="true" android:icon="@mipmap/i_azul" android:shortcutShortLabel="@string/a1"><intent android:action="android.intent.action.VIEW" android:targetPackage="prueba.alba" android:targetClass="prueba.Pantalla" android:data="x:a"/></shortcut>
+<shortcut android:shortcutId="b" android:enabled="true" android:icon="@mipmap/i_blanco" android:shortcutShortLabel="@string/a2"><intent android:action="android.intent.action.VIEW" android:targetPackage="prueba.alba" android:targetClass="prueba.Pantalla" android:data="x:b"/></shortcut>
+<shortcut android:shortcutId="c" android:enabled="true" android:icon="@mipmap/i_foto" android:shortcutShortLabel="@string/a3"><intent android:action="android.intent.action.VIEW" android:targetPackage="prueba.alba" android:targetClass="prueba.Pantalla" android:data="x:c"/></shortcut>
+</shortcuts>

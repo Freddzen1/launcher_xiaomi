@@ -520,10 +520,10 @@ index 40ff7b7..40ebe43 100644
  </resources>
 diff --git a/lawnchair/src/app/lawnchair/nova/CardParts.kt b/lawnchair/src/app/lawnchair/nova/CardParts.kt
 new file mode 100644
-index 0000000..b609bbb
+index 0000000..6e7a1b9
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/CardParts.kt
-@@ -0,0 +1,132 @@
+@@ -0,0 +1,134 @@
 +package app.lawnchair.nova
 +
 +import android.content.Context
@@ -531,6 +531,7 @@ index 0000000..b609bbb
 +import android.view.Gravity
 +import android.view.View
 +import android.view.ViewGroup
++import kotlin.math.floor
 +
 +/**
 + * Una caja que pone cada parte de una tarjeta del cajón donde le digan (launcher_xiaomi).
@@ -622,8 +623,9 @@ index 0000000..b609bbb
 +            else -> 0f
 +        }
 +        val down = if (gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.CENTER_VERTICAL) view.measuredHeight / 2f else 0f
-+        part.left = Math.round(x - across)
-+        part.top = Math.round(y - down)
++        // Hacia abajo, como centra Android: si no, algunas quedarían un punto más allá que antes.
++        part.left = floor(x - across + 0.01f).toInt()
++        part.top = floor(y - down + 0.01f).toInt()
 +    }
 +
 +    /** Corre hacia abajo algo que ya se midió. */
@@ -1034,7 +1036,7 @@ index 0000000..fcfbc11
 +    }
 +}
 diff --git a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
-index 6f9865e..4881b91 100644
+index 6f9865e..85bf85c 100644
 --- a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
 +++ b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
 @@ -1,8 +1,5 @@
@@ -1288,17 +1290,18 @@ index 6f9865e..4881b91 100644
              if (animated) distance.setText(now.headline) else distance.setCurrentText(now.headline)
          }
          if (now.instruction != shownInstruction || !animated) {
-@@ -319,7 +334,8 @@ class NavCardRow @JvmOverloads constructor(
+@@ -319,7 +334,9 @@ class NavCardRow @JvmOverloads constructor(
              instruction.slideTo(animated, 0L) { shownInstruction }
          }
  
 -        chipText.text = now.arrival.orEmpty()
++        parts.onlyTrip = now.onlyTrip
 +        tide.setTexts(if (now.hasDistance) now.headline else "", now.arrival, animated)
 +        showChip()
          arrival.text = now.arrival ?: context.getString(R.string.nova_nav_on_the_way)
          val estimated = now.progress == null && progress != null
          val notes = listOfNotNull(
-@@ -333,84 +349,34 @@ class NavCardRow @JvmOverloads constructor(
+@@ -333,84 +350,34 @@ class NavCardRow @JvmOverloads constructor(
          }
          exit.visibility = if (now.exit != null) VISIBLE else GONE
  
@@ -1402,7 +1405,7 @@ index 6f9865e..4881b91 100644
      }
  
      // ── Acciones ─────────────────────────────────────────────────────────
-@@ -436,39 +402,46 @@ class NavCardRow @JvmOverloads constructor(
+@@ -436,39 +403,46 @@ class NavCardRow @JvmOverloads constructor(
          return runCatching { intent.send(context, 0, null, null, null, null, options) }.isSuccess
      }
  
@@ -1476,10 +1479,10 @@ index 6f9865e..4881b91 100644
          private const val TAG = "NavCardRow"
 diff --git a/lawnchair/src/app/lawnchair/nova/NavParts.kt b/lawnchair/src/app/lawnchair/nova/NavParts.kt
 new file mode 100644
-index 0000000..980890a
+index 0000000..b309026
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/NavParts.kt
-@@ -0,0 +1,131 @@
+@@ -0,0 +1,141 @@
 +package app.lawnchair.nova
 +
 +import android.content.Context
@@ -1531,6 +1534,14 @@ index 0000000..980890a
 +            requestLayout()
 +        }
 +
++    /** Verdadero si debajo del título solo va la llegada, que la tarjeta grande ya dice abajo. */
++    var onlyTrip = false
++        set(value) {
++            if (field == value) return
++            field = value
++            requestLayout()
++        }
++
 +    override fun onFinishInflate() {
 +        super.onFinishInflate()
 +        tide = findViewById(R.id.nova_nav_tide)
@@ -1563,8 +1574,9 @@ index 0000000..980890a
 +        val end = if (open < 0.5f) dp(118f) else dp(16f)
 +        put(chip, w - dp(16f), dp(18f), -w, dp(26f).roundToInt(), fade * (1f - ManeuverView.smooth(open * 2)), Gravity.RIGHT)
 +
-+        put(streetBox, dp(98f), 0f, (w - dp(114f)).toInt(), -height, if (street.text.isEmpty()) 0f else fade)
-+        val lines = if (street.text.isEmpty()) 0 else street.lineCount
++        val bare = onlyTrip || street.text.isEmpty()
++        put(streetBox, dp(98f), 0f, (w - dp(114f)).toInt(), -height, if (bare) 0f else fade)
++        val lines = if (bare) 0 else street.lineCount
 +        val two = lines > 1 && hasDistance
 +        move(streetBox, if (two) dp(47f) else dp(53f))
 +        val space = (w - dp(97f) - end).toInt()
@@ -1592,8 +1604,9 @@ index 0000000..980890a
 +
 +        val smallSpace = small - dp(99f) - dp(24f)
 +        val space = NowRow.lerp((big - dp(99f) - dp(290f)).coerceIn(smallSpace, dp(330f)), smallSpace, if (pill > 0.5f) 1f else 0f)
-+        put(streetBox, dp(100f), 0f, space.toInt(), -height, if (street.text.isEmpty()) 0f else 1f)
-+        val lines = if (street.text.isEmpty()) 0 else street.lineCount
++        val bare = (onlyTrip && pill <= 0.5f) || street.text.isEmpty()
++        put(streetBox, dp(100f), 0f, space.toInt(), -height, if (bare) 0f else if (onlyTrip) ManeuverView.smooth((pill - 0.5f) / 0.3f) else 1f)
++        val lines = if (bare) 0 else street.lineCount
 +        move(streetBox, if (lines > 1) dp(50f) else dp(57f))
 +        when {
 +            lines == 0 -> put(distance, dp(99f), dp(14f), space.toInt(), dp(76f).roundToInt())
@@ -1854,6 +1867,37 @@ index 0000000..f0a8fe9
 +        canvas.drawText(text, x, y - (paint.ascent() + paint.descent()) / 2, paint)
 +    }
 +}
+diff --git a/lawnchair/src/app/lawnchair/nova/NavReader.kt b/lawnchair/src/app/lawnchair/nova/NavReader.kt
+index 6a66e5e..b4877ab 100644
+--- a/lawnchair/src/app/lawnchair/nova/NavReader.kt
++++ b/lawnchair/src/app/lawnchair/nova/NavReader.kt
+@@ -15,6 +15,8 @@ class NavInfo(
+     val hasDistance: Boolean,
+     /** «Gira a la izquierda hacia…» en Android 16 y 17; el nombre de la calle en Android 14. */
+     val instruction: String,
++    /** El título es la calle y [instruction] solo repite la llegada: pasa al empezar el viaje. */
++    val onlyTrip: Boolean,
+     val arrival: String?,
+     /** «12 min · 4.6 km», si el aviso lo trae. */
+     val details: String?,
+@@ -69,6 +71,9 @@ object NavReader {
+         val distance = DISTANCE.find(title)
+         val rest = distance?.let { title.substring(it.range.last + 1).trimStart(*SEPARATORS) }.orEmpty()
+         val instruction = rest.ifEmpty { body }
++        // Al empezar, el título es la calle y debajo solo va la llegada, que ya tiene su lugar.
++        val onlyTrip = distance == null && TIME.containsMatchIn(body) &&
++            body.split(*DOTS).all { it.length < 32 && (TIME.containsMatchIn(it) || isAmount(it)) }
+ 
+         // La hora y los km que faltan van en el texto o en el subtexto, según la versión.
+         val pieces = (sub.split(*DOTS) + if (rest.isEmpty()) emptyList() else body.split(*DOTS))
+@@ -85,6 +90,7 @@ object NavReader {
+             headline = distance?.groupValues?.get(1)?.trim() ?: title,
+             hasDistance = distance != null,
+             instruction = instruction,
++            onlyTrip = onlyTrip,
+             arrival = time?.value?.trim(),
+             details = details.joinToString(" · ").ifEmpty { null },
+             progress = runCatching { progress(context, notification) }.getOrNull(),
 diff --git a/lawnchair/src/app/lawnchair/nova/NowRow.kt b/lawnchair/src/app/lawnchair/nova/NowRow.kt
 new file mode 100644
 index 0000000..944c1cc

@@ -1856,10 +1856,10 @@ index 0000000..f0a8fe9
 +}
 diff --git a/lawnchair/src/app/lawnchair/nova/NowRow.kt b/lawnchair/src/app/lawnchair/nova/NowRow.kt
 new file mode 100644
-index 0000000..1303847
+index 0000000..39022f0
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/NowRow.kt
-@@ -0,0 +1,309 @@
+@@ -0,0 +1,316 @@
 +package app.lawnchair.nova
 +
 +import android.animation.Animator
@@ -1969,8 +1969,7 @@ index 0000000..1303847
 +        hadNav = navigating
 +        if (!music || !navigating) navBig = false
 +
-+        animator?.cancel()
-+        animator = null
++        stop()
 +        if (hasAny && visibility == GONE) visibility = VISIBLE
 +        if (music) media.visibility = VISIBLE
 +        if (navigating) nav.visibility = VISIBLE
@@ -2010,6 +2009,7 @@ index 0000000..1303847
 +                }
 +                override fun onAnimationEnd(animation: Animator) {
 +                    if (cancelled) return
++                    animator = null
 +                    shape = to
 +                    settle()
 +                }
@@ -2073,8 +2073,7 @@ index 0000000..1303847
 +        if (width == rowWidth && nowLow == low) return
 +        rowWidth = width
 +        low = nowLow
-+        animator?.cancel()
-+        animator = null
++        if (stop()) post { settle() }
 +        nav.setLow(low, nav.pillWidth(low, width))
 +        shape = target()
 +    }
@@ -2130,11 +2129,19 @@ index 0000000..1303847
 +        if (nav.visibility != GONE) nav.layout(rowWidth - nav.measuredWidth, 0, rowWidth, nav.measuredHeight)
 +    }
 +
-+    override fun onDetachedFromWindow() {
-+        animator?.cancel()
++    /** Corta el movimiento. Devuelve si había uno. */
++    private fun stop(): Boolean {
++        val running = animator ?: return false
 +        animator = null
++        running.cancel()
++        return true
++    }
++
++    override fun onDetachedFromWindow() {
 +        super.onDetachedFromWindow()
++        if (!stop()) return
 +        shape = target()
++        settle()
 +    }
 +
 +    // ── FloatingHeaderRow ────────────────────────────────────────────────

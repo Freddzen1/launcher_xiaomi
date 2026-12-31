@@ -25,7 +25,7 @@ jobs:
         include:
           # Con el ancho y la densidad de cada celular: POCO F6 Pro, A03s y J8.
           - {android: 34, imagen: google_apis, pantalla: 720x1600x300, parte: teclado}
-          - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: teclado}
+          - {android: 34, imagen: google_apis, pantalla: 1440x3200x540, parte: teclado}
     steps:
       - uses: actions/checkout@v4
 

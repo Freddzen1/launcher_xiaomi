@@ -1,4 +1,4 @@
-"""La música y Maps en una sola fila del cajón: de pie, acostado, tocando y con avisos raros."""
+"""La música y Maps en una sola fila del cajón: de pie, acostado, tocando, con letra grande y con avisos raros."""
 exec(compile(open(f"{AQUI}/acostado.py").read(), "acostado", "exec"))
 MAPS, MUS = "com.google.android.apps.maps", "prueba.musica"
 ESCUCHA = f"{P}/com.android.launcher3.notification.NotificationListener"

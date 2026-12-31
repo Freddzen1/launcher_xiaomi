@@ -69,7 +69,7 @@ def preparar():
 def quieto_(quien):
     """El cajón de pie y acostado sin nada, y con la música en pausa: tienen que salir igual que en main."""
     r = {}
-    girar(0); inicio(2); deslizar(False); time.sleep(1.5); r["cajon"] = png(quien + "_cajon"); z = {"cajon": vistas().get("prediction_row")}
+    girar(0); inicio(2); deslizar(False); time.sleep(1.5); r["cajon"] = png(quien + "_cajon"); inicio(1.5); deslizar(False); time.sleep(1.5); r["cajon_bis"] = png(quien + "_cajon_bis"); z = {"cajon": vistas().get("prediction_row")}
     girar(1); time.sleep(1); inicio(1.5); deslizar(True); time.sleep(1); r["cajon_acostado"] = png(quien + "_cajon_acostado"); z["cajon_acostado"] = vistas().get("prediction_row"); girar(0); inicio(2)
     musica(0); deslizar(False); time.sleep(2.5); r["musica"] = png(quien + "_musica"); z["musica"] = vistas().get("prediction_row"); r["tapar"] = z
     if "nova_media_row" in vistas(): lugar(vistas(), *FILA, "nova_media_play_pause", "nova_media_progress", "nova_media_next", "nova_media_custom_1", "nova_media_custom_2", "nova_media_device", "nova_media_title", "nova_media_subtitle")
@@ -83,13 +83,22 @@ paso("con el nuevo")
 if not poner(APK): sys.exit("no entró el nuevo")
 sh(f"cmd notification allow_listener {ESCUCHA}"); arrancar(8); nuevo = quieto_("nuevo")
 from PIL import ImageDraw
+
+
+def distinto(a, b, tapar):
+    """Cuántos puntos cambian y dónde, sin la barra de estado ni las sugerencias, que cambian solas."""
+    a, b = a.copy(), b.copy()
+    for im in (a, b):
+        if tapar: ImageDraw.Draw(im).rectangle(tapar[:4], fill=0)
+    w, h = a.size; caja = (0, alto_estado + 4, w, h); d = ImageChops.difference(a.crop(caja), b.crop(caja)).convert("L").point(lambda p: 255 if p > 24 else 0)
+    return sum(d.histogram()[128:]), d.getbbox()
+
+
+print("main contra main, al abrir el cajón otra vez:", distinto(Image.open(viejo["cajon"]).convert("RGB"), Image.open(viejo["cajon_bis"]).convert("RGB"), viejo["tapar"]["cajon"]))
 for k in ("cajon", "cajon_acostado", "musica"):
     a, b = Image.open(viejo[k]).convert("RGB"), Image.open(nuevo[k]).convert("RGB")
     print(k, "sugerencias en", viejo["tapar"][k], nuevo["tapar"][k])
-    for im in (a, b):
-        if viejo["tapar"][k]: ImageDraw.Draw(im).rectangle(viejo["tapar"][k][:4], fill=0)
-    w, h = a.size; caja = (0, alto_estado + 4, w, h); d = ImageChops.difference(a.crop(caja), b.crop(caja)).convert("L").point(lambda p: 255 if p > 24 else 0)
-    m = sum(d.histogram()[128:]); comprobar(f"{k} se ve igual que en main", m < w * h * .0006, f"{m} puntos {d.getbbox()}")
+    w, h = a.size; m, donde = distinto(a, b, viejo["tapar"][k]); comprobar(f"{k} se ve igual que en main", m < w * h * .0006, f"{m} puntos {donde}")
     if m >= w * h * .0006: achicar(viejo[k], "main_" + k, 380); achicar(nuevo[k], "nuevo_" + k, 380)
 
 paso("de pie, las dos")
@@ -124,6 +133,7 @@ musica(1, 2); v = vistas(); lugar(v, *FILA); comprobar("vuelve la música y Maps
 nada(MAPS, 2); v = vistas(); lugar(v, *FILA); comprobar("termina el viaje y la música ocupa todo", ancho(v, "nova_media_row") == total and ancho(v, "nova_nav_row") == 0); achicar(png("solo_musica"), "solo_musica", 540, RECORTE)
 nada(MUS, 1.5); v = vistas(); lugar(v, *FILA); comprobar("sin nada la fila no ocupa lugar", ancho(v, "nova_now_row") == 0); cierres("se van")
 ruta(0, 2.5, t="Dirígete hacia el norte por Calle de las Estrellas", x="Llegada: 10:20 p. m."); v = vistas(); lugar(v, *FILA); achicar(png("empieza"), "empieza", 540, RECORTE)
+girar(1); time.sleep(1); inicio(1.5); deslizar(True); time.sleep(1.5); fotos("acostado_empieza", 900); musica(1, 2); fotos("acostado_empieza_con_musica", 900); nada(MUS, 1); girar(0); time.sleep(1.5); inicio(1.5); deslizar(False); time.sleep(1.5)
 musica(1, 2); achicar(png("empieza2"), "empieza_con_musica", 540, RECORTE)
 ruta(46, 2, t="300 m · Gira a la izquierda hacia Avenida General Escandón y Calle de los Conquistadores"); v = vistas(); tocar(v, "nova_nav_row"); time.sleep(1.5); achicar(png("larga"), "calle_larga", 540, RECORTE)
 ruta(-1, 2, t="450 m · Sigue recto"); achicar(png("sinbarra"), "sin_barra", 540, RECORTE); cierres("textos")
@@ -146,3 +156,7 @@ for n in range(5):
     orden(MAPS, "rara", 2, n=n); v = vistas(); lugar(v, *FILA); cierres(f"aviso raro {n}"); print("   ", activa(), estado())
     w = [l for l in adb("logcat", "-d", "-v", "brief", "NavCardRow:V", "MediaCardRow:V", "*:S").splitlines() if "beginning" not in l]; print("\n".join(w[:4]))
 achicar(png("raro"), "raro", 360, RECORTE); nada(MAPS); nada(MUS); inicio(2); sh("cmd uimode night no"); time.sleep(4); arrancar(6); musica(1); ruta(46); deslizar(False); time.sleep(2); ver("claro", 360); v = vistas(); tocar(v, "nova_nav_row"); time.sleep(1.5); achicar(png("claro2"), "claro_maps", 540, RECORTE)
+
+paso("letra grande")
+inicio(1); sh("settings put system font_scale 1.3"); time.sleep(4); arrancar(6); musica(1); ruta(46); deslizar(False); time.sleep(2); achicar(png("letra"), "letra_grande", 540, RECORTE); v = vistas(); tocar(v, "nova_nav_row"); time.sleep(1.5); achicar(png("letra2"), "letra_grande_maps", 540, RECORTE)
+girar(1); time.sleep(1); inicio(1.5); deslizar(True); time.sleep(1.5); fotos("letra_grande_acostado", 900); cierres("letra grande")

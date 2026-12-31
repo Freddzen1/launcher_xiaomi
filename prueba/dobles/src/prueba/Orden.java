@@ -19,8 +19,13 @@ public class Orden extends BroadcastReceiver {
     public void onReceive(Context c, Intent in) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("c", "Prueba", NotificationManager.IMPORTANCE_LOW));
+        hacer(c, nm, in);
+    }
+
+    /** También lo llama Ruta, que corre como el Maps que ya trae el celular virtual. */
+    static void hacer(Context c, NotificationManager nm, Intent in) {
         String q = String.valueOf(in.getStringExtra("q"));
-        int icon = c.getResources().getIdentifier("estrella", "drawable", c.getPackageName());
+        int icon = android.R.drawable.ic_menu_directions;
         Notification.Builder b = new Notification.Builder(c, "c").setSmallIcon(icon);
         switch (q) {
             case "ruta": {
@@ -32,11 +37,11 @@ public class Orden extends BroadcastReceiver {
                 else { w.moveTo(48, 86); w.lineTo(48, 14); w.moveTo(28, 34); w.lineTo(48, 14); w.lineTo(68, 34); }
                 new Canvas(a).drawPath(w, p);
                 int av = in.getIntExtra("p", -1);
-                PendingIntent pi = PendingIntent.getBroadcast(c, 7, new Intent(c, Orden.class).putExtra("q", "salir"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                PendingIntent ver = PendingIntent.getActivity(c, 8, new Intent(c, Pantalla.class), PendingIntent.FLAG_IMMUTABLE);
+                PendingIntent pi = PendingIntent.getBroadcast(c, 7, new Intent().setClassName("prueba.musica", "prueba.Orden").addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES).putExtra("q", "salir"), PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                PendingIntent ver = PendingIntent.getActivity(c, 8, new Intent().setClassName("prueba.ala", "prueba.Pantalla"), PendingIntent.FLAG_IMMUTABLE);
                 b.setContentTitle(in.getStringExtra("t")).setContentText(in.getStringExtra("x")).setSubText(in.getStringExtra("s"))
                         .setOngoing(true).setCategory(Notification.CATEGORY_NAVIGATION).setLargeIcon(Icon.createWithBitmap(a)).setContentIntent(ver)
-                        .addAction(new Notification.Action.Builder(Icon.createWithResource(c, icon), "Salir de la navegación", pi).build());
+                        .addAction(new Notification.Action.Builder(Icon.createWithResource("android", icon), "Salir de la navegación", pi).build());
                 if (av >= 0 && Build.VERSION.SDK_INT >= 36) barra(b, av);
                 else if (av >= 0) b.setProgress(100, av, false);
                 nm.notify(1, b.build());

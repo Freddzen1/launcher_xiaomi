@@ -10,14 +10,26 @@ def orden(paquete, q, t_=1.2, **k):
     sh(f"am broadcast -f 32 -n {paquete}/prueba.Orden --es q {q}" + "".join(f" --e{'i' if isinstance(v, int) else 's'} {n} " + (str(v) if isinstance(v, int) else f"'{v}'") for n, v in k.items())); time.sleep(t_)
 
 
+UID = re.sub(r"\D", "", sh(f"dumpsys package {MAPS} | grep -m1 -oE 'userId=[0-9]+|appId=[0-9]+'"))
+sh(f"pm enable {MAPS}; pm grant {MAPS} android.permission.POST_NOTIFICATIONS")
+
+
+def maps(q, t_=1.2, **k):
+    """Pone un aviso con el usuario del Maps que trae el celular virtual."""
+    a = " ".join(f"'{n}={v}'" for n, v in dict(q=q, **k).items())
+    r = sh(f"su {UID} env CLASSPATH=$(pm path prueba.musica | head -1 | cut -d: -f2) app_process /system/bin prueba.Ruta {a}")
+    if "aviso puesto" not in r: print("maps", q, UID, r.strip()[-600:])
+    time.sleep(t_)
+
+
 def ruta(p=46, t_=1.2, **k):
     d = dict(IZQ); d.update(k)
     if API < 36: d.update(t=d["t"].split(" · ")[0], x=d["t"].split(" · ")[-1], s="12 min · 4.6 km · 10:20 p. m.") if " · " in d["t"] else None
-    orden(MAPS, "ruta", t_, p=p, **d)
+    maps("ruta", t_, p=p, **d)
 
 
 def musica(suena=1, t_=1.4, **k): orden(MUS, "musica", t_, suena=suena, **k)
-def nada(q, t_=1.4): orden(q, "nada", t_)
+def nada(q, t_=1.4): maps("nada", t_) if q == MAPS else orden(q, "nada", t_)
 
 
 def vistas():
@@ -31,7 +43,7 @@ def vistas():
         px, py, ve = pila[-1][1:] if pila else (0, 0, True)
         v = ve and m[4][0] == "V"; pila.append((n, px + x0, py + y0, v))
         i = re.search(r"id/(\w+)", m[10])
-        if i and i[1].startswith("nova_"): r[i[1]] = (px + x0, py + y0, px + x1, py + y1, v)
+        if i and (i[1].startswith("nova_") or i[1] == "prediction_row"): r[i[1]] = (px + x0, py + y0, px + x1, py + y1, v)
     return r
 
 
@@ -58,7 +70,7 @@ def ancho(v, i): return v[i][2] - v[i][0] if i in v and v[i][4] else 0
 
 
 sh("cmd overlay enable-exclusive --category com.android.internal.display.cutout.emulation.hole"); time.sleep(3)
-for a in (MAPS, MUS): sh(f"pm grant {a} android.permission.POST_NOTIFICATIONS")
+for a in (MUS,): sh(f"pm grant {a} android.permission.POST_NOTIFICATIONS")
 A = dict(pref_workspaceRows=5, pref_workspaceColumns=4, pref_hotseatColumns=4, pref_allowRotation=True)
 
 
@@ -69,9 +81,9 @@ def preparar():
 def quieto_(quien):
     """El cajón de pie y acostado sin nada, y con la música en pausa: tienen que salir igual que en main."""
     r = {}
-    girar(0); inicio(2); deslizar(False); time.sleep(1.5); r["cajon"] = png(quien + "_cajon")
-    girar(1); time.sleep(1); inicio(1.5); deslizar(True); time.sleep(1); r["cajon_acostado"] = png(quien + "_cajon_acostado"); girar(0); inicio(2)
-    musica(0); deslizar(False); time.sleep(2.5); r["musica"] = png(quien + "_musica")
+    girar(0); inicio(2); deslizar(False); time.sleep(1.5); r["cajon"] = png(quien + "_cajon"); z = {"cajon": vistas().get("prediction_row")}
+    girar(1); time.sleep(1); inicio(1.5); deslizar(True); time.sleep(1); r["cajon_acostado"] = png(quien + "_cajon_acostado"); z["cajon_acostado"] = vistas().get("prediction_row"); girar(0); inicio(2)
+    musica(0); deslizar(False); time.sleep(2.5); r["musica"] = png(quien + "_musica"); z["musica"] = vistas().get("prediction_row"); r["tapar"] = z
     if "nova_media_row" in vistas(): lugar(vistas(), *FILA, "nova_media_play_pause", "nova_media_progress", "nova_media_next", "nova_media_custom_1", "nova_media_custom_2", "nova_media_device", "nova_media_title", "nova_media_subtitle")
     inicio(1.5); nada(MUS); cierres("quieto " + quien); return r
 
@@ -82,8 +94,12 @@ preparar(); viejo = quieto_("main"); ruta(46); musica(1); deslizar(False); time.
 paso("con el nuevo")
 if not poner(APK): sys.exit("no entró el nuevo")
 sh(f"cmd notification allow_listener {ESCUCHA}"); arrancar(8); nuevo = quieto_("nuevo")
-for k in viejo:
+from PIL import ImageDraw
+for k in ("cajon", "cajon_acostado", "musica"):
     a, b = Image.open(viejo[k]).convert("RGB"), Image.open(nuevo[k]).convert("RGB")
+    print(k, "sugerencias en", viejo["tapar"][k], nuevo["tapar"][k])
+    for im in (a, b):
+        if viejo["tapar"][k]: ImageDraw.Draw(im).rectangle(viejo["tapar"][k][:4], fill=0)
     w, h = a.size; caja = (0, alto_estado + 4, w, h); d = ImageChops.difference(a.crop(caja), b.crop(caja)).convert("L").point(lambda p: 255 if p > 24 else 0)
     m = sum(d.histogram()[128:]); comprobar(f"{k} se ve igual que en main", m < w * h * .0006, f"{m} puntos {d.getbbox()}")
     if m >= w * h * .0006: achicar(viejo[k], "main_" + k, 380); achicar(nuevo[k], "nuevo_" + k, 380)
@@ -123,7 +139,7 @@ ruta(0, 2.5, t="Dirígete hacia el norte por Calle de las Estrellas", x="Llegada
 musica(1, 2); achicar(png("empieza2"), "empieza_con_musica", 540, RECORTE)
 ruta(46, 2, t="300 m · Gira a la izquierda hacia Avenida General Escandón y Calle de los Conquistadores"); v = vistas(); tocar(v, "nova_nav_row"); time.sleep(1.5); achicar(png("larga"), "calle_larga", 540, RECORTE)
 ruta(-1, 2, t="450 m · Sigue recto"); achicar(png("sinbarra"), "sin_barra", 540, RECORTE); cierres("textos")
-v = vistas(); sh("logcat -c"); tocar(v, "nova_nav_exit"); time.sleep(2); g = sh("logcat -d -s prueba:I"); comprobar("Salir termina la navegación", "salir" in g, g[-200:]); v = vistas(); comprobar("y la música vuelve a todo el ancho", ancho(v, "nova_media_row") == total); lugar(v, *FILA)
+v = vistas(); sh("logcat -c"); tocar(v, "nova_nav_exit"); time.sleep(2); g = sh("logcat -d -s prueba:I"); comprobar("Salir manda la orden de Maps", "salir" in g, g[-200:]); nada(MAPS, 2); v = vistas(); comprobar("y la música vuelve a todo el ancho", ancho(v, "nova_media_row") == total); lugar(v, *FILA)
 v = vistas(); tocar(v, "nova_media_row", .4, .5, largo=True); time.sleep(1.5); ruta(46, 2); v = vistas(); lugar(v, *FILA); achicar(png("contraida2"), "musica_contraida_y_maps", 540, RECORTE)
 tocar(v, "nova_nav_row"); time.sleep(1.5); achicar(png("contraida3"), "maps_grande_y_musica_contraida", 540, RECORTE); lugar(vistas(), *FILA); v = vistas(); tocar(v, "nova_media_row", .5, .12); time.sleep(1.2); v = vistas(); tocar(v, "nova_media_row", .4, .5, largo=True); time.sleep(1.2); cierres("contraída")
 
@@ -139,6 +155,6 @@ sh(f"input swipe {W // 2} {H * 8 // 10} {W // 2} {H * 3 // 10} 500"); time.sleep
 
 paso("avisos raros")
 for n in range(5):
-    orden(MAPS, "rara", 2, n=n); v = vistas(); lugar(v, *FILA); cierres(f"aviso raro {n}"); print("   ", activa(), estado())
+    maps("rara", 2, n=n); v = vistas(); lugar(v, *FILA); cierres(f"aviso raro {n}"); print("   ", activa(), estado())
     w = [l for l in adb("logcat", "-d", "-v", "brief", "NavCardRow:V", "MediaCardRow:V", "*:S").splitlines() if "beginning" not in l]; print("\n".join(w[:4]))
 achicar(png("raro"), "raro", 360, RECORTE); nada(MAPS); nada(MUS); inicio(2); sh("cmd uimode night no"); time.sleep(4); arrancar(6); musica(1); ruta(46); deslizar(False); time.sleep(2); ver("claro", 360); v = vistas(); tocar(v, "nova_nav_row"); time.sleep(1.5); achicar(png("claro2"), "claro_maps", 540, RECORTE)

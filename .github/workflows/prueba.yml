@@ -27,8 +27,9 @@ jobs:
           - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: igual}
           - {android: 34, imagen: google_apis, pantalla: 720x1600x300, parte: igual}
           - {android: 29, imagen: google_apis, pantalla: 720x1480x280, parte: igual}
-          - {android: 34, imagen: google_apis, pantalla: 1440x3200x540, parte: variantes}
-          - {android: 34, imagen: google_apis, pantalla: 720x1600x300, parte: variantes}
+          - {android: nuevo, imagen: google_apis, pantalla: 1440x3200x540, parte: vistas}
+          - {android: 34, imagen: google_apis, pantalla: 720x1600x300, parte: vistas}
+          - {android: 29, imagen: google_apis, pantalla: 720x1480x280, parte: vistas}
     steps:
       - uses: actions/checkout@v4
 

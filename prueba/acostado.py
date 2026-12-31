@@ -76,15 +76,26 @@ def fotos(nombre, ancho=1000): achicar(png(nombre), nombre, ancho); cierres(nomb
 
 def deslizar(a, ms=300, t=2.2):
     w, h = (H, W) if a else (W, H)
-    sh(f"input swipe {w // 2} {h * 70 // 100} {w // 2} {h * 15 // 100} {ms}"); time.sleep(t); e = estado()
-    if "App" not in e: print("no abrió el cajón:", e); sh(f"am start -a android.intent.action.ALL_APPS -n {L}"); time.sleep(t)
+    for i in range(3):
+        sh(f"input swipe {w // 2} {h * 70 // 100} {w // 2} {h * 15 // 100} {ms}"); time.sleep(t); e = estado()
+        if "App" in e: return
+        print(f"no abrió el cajón ({i + 1}):", e)
+    fotos("no_abrio", 600)
 
 
-def dp_de(que):
-    """Las medidas del launcher en la pantalla de ahora."""
-    t = sh(f"dumpsys activity {L}"); m = re.search(r"DeviceProfile:\n(.*?)(?:\n\s*\n|\nStats|\Z)", t, re.S)
-    b = [l.strip() for l in (m[1] if m else "").splitlines()]
-    print(f"{que}: {len(b)} medidas"); return b
+def subir_lista(a):
+    """Sube la lista un tanto fijo, sin impulso, para que caiga siempre en el mismo punto."""
+    w, h = (H, W) if a else (W, H); y = h * 75 // 100
+    sh(f"input motionevent DOWN {w // 2} {y}; " + " ".join(f"input motionevent MOVE {w // 2} {y - h * i // 16};" for i in range(1, 7)) + f" sleep 1; input motionevent UP {w // 2} {y - h * 6 // 16}"); time.sleep(1.5)
+
+
+def dp_de(que, a=False):
+    """Las medidas del launcher en la pantalla de ahora; si hay varias copias, la de esta posición."""
+    t = sh(f"dumpsys activity {L}"); B = []
+    for m in re.finditer(r"DeviceProfile:\n(.*?)(?:\n\s*\n|\nStats|\Z)", t, re.S):
+        b = [l.strip() for l in m[1].splitlines() if "Package index" not in l]; B.append(b)
+    q = [b for b in B if f"isLandscape:{str(a).lower()}" in b] or B or [[]]
+    print(f"{que}: {len(q[-1])} medidas, {len(B)} copias"); return q[-1]
 
 
 def claves(b, *q):
@@ -109,7 +120,7 @@ def de_pie(quien):
     sh(f"input swipe {W * 9 // 10} {H // 2} {W // 10} {H // 2} 250"); time.sleep(3); r["pagina2"] = png(quien + "_pagina2"); inicio(2); inicio(2)
     deslizar(False); time.sleep(1.5); r["cajon"] = png(quien + "_cajon")
     if API >= 30: r["nodos_cajon"] = nodos("cajón")
-    sh(f"input swipe {W // 2} {H * 7 // 10} {W // 2} {H * 3 // 10} 700"); time.sleep(2.5); r["cajon_abajo"] = png(quien + "_cajon_abajo")
+    subir_lista(False); r["cajon_abajo"] = png(quien + "_cajon_abajo")
     inicio(2); cierres("de pie " + quien); return r
 
 
@@ -149,7 +160,7 @@ CLAVES = ("isLandscapeDock", "isLandscape:", "mInsets", "iconSizePx", "cellWidth
 
 
 def acostado(que, r=1, ancho=1000):
-    girar(r); inicio(2.5); b = dp_de(que); claves(b, *CLAVES); fotos(que, ancho)
+    girar(r); inicio(2.5); b = dp_de(que, True); claves(b, *CLAVES); fotos(que, ancho)
     if API >= 30:
         for t, c, o in nodos(que):
             if t: print(f"   {t[:26]:28}{c[:20]:22}{[round(int(v) * 160 / D) for v in re.findall(r'-?[0-9]+', o)]}")

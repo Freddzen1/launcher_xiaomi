@@ -1,0 +1,2258 @@
+diff --git a/lawnchair/res/layout/nova_media_card_content.xml b/lawnchair/res/layout/nova_media_card_content.xml
+index a725601..8ce37ed 100644
+--- a/lawnchair/res/layout/nova_media_card_content.xml
++++ b/lawnchair/res/layout/nova_media_card_content.xml
+@@ -34,156 +34,112 @@
+         android:layout_height="match_parent"
+         android:importantForAccessibility="no" />
+ 
+-    <LinearLayout
++    <!-- MediaParts dice dónde va cada parte y de qué tamaño. -->
++    <app.lawnchair.nova.MediaParts
++        android:id="@+id/nova_media_parts"
+         android:layout_width="match_parent"
+-        android:layout_height="match_parent"
+-        android:orientation="vertical"
+-        android:paddingTop="@dimen/nova_media_card_padding"
+-        android:paddingBottom="@dimen/nova_media_card_padding_bottom">
++        android:layout_height="match_parent">
++
++        <ImageView
++            android:id="@+id/nova_media_app_icon"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:importantForAccessibility="no"
++            android:scaleType="fitCenter" />
+ 
+         <LinearLayout
+-            android:layout_width="match_parent"
+-            android:layout_height="@dimen/nova_media_top_row_height"
++            android:id="@+id/nova_media_device"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
+             android:gravity="center_vertical"
+             android:orientation="horizontal"
+-            android:paddingStart="@dimen/nova_media_card_padding"
+-            android:paddingEnd="@dimen/nova_media_card_padding">
++            android:paddingStart="9dp"
++            android:paddingEnd="13dp">
+ 
+             <ImageView
+-                android:id="@+id/nova_media_app_icon"
+-                android:layout_width="26dp"
+-                android:layout_height="26dp"
+-                android:importantForAccessibility="no"
+-                android:scaleType="fitCenter" />
+-
+-            <Space
+-                android:layout_width="0dp"
+-                android:layout_height="0dp"
+-                android:layout_weight="1" />
+-
+-            <LinearLayout
+-                android:id="@+id/nova_media_device"
++                android:id="@+id/nova_media_device_icon"
++                android:layout_width="16dp"
++                android:layout_height="16dp"
++                android:importantForAccessibility="no" />
++
++            <TextView
++                android:id="@+id/nova_media_device_name"
+                 android:layout_width="wrap_content"
+-                android:layout_height="match_parent"
+-                android:gravity="center_vertical"
+-                android:orientation="horizontal"
+-                android:paddingStart="9dp"
+-                android:paddingEnd="13dp">
+-
+-                <ImageView
+-                    android:id="@+id/nova_media_device_icon"
+-                    android:layout_width="16dp"
+-                    android:layout_height="16dp"
+-                    android:importantForAccessibility="no" />
+-
+-                <TextView
+-                    android:id="@+id/nova_media_device_name"
+-                    android:layout_width="wrap_content"
+-                    android:layout_height="wrap_content"
+-                    android:layout_marginStart="4dp"
+-                    android:ellipsize="end"
+-                    android:maxWidth="160dp"
+-                    android:maxLines="1"
+-                    android:textSize="14sp" />
+-            </LinearLayout>
++                android:layout_height="wrap_content"
++                android:layout_marginStart="4dp"
++                android:ellipsize="end"
++                android:maxWidth="160dp"
++                android:maxLines="1"
++                android:textSize="14sp" />
+         </LinearLayout>
+ 
+         <LinearLayout
+-            android:layout_width="match_parent"
+-            android:layout_height="0dp"
+-            android:layout_weight="1"
+-            android:gravity="center_vertical"
+-            android:orientation="horizontal"
+-            android:paddingStart="@dimen/nova_media_card_padding"
+-            android:paddingTop="6dp"
+-            android:paddingEnd="@dimen/nova_media_card_padding">
+-
+-            <LinearLayout
+-                android:layout_width="0dp"
++            android:id="@+id/nova_media_texts"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:orientation="vertical">
++
++            <TextView
++                android:id="@+id/nova_media_title"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:ellipsize="end"
++                android:maxLines="1"
++                android:textSize="18sp"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/nova_media_subtitle"
++                android:layout_width="match_parent"
+                 android:layout_height="wrap_content"
+-                android:layout_marginEnd="8dp"
+-                android:layout_weight="1"
+-                android:orientation="vertical">
+-
+-                <TextView
+-                    android:id="@+id/nova_media_title"
+-                    android:layout_width="match_parent"
+-                    android:layout_height="wrap_content"
+-                    android:ellipsize="end"
+-                    android:maxLines="1"
+-                    android:textSize="18sp"
+-                    android:textStyle="bold" />
+-
+-                <TextView
+-                    android:id="@+id/nova_media_subtitle"
+-                    android:layout_width="match_parent"
+-                    android:layout_height="wrap_content"
+-                    android:ellipsize="end"
+-                    android:maxLines="1"
+-                    android:textSize="15sp" />
+-            </LinearLayout>
+-
+-            <app.lawnchair.nova.MorphPlayButton
+-                android:id="@+id/nova_media_play_pause"
+-                android:layout_width="@dimen/nova_media_play_width"
+-                android:layout_height="@dimen/nova_media_play_height"
+-                android:contentDescription="@string/nova_media_play_pause" />
++                android:ellipsize="end"
++                android:maxLines="1"
++                android:textSize="15sp" />
+         </LinearLayout>
+ 
+-        <LinearLayout
+-            android:id="@+id/nova_media_controls"
+-            android:layout_width="match_parent"
+-            android:layout_height="@dimen/nova_media_controls_height"
+-            android:gravity="center_vertical"
+-            android:orientation="horizontal"
+-            android:paddingStart="@dimen/nova_media_controls_side"
+-            android:paddingEnd="@dimen/nova_media_controls_side">
+-
+-            <ImageButton
+-                android:id="@+id/nova_media_previous"
+-                android:layout_width="40dp"
+-                android:layout_height="40dp"
+-                android:background="?android:attr/selectableItemBackgroundBorderless"
+-                android:contentDescription="@string/nova_media_previous"
+-                android:scaleType="center"
+-                android:src="@drawable/nova_media_previous" />
+-
+-            <app.lawnchair.nova.WavyProgressView
+-                android:id="@+id/nova_media_progress"
+-                android:layout_width="0dp"
+-                android:layout_height="32dp"
+-                android:layout_marginStart="@dimen/nova_media_bar_side"
+-                android:layout_marginEnd="@dimen/nova_media_bar_side"
+-                android:layout_weight="1" />
+-
+-            <ImageButton
+-                android:id="@+id/nova_media_next"
+-                android:layout_width="40dp"
+-                android:layout_height="40dp"
+-                android:background="?android:attr/selectableItemBackgroundBorderless"
+-                android:contentDescription="@string/nova_media_next"
+-                android:scaleType="center"
+-                android:src="@drawable/nova_media_next" />
+-
+-            <ImageButton
+-                android:id="@+id/nova_media_custom_1"
+-                android:layout_width="40dp"
+-                android:layout_height="40dp"
+-                android:layout_marginStart="10dp"
+-                android:background="?android:attr/selectableItemBackgroundBorderless"
+-                android:padding="8dp"
+-                android:scaleType="fitCenter"
+-                android:visibility="gone" />
+-
+-            <ImageButton
+-                android:id="@+id/nova_media_custom_2"
+-                android:layout_width="40dp"
+-                android:layout_height="40dp"
+-                android:layout_marginStart="10dp"
+-                android:background="?android:attr/selectableItemBackgroundBorderless"
+-                android:padding="8dp"
+-                android:scaleType="fitCenter"
+-                android:visibility="gone" />
+-        </LinearLayout>
+-    </LinearLayout>
++        <app.lawnchair.nova.MorphPlayButton
++            android:id="@+id/nova_media_play_pause"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:contentDescription="@string/nova_media_play_pause" />
++
++        <ImageButton
++            android:id="@+id/nova_media_previous"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:background="?android:attr/selectableItemBackgroundBorderless"
++            android:contentDescription="@string/nova_media_previous"
++            android:scaleType="center"
++            android:src="@drawable/nova_media_previous" />
++
++        <app.lawnchair.nova.WavyProgressView
++            android:id="@+id/nova_media_progress"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content" />
++
++        <ImageButton
++            android:id="@+id/nova_media_next"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:background="?android:attr/selectableItemBackgroundBorderless"
++            android:contentDescription="@string/nova_media_next"
++            android:scaleType="center"
++            android:src="@drawable/nova_media_next" />
++
++        <ImageButton
++            android:id="@+id/nova_media_custom_1"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:background="?android:attr/selectableItemBackgroundBorderless"
++            android:padding="8dp"
++            android:scaleType="fitCenter" />
++
++        <ImageButton
++            android:id="@+id/nova_media_custom_2"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:background="?android:attr/selectableItemBackgroundBorderless"
++            android:padding="8dp"
++            android:scaleType="fitCenter" />
++    </app.lawnchair.nova.MediaParts>
+ </FrameLayout>
+diff --git a/lawnchair/res/layout/nova_nav_card_content.xml b/lawnchair/res/layout/nova_nav_card_content.xml
+index 96e9910..6bf9372 100644
+--- a/lawnchair/res/layout/nova_nav_card_content.xml
++++ b/lawnchair/res/layout/nova_nav_card_content.xml
+@@ -1,131 +1,138 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- Navegación de Maps en el cajón (launcher_xiaomi). La infla NavCardRow, que también
+-     pone los colores. Contraída se ve hasta el camino; abierta, también la fila de abajo. -->
++     pone los colores. NavParts dice dónde va cada parte y de qué tamaño. -->
+ <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@+id/nova_nav_card"
+     android:layout_width="match_parent"
+     android:layout_height="match_parent">
+ 
+-    <app.lawnchair.nova.ManeuverView
+-        android:id="@+id/nova_nav_maneuver"
+-        android:layout_width="80dp"
+-        android:layout_height="80dp"
+-        android:layout_marginStart="10dp"
+-        android:layout_marginTop="8dp"
+-        android:importantForAccessibility="no" />
+-
+-    <!-- La distancia rueda hacia arriba al cambiar. -->
+-    <TextSwitcher
+-        android:id="@+id/nova_nav_distance"
++    <app.lawnchair.nova.NavParts
++        android:id="@+id/nova_nav_parts"
+         android:layout_width="match_parent"
+-        android:layout_height="44dp"
+-        android:layout_marginStart="97dp"
+-        android:layout_marginTop="10dp"
+-        android:layout_marginEnd="118dp" />
++        android:layout_height="match_parent">
+ 
+-    <TextView
+-        android:id="@+id/nova_nav_instruction"
+-        android:layout_width="match_parent"
+-        android:layout_height="wrap_content"
+-        android:layout_marginStart="98dp"
+-        android:layout_marginTop="53dp"
+-        android:layout_marginEnd="16dp"
+-        android:ellipsize="end"
+-        android:maxLines="1"
+-        android:textSize="15sp" />
+-
+-    <LinearLayout
+-        android:id="@+id/nova_nav_chip"
+-        android:layout_width="wrap_content"
+-        android:layout_height="26dp"
+-        android:layout_gravity="end|top"
+-        android:layout_marginTop="18dp"
+-        android:layout_marginEnd="16dp"
+-        android:gravity="center_vertical"
+-        android:orientation="horizontal"
+-        android:paddingStart="8dp"
+-        android:paddingEnd="11dp">
+-
+-        <ImageView
+-            android:id="@+id/nova_nav_chip_icon"
+-            android:layout_width="14dp"
+-            android:layout_height="14dp"
+-            android:importantForAccessibility="no"
+-            android:src="@drawable/nova_nav_flag" />
+-
+-        <TextView
+-            android:id="@+id/nova_nav_chip_text"
++        <app.lawnchair.nova.NavPillView
++            android:id="@+id/nova_nav_tide"
+             android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_marginStart="3dp"
+-            android:maxLines="1"
+-            android:textSize="13sp" />
+-    </LinearLayout>
++            android:importantForAccessibility="no" />
+ 
+-    <app.lawnchair.nova.RoadView
+-        android:id="@+id/nova_nav_road"
+-        android:layout_width="match_parent"
+-        android:layout_height="48dp"
+-        android:layout_marginStart="11dp"
+-        android:layout_marginTop="80dp"
+-        android:layout_marginEnd="13dp"
+-        android:importantForAccessibility="no" />
+-
+-    <FrameLayout
+-        android:id="@+id/nova_nav_foot"
+-        android:layout_width="match_parent"
+-        android:layout_height="54dp"
+-        android:layout_marginTop="127dp"
+-        android:paddingStart="19dp"
+-        android:paddingEnd="16dp">
+-
+-        <TextView
+-            android:id="@+id/nova_nav_arrival"
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content"
+-            android:layout_marginEnd="112dp"
+-            android:ellipsize="end"
+-            android:includeFontPadding="false"
+-            android:maxLines="1"
+-            android:textSize="23sp"
+-            android:textStyle="bold" />
+-
+-        <TextView
+-            android:id="@+id/nova_nav_details"
+-            android:layout_width="match_parent"
++        <app.lawnchair.nova.ManeuverView
++            android:id="@+id/nova_nav_maneuver"
++            android:layout_width="wrap_content"
+             android:layout_height="wrap_content"
+-            android:layout_marginTop="29dp"
+-            android:layout_marginEnd="112dp"
+-            android:ellipsize="end"
+-            android:includeFontPadding="false"
+-            android:maxLines="1"
+-            android:textSize="13sp" />
++            android:importantForAccessibility="no" />
++
++        <!-- La distancia rueda hacia arriba al cambiar. -->
++        <TextSwitcher
++            android:id="@+id/nova_nav_distance"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content" />
++
++        <FrameLayout
++            android:id="@+id/nova_nav_street_box"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content">
++
++            <TextView
++                android:id="@+id/nova_nav_instruction"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:breakStrategy="balanced"
++                android:ellipsize="end"
++                android:maxLines="2"
++                android:textSize="15sp" />
++        </FrameLayout>
+ 
+         <LinearLayout
+-            android:id="@+id/nova_nav_exit"
+-            android:layout_width="98dp"
+-            android:layout_height="41dp"
+-            android:layout_gravity="end|top"
+-            android:layout_marginTop="4dp"
+-            android:gravity="center"
+-            android:orientation="horizontal">
++            android:id="@+id/nova_nav_chip"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:gravity="center_vertical"
++            android:orientation="horizontal"
++            android:paddingStart="8dp"
++            android:paddingEnd="11dp">
+ 
+             <ImageView
+-                android:id="@+id/nova_nav_exit_icon"
+-                android:layout_width="19dp"
+-                android:layout_height="19dp"
++                android:id="@+id/nova_nav_chip_icon"
++                android:layout_width="14dp"
++                android:layout_height="14dp"
+                 android:importantForAccessibility="no"
+-                android:src="@drawable/nova_nav_close" />
++                android:src="@drawable/nova_nav_flag" />
+ 
+             <TextView
+-                android:id="@+id/nova_nav_exit_text"
++                android:id="@+id/nova_nav_chip_text"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:layout_marginStart="5dp"
++                android:layout_marginStart="3dp"
+                 android:maxLines="1"
+-                android:text="@string/nova_nav_exit"
+-                android:textSize="15sp"
+-                android:textStyle="bold" />
++                android:textSize="13sp" />
+         </LinearLayout>
+-    </FrameLayout>
++
++        <app.lawnchair.nova.RoadView
++            android:id="@+id/nova_nav_road"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:importantForAccessibility="no" />
++
++        <FrameLayout
++            android:id="@+id/nova_nav_foot"
++            android:layout_width="wrap_content"
++            android:layout_height="wrap_content"
++            android:paddingStart="19dp"
++            android:paddingEnd="16dp">
++
++            <!-- Se achica si la tarjeta es angosta, para que la hora salga entera. -->
++            <TextView
++                android:id="@+id/nova_nav_arrival"
++                android:layout_width="match_parent"
++                android:layout_height="29dp"
++                android:layout_marginEnd="106dp"
++                android:autoSizeMaxTextSize="23sp"
++                android:autoSizeMinTextSize="14sp"
++                android:autoSizeStepGranularity="1sp"
++                android:autoSizeTextType="uniform"
++                android:includeFontPadding="false"
++                android:maxLines="1"
++                android:textStyle="bold" />
++
++            <TextView
++                android:id="@+id/nova_nav_details"
++                android:layout_width="match_parent"
++                android:layout_height="wrap_content"
++                android:layout_marginTop="29dp"
++                android:layout_marginEnd="106dp"
++                android:ellipsize="end"
++                android:includeFontPadding="false"
++                android:maxLines="1"
++                android:textSize="13sp" />
++
++            <LinearLayout
++                android:id="@+id/nova_nav_exit"
++                android:layout_width="98dp"
++                android:layout_height="41dp"
++                android:layout_gravity="end|top"
++                android:layout_marginTop="4dp"
++                android:gravity="center"
++                android:orientation="horizontal">
++
++                <ImageView
++                    android:id="@+id/nova_nav_exit_icon"
++                    android:layout_width="19dp"
++                    android:layout_height="19dp"
++                    android:importantForAccessibility="no"
++                    android:src="@drawable/nova_nav_close" />
++
++                <TextView
++                    android:id="@+id/nova_nav_exit_text"
++                    android:layout_width="wrap_content"
++                    android:layout_height="wrap_content"
++                    android:layout_marginStart="5dp"
++                    android:maxLines="1"
++                    android:text="@string/nova_nav_exit"
++                    android:textSize="15sp"
++                    android:textStyle="bold" />
++            </LinearLayout>
++        </FrameLayout>
++    </app.lawnchair.nova.NavParts>
+ </FrameLayout>
+diff --git a/lawnchair/res/values/nova_dimens.xml b/lawnchair/res/values/nova_dimens.xml
+index 40ff7b7..40ebe43 100644
+--- a/lawnchair/res/values/nova_dimens.xml
++++ b/lawnchair/res/values/nova_dimens.xml
+@@ -15,8 +15,10 @@
+     <dimen name="nova_media_bar_side">16dp</dimen>
+     <!-- Tarjeta de navegación de Maps en el cajón: contraída, abierta y lo que ocupa el camino. -->
+     <dimen name="nova_nav_height">128dp</dimen>
+-    <dimen name="nova_nav_height_open">186dp</dimen>
++    <dimen name="nova_nav_height_open">182dp</dimen>
+     <dimen name="nova_nav_road_space">40dp</dimen>
++    <!-- La fila de música y Maps con el celular acostado. -->
++    <dimen name="nova_now_low_height">104dp</dimen>
+     <!-- Cuánto sube «De un vistazo» en el inicio (launcher_xiaomi) -->
+     <dimen name="nova_smartspace_raise">28dp</dimen>
+ </resources>
+diff --git a/lawnchair/src/app/lawnchair/nova/CardParts.kt b/lawnchair/src/app/lawnchair/nova/CardParts.kt
+new file mode 100644
+index 0000000..b609bbb
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/CardParts.kt
+@@ -0,0 +1,132 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import android.util.AttributeSet
++import android.view.Gravity
++import android.view.View
++import android.view.ViewGroup
++
++/**
++ * Una caja que pone cada parte de una tarjeta del cajón donde le digan (launcher_xiaomi).
++ * Las partes son siempre las mismas: al pasar de grande a píldora se mueven o se
++ * desvanecen, en vez de tener una copia de cada botón por tamaño.
++ */
++abstract class CardParts(context: Context, attrs: AttributeSet?) : ViewGroup(context, attrs) {
++
++    /** Una parte: si la app la tiene ([present]), su fuerza propia y la que le toca por tamaño. */
++    protected class Part(val view: View) {
++        var present = true
++        var strength = 1f
++        var level = 1f
++        var left = 0
++        var top = 0
++    }
++
++    private val parts = LinkedHashMap<View, Part>()
++    private val density = resources.displayMetrics.density
++
++    /** De 0 (grande) a 1 (píldora). */
++    protected var pill = 0f
++        private set
++    protected var small = 0
++        private set
++    protected var big = 0
++        private set
++    protected var low = false
++        private set
++
++    override fun onFinishInflate() {
++        super.onFinishInflate()
++        for (i in 0 until childCount) getChildAt(i).let { parts[it] = Part(it) }
++    }
++
++    /** Devuelve si cambió algo. */
++    fun setSpace(pill: Float, small: Int, big: Int, low: Boolean): Boolean {
++        if (pill == this.pill && small == this.small && big == this.big && low == this.low) return false
++        this.pill = pill
++        this.small = small
++        this.big = big
++        this.low = low
++        forceLayout()
++        return true
++    }
++
++    /** La app dejó de tener esta parte, o la volvió a tener. */
++    fun setPresent(view: View, present: Boolean) {
++        val part = parts.getValue(view)
++        if (part.present == present) return
++        part.present = present
++        show(part)
++        requestLayout()
++    }
++
++    fun setStrength(view: View, strength: Float) {
++        val part = parts.getValue(view)
++        part.strength = strength
++        show(part)
++    }
++
++    protected fun present(view: View) = parts.getValue(view).present
++
++    private fun show(part: Part) {
++        part.view.alpha = part.strength * part.level
++        part.view.visibility = when {
++            !part.present -> GONE
++            // Lo que no se ve tampoco se toca.
++            part.level < 0.02f -> INVISIBLE
++            else -> VISIBLE
++        }
++    }
++
++    protected fun dp(value: Float) = value * density
++
++    /**
++     * Mide [view] y la deja en ([x], [y]). Con [gravity] ese punto es su centro, o su borde
++     * derecho. [level] es cuánto se ve en este tamaño.
++     */
++    protected fun put(view: View, x: Float, y: Float, width: Int, height: Int, level: Float = 1f, gravity: Int = Gravity.NO_GRAVITY) {
++        val part = parts.getValue(view)
++        part.level = level
++        show(part)
++        if (!part.present) return
++        view.measure(spec(width), spec(height))
++        val across = when (gravity and Gravity.HORIZONTAL_GRAVITY_MASK) {
++            Gravity.CENTER_HORIZONTAL -> view.measuredWidth / 2f
++            Gravity.RIGHT -> view.measuredWidth.toFloat()
++            else -> 0f
++        }
++        val down = if (gravity and Gravity.VERTICAL_GRAVITY_MASK == Gravity.CENTER_VERTICAL) view.measuredHeight / 2f else 0f
++        part.left = Math.round(x - across)
++        part.top = Math.round(y - down)
++    }
++
++    /** Corre hacia abajo algo que ya se midió. */
++    protected fun move(view: View, y: Float) {
++        parts.getValue(view).top = Math.round(y)
++    }
++
++    /** Un número negativo es «hasta ese tamaño». */
++    private fun spec(size: Int) = if (size < 0) {
++        MeasureSpec.makeMeasureSpec(-size, MeasureSpec.AT_MOST)
++    } else {
++        MeasureSpec.makeMeasureSpec(size, MeasureSpec.EXACTLY)
++    }
++
++    /** Pone todas las partes para este tamaño. */
++    protected abstract fun arrange(width: Int, height: Int)
++
++    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
++        val width = MeasureSpec.getSize(widthMeasureSpec)
++        val height = MeasureSpec.getSize(heightMeasureSpec)
++        setMeasuredDimension(width, height)
++        if (big > 0) arrange(width, height)
++    }
++
++    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
++        for (part in parts.values) {
++            if (part.present) {
++                part.view.layout(part.left, part.top, part.left + part.view.measuredWidth, part.top + part.view.measuredHeight)
++            }
++        }
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+index b023c49..0393b04 100644
+--- a/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/MediaCardRow.kt
+@@ -42,9 +42,6 @@ import androidx.core.graphics.ColorUtils
+ import androidx.palette.graphics.Palette
+ import app.lawnchair.NotificationManager
+ import com.android.launcher3.R
+-import com.android.launcher3.allapps.FloatingHeaderRow
+-import com.android.launcher3.allapps.FloatingHeaderView
+-import com.android.launcher3.anim.AlphaUpdateListener
+ import com.android.launcher3.notification.NotificationListener
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+@@ -58,7 +55,8 @@ import kotlinx.coroutines.flow.onEach
+  * portada de fondo con un velo parejo, el ícono de la app teñido, dónde suena
+  * (este teléfono o los auriculares), título y artista, pausa que cambia de forma,
+  * anterior y siguiente, barra ondulada y los botones extra que dé la app (me
+- * gusta, aleatorio). Mantener presionado lo contrae y lo expande.
++ * gusta, aleatorio). Mantener presionado lo contrae y lo expande. Con Maps a la vez
++ * comparten la fila ([NowRow]) y puede quedar en píldora, con la pausa y siguiente.
+  *
+  * Al cambiar de canción el texto entra de lado y la portada y los colores se
+  * funden; al seguir sale un brillo del botón. Con el cajón cerrado nada se mueve.
+@@ -74,7 +72,7 @@ import kotlinx.coroutines.flow.onEach
+ class MediaCardRow @JvmOverloads constructor(
+     context: Context,
+     attrs: AttributeSet? = null,
+-) : FrameLayout(context, attrs), FloatingHeaderRow {
++) : FrameLayout(context, attrs), NowCard {
+ 
+     /** Lo que se muestra de una canción. La portada es una sola copia, la que se ve. */
+     private class Song(val title: String?, val artist: String?, val duration: Long, val art: Bitmap?)
+@@ -97,7 +95,7 @@ class MediaCardRow @JvmOverloads constructor(
+     private val title: TextView
+     private val subtitle: TextView
+     private val playPause: MorphPlayButton
+-    private val controls: View
++    private val parts: MediaParts
+     private val previous: ImageButton
+     private val next: ImageButton
+     private val progress: WavyProgressView
+@@ -106,7 +104,12 @@ class MediaCardRow @JvmOverloads constructor(
+     private val cardBackground = GradientDrawable()
+     private val deviceBackground = GradientDrawable()
+ 
+-    private var parentHeader: FloatingHeaderView? = null
++    var host: NowRow? = null
++
++    /** Hay algo que mostrar: una sesión de medios con canción. */
++    val hasContent get() = hasMedia
++
++    private var radius = 0f
+     private var scope: CoroutineScope? = null
+     private var listening = false
+     private var controller: MediaController? = null
+@@ -127,7 +130,6 @@ class MediaCardRow @JvmOverloads constructor(
+     private var colorAnimator: ValueAnimator? = null
+     private val smooth = PathInterpolator(0.2f, 0f, 0f, 1f)
+ 
+-    private val marginTop = resources.getDimensionPixelSize(R.dimen.nova_media_card_margin_top)
+     private val padding = resources.getDimensionPixelSize(R.dimen.nova_media_card_padding)
+     private val paddingBottom = resources.getDimensionPixelSize(R.dimen.nova_media_card_padding_bottom)
+     private val topRowHeight = resources.getDimensionPixelSize(R.dimen.nova_media_top_row_height)
+@@ -178,7 +180,7 @@ class MediaCardRow @JvmOverloads constructor(
+         title = findViewById(R.id.nova_media_title)
+         subtitle = findViewById(R.id.nova_media_subtitle)
+         playPause = findViewById(R.id.nova_media_play_pause)
+-        controls = findViewById(R.id.nova_media_controls)
++        parts = findViewById(R.id.nova_media_parts)
+         previous = findViewById(R.id.nova_media_previous)
+         next = findViewById(R.id.nova_media_next)
+         progress = findViewById(R.id.nova_media_progress)
+@@ -187,13 +189,13 @@ class MediaCardRow @JvmOverloads constructor(
+             findViewById<ImageButton>(R.id.nova_media_custom_2),
+         )
+ 
+-        val cardRadius = resources.getDimension(R.dimen.nova_media_card_radius)
+-        cardBackground.cornerRadius = cardRadius
++        radius = resources.getDimension(R.dimen.nova_media_card_radius)
++        cardBackground.cornerRadius = radius
+         card.background = cardBackground
+         card.clipToOutline = true
+         card.outlineProvider = object : ViewOutlineProvider() {
+             override fun getOutline(view: View, outline: Outline) {
+-                outline.setRoundRect(0, 0, view.width, view.height, cardRadius)
++                outline.setRoundRect(0, 0, view.width, view.height, radius)
+             }
+         }
+         deviceBackground.cornerRadius = resources.getDimension(R.dimen.nova_media_top_row_height) / 2
+@@ -229,9 +231,10 @@ class MediaCardRow @JvmOverloads constructor(
+         }
+         device.setOnClickListener { guarded { openOutputSwitcher() } }
+         device.contentDescription = context.getString(R.string.nova_media_output)
+-        card.setOnClickListener { guarded { openPlayer() } }
++        card.setOnClickListener { if (host?.grow(this) != true) guarded { openPlayer() } }
+         card.setOnLongClickListener {
+-            MediaCard.setCollapsed(context, !MediaCard.collapsed.value)
++            // En píldora crece; grande, se contrae o se expande (acostada ya es baja).
++            if (host?.grow(this) != true && host?.low != true) MediaCard.setCollapsed(context, !MediaCard.collapsed.value)
+             true
+         }
+         progress.onSeek = { position -> guarded { controller?.transportControls?.seekTo(position) } }
+@@ -239,7 +242,7 @@ class MediaCardRow @JvmOverloads constructor(
+         MediaCard.init(context)
+         paintFixed()
+         applyColors(null)
+-        visibility = GONE
++        customButtons.forEach { parts.setPresent(it, false) }
+     }
+ 
+     /** Nada de lo que venga de otra app puede cerrar el launcher: si falla, el cuadro se esconde. */
+@@ -416,8 +419,8 @@ class MediaCardRow @JvmOverloads constructor(
+         val actions = playback?.actions ?: 0L
+         previous.isEnabled = actions and PlaybackState.ACTION_SKIP_TO_PREVIOUS != 0L
+         next.isEnabled = actions and PlaybackState.ACTION_SKIP_TO_NEXT != 0L
+-        previous.alpha = if (previous.isEnabled) 1f else 0.4f
+-        next.alpha = if (next.isEnabled) 1f else 0.4f
++        parts.setStrength(previous, if (previous.isEnabled) 1f else 0.4f)
++        parts.setStrength(next, if (next.isEnabled) 1f else 0.4f)
+         progress.seekable = actions and PlaybackState.ACTION_SEEK_TO != 0L
+         progress.playing = isPlaying()
+ 
+@@ -534,7 +537,8 @@ class MediaCardRow @JvmOverloads constructor(
+             position += (elapsed * state.playbackSpeed).toLong()
+         }
+         progress.setPosition(position, duration)
+-        progress.visibility = if (duration > 0) VISIBLE else INVISIBLE
++        parts.setStrength(progress, if (duration > 0) 1f else 0f)
++        progress.isEnabled = duration > 0
+     }
+ 
+     /** Botones extra de la app (por ejemplo me gusta y aleatorio), hasta dos. */
+@@ -555,10 +559,10 @@ class MediaCardRow @JvmOverloads constructor(
+                 null
+             }
+             if (action == null || icon == null) {
+-                button.visibility = GONE
++                parts.setPresent(button, false)
+                 button.setOnClickListener(null)
+             } else {
+-                button.visibility = VISIBLE
++                parts.setPresent(button, true)
+                 button.setImageDrawable(icon)
+                 button.contentDescription = action.name
+                 button.setOnClickListener {
+@@ -695,18 +699,14 @@ class MediaCardRow @JvmOverloads constructor(
+         Rect(0, 0, width, height).also { parent.offsetDescendantRectToMyCoords(this, it) }
+ 
+     private fun applyCollapsed(collapsed: Boolean) {
+-        controls.visibility = if (collapsed) GONE else VISIBLE
+-        if (hasMedia) {
+-            requestLayout()
+-            parentHeader?.onHeightUpdated()
+-        }
++        parts.collapsed = collapsed
++        if (hasMedia) host?.refresh(animated = false)
+     }
+ 
+     private fun setHasMedia(value: Boolean) {
+         if (value == hasMedia) return
+         hasMedia = value
+-        visibility = if (value) VISIBLE else GONE
+-        parentHeader?.onHeightUpdated()
++        host?.refresh(animated = true)
+     }
+ 
+     private fun appLabel(packageName: String): String = runCatching {
+@@ -734,39 +734,25 @@ class MediaCardRow @JvmOverloads constructor(
+         }
+     }
+ 
+-    // ── FloatingHeaderRow ────────────────────────────────────────────────
+-
+-    private fun cardHeight(): Int {
+-        val collapsed = MediaCard.collapsed.value
+-        return padding + topRowHeight + middleHeight + paddingBottom + if (collapsed) 0 else controlsHeight
+-    }
+-
+-    override fun setup(parent: FloatingHeaderView, allRows: Array<FloatingHeaderRow>, tabsHidden: Boolean) {
+-        parentHeader = parent
+-    }
+-
+-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cardHeight(), MeasureSpec.EXACTLY))
+-    }
+-
+-    override fun getExpectedHeight(): Int = if (visibility == GONE) 0 else cardHeight() + marginTop
+-
+-    override fun shouldDraw(): Boolean = visibility != GONE
++    // ── En la fila ───────────────────────────────────────────────────────
+ 
+-    override fun hasVisibleContent(): Boolean = hasMedia
++    /** Su alto de pie, entero o contraído. */
++    val fullHeight: Float
++        get() {
++            val collapsed = MediaCard.collapsed.value
++            return (padding + topRowHeight + middleHeight + paddingBottom + if (collapsed) 0 else controlsHeight).toFloat()
++        }
+ 
+-    override fun isVisible(): Boolean = visibility == VISIBLE
++    fun pillWidth(low: Boolean, row: Int) = MediaParts.pillWidth(resources.displayMetrics.density, low, row)
+ 
+-    override fun setVerticalScroll(scroll: Int, isScrolledOut: Boolean) {
+-        if (!isScrolledOut) translationY = scroll.toFloat()
+-        alpha = if (isScrolledOut) 0f else 1f
+-        if (visibility != GONE) AlphaUpdateListener.updateVisibility(this)
++    override fun setSpace(pill: Float, small: Int, big: Int, low: Boolean, radius: Float) {
++        if (parts.setSpace(pill, small, big, low)) card.forceLayout()
++        if (radius == this.radius) return
++        this.radius = radius
++        cardBackground.cornerRadius = radius
++        card.invalidateOutline()
+     }
+ 
+-    override fun getTypeClass(): Class<out FloatingHeaderRow> = MediaCardRow::class.java
+-
+-    override fun getFocusedChild(): View? = super.getFocusedChild()
+-
+     companion object {
+         private const val TAG = "MediaCardRow"
+         private const val DEFAULT_BACKGROUND = 0xFF3A3A3A.toInt()
+diff --git a/lawnchair/src/app/lawnchair/nova/MediaParts.kt b/lawnchair/src/app/lawnchair/nova/MediaParts.kt
+new file mode 100644
+index 0000000..fcfbc11
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/MediaParts.kt
+@@ -0,0 +1,149 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import android.util.AttributeSet
++import android.view.Gravity
++import android.view.View
++import com.android.launcher3.R
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.roundToInt
++
++/**
++ * Dónde va cada parte del cuadro multimedia (launcher_xiaomi). Grande es el de siempre; con
++ * Maps al lado se juntan un poco los botones; en píldora quedan el ícono, la pausa y
++ * siguiente, uno debajo del otro; y con el celular acostado todo va en una línea.
++ */
++class MediaParts @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : CardParts(context, attrs) {
++
++    private val padding = resources.getDimensionPixelSize(R.dimen.nova_media_card_padding)
++    private val chipHeight = resources.getDimensionPixelSize(R.dimen.nova_media_top_row_height)
++    private val middleHeight = resources.getDimensionPixelSize(R.dimen.nova_media_middle_height)
++    private val controlsHeight = resources.getDimensionPixelSize(R.dimen.nova_media_controls_height)
++    private val playWidth = resources.getDimensionPixelSize(R.dimen.nova_media_play_width)
++    private val playHeight = resources.getDimensionPixelSize(R.dimen.nova_media_play_height)
++    private val controlsSide = resources.getDimensionPixelSize(R.dimen.nova_media_controls_side)
++    private val barSide = resources.getDimension(R.dimen.nova_media_bar_side)
++    private val iconSize = dp(26f).roundToInt()
++    private val button = dp(40f).roundToInt()
++    private val barHeight = dp(32f).roundToInt()
++
++    private lateinit var icon: View
++    private lateinit var device: View
++    private lateinit var texts: View
++    private lateinit var play: View
++    private lateinit var previous: View
++    private lateinit var bar: View
++    private lateinit var next: View
++    private lateinit var extra1: View
++    private lateinit var extra2: View
++
++    /** Contraído: sin la fila de controles. */
++    var collapsed = false
++        set(value) {
++            if (field == value) return
++            field = value
++            requestLayout()
++        }
++
++    override fun onFinishInflate() {
++        super.onFinishInflate()
++        icon = findViewById(R.id.nova_media_app_icon)
++        device = findViewById(R.id.nova_media_device)
++        texts = findViewById(R.id.nova_media_texts)
++        play = findViewById(R.id.nova_media_play_pause)
++        previous = findViewById(R.id.nova_media_previous)
++        bar = findViewById(R.id.nova_media_progress)
++        next = findViewById(R.id.nova_media_next)
++        extra1 = findViewById(R.id.nova_media_custom_1)
++        extra2 = findViewById(R.id.nova_media_custom_2)
++    }
++
++    override fun arrange(width: Int, height: Int) = if (low) inOneLine(width, height) else asCard(width, height)
++
++    private fun asCard(width: Int, height: Int) {
++        // Al angostarse no se aprieta: conserva el ancho que tiene al lado de Maps.
++        val w = max(width, big).toFloat()
++        val move = ManeuverView.smooth(pill)
++        val fade = (1f - pill / 0.45f).coerceIn(0f, 1f)
++        // Cuánto aire hay entre botones: todo el de siempre, menos en una tarjeta angosta con Maps al lado.
++        val beside = (1f - (width - big) / small.toFloat()).coerceIn(0f, 1f)
++        val air = 1f - beside * ((dp(330f) - w) / dp(74f)).coerceIn(0f, 1f)
++
++        fun to(from: Float, pillAt: Float) = NowRow.lerp(from, pillAt, move)
++        val middle = small / 2f
++
++        put(
++            icon, to(padding + iconSize / 2f, middle), to(padding + chipHeight / 2f, height * 0.21f),
++            iconSize, iconSize, gravity = Gravity.CENTER,
++        )
++        val chipSpace = (w - padding * 2 - iconSize - dp(8f)).toInt()
++        put(device, w - padding, padding.toFloat(), -chipSpace, chipHeight, fade, Gravity.RIGHT)
++
++        val center = padding + chipHeight + (dp(6f) + middleHeight) / 2f
++        val textSpace = (w - padding * 2 - playWidth - dp(8f)).toInt()
++        put(texts, padding.toFloat(), center, textSpace, -middleHeight, fade, Gravity.CENTER_VERTICAL)
++        put(play, to(w - padding - playWidth / 2f, middle), to(center, height / 2f), playWidth, playHeight, gravity = Gravity.CENTER)
++
++        val shown = if (collapsed) 0f else fade
++        val line = padding + chipHeight + middleHeight + controlsHeight / 2f
++        val sides = NowRow.lerp(dp(6f), barSide, air)
++        val apart = dp(10f) * air
++        var right = w - controlsSide
++        for (extra in arrayOf(extra2, extra1)) {
++            if (!present(extra)) continue
++            put(extra, right, line, button, button, shown, Gravity.RIGHT or Gravity.CENTER_VERTICAL)
++            right -= button + apart
++        }
++        put(
++            next, to(right - button / 2f, middle), to(line, height * 0.81f), button, button,
++            // Contraído solo aparece en la píldora.
++            if (collapsed) ((pill - 0.5f) / 0.5f).coerceIn(0f, 1f) else 1f, Gravity.CENTER,
++        )
++        put(previous, controlsSide.toFloat(), line, button, button, shown, Gravity.CENTER_VERTICAL)
++        val start = controlsSide + button + sides
++        val end = right - button - sides
++        put(bar, start, line, max(0f, end - start).roundToInt(), barHeight, shown, Gravity.CENTER_VERTICAL)
++    }
++
++    /** Acostado: ícono, texto, botones, barra y los extras en una sola línea. */
++    private fun inOneLine(width: Int, height: Int) {
++        val w = max(width, big).toFloat()
++        val move = ManeuverView.smooth(pill)
++        val fade = (1f - pill / 0.45f).coerceIn(0f, 1f)
++        val line = height / 2f
++        fun to(from: Float, pillAt: Float) = NowRow.lerp(from, pillAt, move)
++
++        put(icon, dp(20f), line, iconSize, iconSize, fade, Gravity.CENTER_VERTICAL)
++        put(device, w - padding, 0f, -chipHeight, chipHeight, 0f, Gravity.RIGHT)
++        val textSpace = (w * 0.22f).coerceIn(dp(100f), dp(230f))
++        put(texts, dp(58f), line, textSpace.toInt(), -height, fade, Gravity.CENTER_VERTICAL)
++
++        var x = dp(62f) + textSpace
++        put(previous, x, line, button, button, fade, Gravity.CENTER_VERTICAL)
++        x += button
++        put(play, to(x + playWidth / 2f, small * 0.38f), line, playWidth, playHeight, gravity = Gravity.CENTER)
++        x += playWidth
++        put(next, to(x + button / 2f, small * 0.79f), line, button, button, gravity = Gravity.CENTER)
++        x += button + dp(10f)
++
++        var right = w - dp(18f)
++        for (extra in arrayOf(extra2, extra1)) {
++            if (!present(extra)) continue
++            put(extra, right, line, button, button, fade, Gravity.RIGHT or Gravity.CENTER_VERTICAL)
++            right -= button + dp(2f)
++        }
++        val space = right - dp(8f) - x
++        // Una barra muy corta no dice nada.
++        put(bar, x, line, max(0f, space).roundToInt(), barHeight, if (space > dp(36f)) fade else 0f, Gravity.CENTER_VERTICAL)
++    }
++
++    companion object {
++        /** El ancho de la píldora de la música. */
++        fun pillWidth(density: Float, low: Boolean, row: Int): Int =
++            if (low) (132 * density).roundToInt() else min(89 * density, row * 0.26f).roundToInt()
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
+index 6f9865e..4881b91 100644
+--- a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
++++ b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
+@@ -1,8 +1,5 @@
+ package app.lawnchair.nova
+ 
+-import android.animation.Animator
+-import android.animation.AnimatorListenerAdapter
+-import android.animation.ValueAnimator
+ import android.app.ActivityOptions
+ import android.app.PendingIntent
+ import android.content.Context
+@@ -12,6 +9,7 @@ import android.graphics.drawable.GradientDrawable
+ import android.os.Build
+ import android.os.SystemClock
+ import android.service.notification.StatusBarNotification
++import android.text.Layout
+ import android.text.TextUtils
+ import android.util.AttributeSet
+ import android.util.Log
+@@ -30,11 +28,10 @@ import android.widget.FrameLayout
+ import android.widget.ImageView
+ import android.widget.TextSwitcher
+ import android.widget.TextView
++import androidx.core.graphics.ColorUtils
+ import app.lawnchair.NotificationManager
++import app.lawnchair.font.FontManager
+ import com.android.launcher3.R
+-import com.android.launcher3.allapps.FloatingHeaderRow
+-import com.android.launcher3.allapps.FloatingHeaderView
+-import com.android.launcher3.anim.AlphaUpdateListener
+ import com.android.launcher3.util.Themes
+ import kotlinx.coroutines.CoroutineScope
+ import kotlinx.coroutines.Dispatchers
+@@ -47,8 +44,9 @@ import kotlinx.coroutines.flow.onEach
+ /**
+  * Navegación de Maps en el cajón (launcher_xiaomi), con los colores del fondo: el
+  * próximo giro en una figura grande, la distancia, la llegada y el avance como un
+- * camino. Con música a la vez sale contraída, encima del cuadro multimedia; sola, sale
+- * abierta. Mantener presionado la abre o la contrae, y tocarla abre Maps.
++ * camino. Con música a la vez queda a un lado ([NowRow]), en una píldora que se llena
++ * como una marea; tocarla la hace crecer. Sola ocupa todo el ancho: ahí tocarla abre
++ * Maps, y mantener presionado la contrae o la abre.
+  *
+  * Todo sale del aviso de Maps, así que necesita el mismo acceso a las notificaciones
+  * que el cuadro multimedia. Leer un aviso ajeno puede fallar de muchas maneras: si algo
+@@ -57,9 +55,11 @@ import kotlinx.coroutines.flow.onEach
+ class NavCardRow @JvmOverloads constructor(
+     context: Context,
+     attrs: AttributeSet? = null,
+-) : FrameLayout(context, attrs), FloatingHeaderRow {
++) : FrameLayout(context, attrs), NowCard {
+ 
+     private val card: ViewGroup
++    private val parts: NavParts
++    private val tide: NavPillView
+     private val maneuver: ManeuverView
+     private val distance: TextSwitcher
+     private val instruction: TextView
+@@ -67,7 +67,6 @@ class NavCardRow @JvmOverloads constructor(
+     private val chipIcon: ImageView
+     private val chipText: TextView
+     private val road: RoadView
+-    private val foot: ViewGroup
+     private val arrival: TextView
+     private val details: TextView
+     private val exit: View
+@@ -75,13 +74,17 @@ class NavCardRow @JvmOverloads constructor(
+     private val exitText: TextView
+ 
+     private val density = resources.displayMetrics.density
+-    private val marginTop = resources.getDimensionPixelSize(R.dimen.nova_media_card_margin_top)
+     private val closedHeight = resources.getDimension(R.dimen.nova_nav_height)
+     private val openHeight = resources.getDimension(R.dimen.nova_nav_height_open)
+     private val roadSpace = resources.getDimension(R.dimen.nova_nav_road_space)
+     private val smooth = PathInterpolator(0.2f, 0f, 0f, 1f)
+ 
+-    private var parentHeader: FloatingHeaderView? = null
++    var host: NowRow? = null
++
++    /** Maps está guiando. */
++    val hasContent get() = navigating
++
++    private var radius = 0f
+     private var scope: CoroutineScope? = null
+     private val trip = NavTrip()
+ 
+@@ -94,20 +97,17 @@ class NavCardRow @JvmOverloads constructor(
+     private var shownHeadline = ""
+     private var shownInstruction = ""
+ 
+-    // Lo que eligió con mantener presionado; null mientras no toque nada.
+-    private var chosenOpen: Boolean? = null
+-    private var withMusic = false
+-
+-    // 0 contraída y 1 abierta; 0 fuera y 1 puesta.
+-    private var openness = 0f
+-    private var presence = 0f
+-    private var openTarget = 0f
+-    private var presenceTarget = 0f
+-    private var sizeAnimator: ValueAnimator? = null
++    // Sola: abierta, o contraída con mantener presionado.
++    private var opened = true
++    private var lying = false
++    private var hasRoad = true
++    private var shortChip = false
+ 
+     init {
+         LayoutInflater.from(context).inflate(R.layout.nova_nav_card_content, this, true)
+         card = findViewById(R.id.nova_nav_card)
++        parts = findViewById(R.id.nova_nav_parts)
++        tide = findViewById(R.id.nova_nav_tide)
+         maneuver = findViewById(R.id.nova_nav_maneuver)
+         distance = findViewById(R.id.nova_nav_distance)
+         instruction = findViewById(R.id.nova_nav_instruction)
+@@ -115,14 +115,13 @@ class NavCardRow @JvmOverloads constructor(
+         chipIcon = findViewById(R.id.nova_nav_chip_icon)
+         chipText = findViewById(R.id.nova_nav_chip_text)
+         road = findViewById(R.id.nova_nav_road)
+-        foot = findViewById(R.id.nova_nav_foot)
+         arrival = findViewById(R.id.nova_nav_arrival)
+         details = findViewById(R.id.nova_nav_details)
+         exit = findViewById(R.id.nova_nav_exit)
+         exitIcon = findViewById(R.id.nova_nav_exit_icon)
+         exitText = findViewById(R.id.nova_nav_exit_text)
+ 
+-        val radius = resources.getDimension(R.dimen.nova_media_card_radius)
++        radius = resources.getDimension(R.dimen.nova_media_card_radius)
+         card.clipToOutline = true
+         card.outlineProvider = object : ViewOutlineProvider() {
+             override fun getOutline(view: View, outline: Outline) {
+@@ -134,7 +133,8 @@ class NavCardRow @JvmOverloads constructor(
+                 layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+                 gravity = Gravity.CENTER_VERTICAL or Gravity.START
+                 includeFontPadding = false
+-                maxLines = 1
++                maxLines = 2
++                breakStrategy = Layout.BREAK_STRATEGY_BALANCED
+                 ellipsize = TextUtils.TruncateAt.END
+                 setTypeface(typeface, android.graphics.Typeface.BOLD)
+             }
+@@ -143,16 +143,25 @@ class NavCardRow @JvmOverloads constructor(
+         distance.outAnimation = roll(from = 0f, to = -1f, fadeIn = false)
+ 
+         applyColors()
+-        card.setOnClickListener { openMaps() }
++        card.setOnClickListener { if (host?.grow(this) != true) openMaps() }
+         card.setOnLongClickListener {
+-            chosenOpen = openTarget < 0.5f
+-            resize(animated = true)
++            if (host?.swap() != true && host?.low != true) {
++                opened = !opened
++                host?.refresh(animated = true)
++            }
+             true
+         }
+         exit.setOnClickListener { info?.exit?.let(::send) }
+ 
++        // La letra del launcher, en negrita: la que se pide en el diseño no llega a la variable.
++        val fonts = FontManager.INSTANCE.get(context)
++        for (i in 0 until distance.childCount) {
++            (distance.getChildAt(i) as? TextView)?.let { fonts.setHeavyFont(it, R.id.font_heading_medium, 700) }
++        }
++        fonts.setHeavyFont(arrival, R.id.font_heading_medium, 700)
++        fonts.setHeavyFont(exitText, R.id.font_heading_medium, 600)
++        tide.setTypefaces(bold = arrival, regular = details)
+         NavCard.init(context)
+-        visibility = GONE
+     }
+ 
+     private fun roll(from: Float, to: Float, fadeIn: Boolean) = AnimationSet(true).apply {
+@@ -181,6 +190,7 @@ class NavCardRow @JvmOverloads constructor(
+         val dots: Int
+         val button: Int
+         val onButton: Int
++        val water: Int
+         if (dark) {
+             surface = tone(android.R.color.system_accent2_800, 0xFF323018)
+             text = tone(android.R.color.system_neutral1_100, 0xFFF0EAD0)
+@@ -192,6 +202,7 @@ class NavCardRow @JvmOverloads constructor(
+             dots = tone(android.R.color.system_accent2_500, 0xFF7C764A)
+             button = tone(android.R.color.system_accent2_700, 0xFF544F2E)
+             onButton = tone(android.R.color.system_accent1_100, 0xFFEBE5A6)
++            water = tone(android.R.color.system_accent1_600, 0xFF605A22)
+         } else {
+             surface = tone(android.R.color.system_accent2_100, 0xFFEAE4BB)
+             text = tone(android.R.color.system_neutral1_900, 0xFF1D1C14)
+@@ -203,6 +214,7 @@ class NavCardRow @JvmOverloads constructor(
+             dots = tone(android.R.color.system_accent2_400, 0xFF959066)
+             button = tone(android.R.color.system_accent2_200, 0xFFCEC8A0)
+             onButton = tone(android.R.color.system_accent2_900, 0xFF1D1C05)
++            water = tone(android.R.color.system_accent1_200, 0xFFCEC98C)
+         }
+         card.setBackgroundColor(surface)
+         maneuver.setColors(figure, onFigure)
+@@ -211,6 +223,15 @@ class NavCardRow @JvmOverloads constructor(
+         instruction.setTextColor(muted)
+         arrival.setTextColor(text)
+         details.setTextColor(muted)
++        tide.setColors(
++            tide = water,
++            back = ColorUtils.blendARGB(surface, water, 0.45f),
++            edge = ColorUtils.setAlphaComponent(figure, 0x80),
++            text = text,
++            muted = muted,
++            goal = goal,
++            onGoal = onGoal,
++        )
+         chip.background = rounded(goal, 13f)
+         chipIcon.imageTintList = ColorStateList.valueOf(onGoal)
+         chipText.setTextColor(onGoal)
+@@ -239,7 +260,6 @@ class NavCardRow @JvmOverloads constructor(
+     override fun onDetachedFromWindow() {
+         scope?.cancel()
+         scope = null
+-        sizeAnimator?.cancel()
+         super.onDetachedFromWindow()
+     }
+ 
+@@ -277,10 +297,8 @@ class NavCardRow @JvmOverloads constructor(
+             return
+         }
+         navigating = true
+-        presenceTarget = 0f
+-        visibility = VISIBLE
+         bind(animated = false)
+-        resize(animated = true)
++        host?.refresh(animated = true)
+     }
+ 
+     private fun endNavigation(animated: Boolean) {
+@@ -289,8 +307,8 @@ class NavCardRow @JvmOverloads constructor(
+         if (!navigating) return
+         navigating = false
+         stale = false
+-        chosenOpen = null
+-        resize(animated)
++        opened = true
++        host?.refresh(animated)
+     }
+ 
+     private fun bind(animated: Boolean) {
+@@ -308,10 +326,7 @@ class NavCardRow @JvmOverloads constructor(
+ 
+         if (now.headline != shownHeadline) {
+             shownHeadline = now.headline
+-            val size = if (now.hasDistance) 33f else 19f
+-            for (i in 0 until distance.childCount) {
+-                (distance.getChildAt(i) as? TextView)?.setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
+-            }
++            sizeHeadline()
+             if (animated) distance.setText(now.headline) else distance.setCurrentText(now.headline)
+         }
+         if (now.instruction != shownInstruction || !animated) {
+@@ -319,7 +334,8 @@ class NavCardRow @JvmOverloads constructor(
+             instruction.slideTo(animated, 0L) { shownInstruction }
+         }
+ 
+-        chipText.text = now.arrival.orEmpty()
++        tide.setTexts(if (now.hasDistance) now.headline else "", now.arrival, animated)
++        showChip()
+         arrival.text = now.arrival ?: context.getString(R.string.nova_nav_on_the_way)
+         val estimated = now.progress == null && progress != null
+         val notes = listOfNotNull(
+@@ -333,84 +349,34 @@ class NavCardRow @JvmOverloads constructor(
+         }
+         exit.visibility = if (now.exit != null) VISIBLE else GONE
+ 
+-        val hadRoad = road.visibility == VISIBLE
+-        road.visibility = if (progress != null) VISIBLE else GONE
++        val hadRoad = hasRoad
++        hasRoad = progress != null
++        parts.setPresent(road, hasRoad)
+         progress?.let { road.setProgress(it, animated && hadRoad) }
+-        if (hadRoad != (road.visibility == VISIBLE)) applySize()
++        tide.setProgress(progress, animated)
++        if (hadRoad != hasRoad && navigating) host?.refresh(animated)
+ 
+         card.contentDescription = listOfNotNull(now.headline, now.instruction, now.arrival).joinToString(", ")
+     }
+ 
+-    // ── Tamaño ───────────────────────────────────────────────────────────
+-
+-    /** Va a su tamaño: puesta o fuera, abierta o contraída. */
+-    private fun resize(animated: Boolean) {
+-        val wantedOpen = if (chosenOpen ?: !withMusic) 1f else 0f
+-        val wantedPresence = if (navigating) 1f else 0f
+-        if (wantedOpen == openTarget && wantedPresence == presenceTarget && sizeAnimator?.isRunning != true &&
+-            openness == wantedOpen && presence == wantedPresence
+-        ) {
+-            return
+-        }
+-        openTarget = wantedOpen
+-        presenceTarget = wantedPresence
+-        sizeAnimator?.cancel()
+-        // Al aparecer no hace falta verla abrirse.
+-        if (presence == 0f) openness = wantedOpen
+-        if (!animated || !isAttachedToWindow || !isShown) {
+-            openness = wantedOpen
+-            presence = wantedPresence
+-            settle()
+-            return
+-        }
+-        val fromOpen = openness
+-        val fromPresence = presence
+-        sizeAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+-            duration = 340
+-            interpolator = smooth
+-            addUpdateListener {
+-                val step = it.animatedValue as Float
+-                openness = fromOpen + (wantedOpen - fromOpen) * step
+-                presence = fromPresence + (wantedPresence - fromPresence) * step
+-                applySize()
++    private fun sizeHeadline() {
++        val whole = info?.hasDistance != false
++        val size = if (!whole) 19f else if (lying) 28f else 33f
++        for (i in 0 until distance.childCount) {
++            (distance.getChildAt(i) as? TextView)?.run {
++                setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
++                maxLines = if (whole) 1 else 2
+             }
+-            addListener(object : AnimatorListenerAdapter() {
+-                private var cancelled = false
+-                override fun onAnimationCancel(animation: Animator) {
+-                    cancelled = true
+-                }
+-                override fun onAnimationEnd(animation: Animator) {
+-                    if (!cancelled) settle()
+-                }
+-            })
+-            start()
+         }
++        parts.hasDistance = whole
+     }
+ 
+-    private fun settle() {
+-        if (presence == 0f && !navigating) {
+-            visibility = GONE
+-            info = null
+-            shownHeadline = ""
+-            shownInstruction = ""
+-        }
+-        applySize()
+-    }
+-
+-    private fun applySize() {
+-        card.alpha = presence
+-        chip.alpha = if (info?.arrival == null) 0f else 1f - ManeuverView.smooth(openness * 2)
+-        val footStep = ManeuverView.smooth((openness - 0.3f) / 0.7f)
+-        foot.alpha = footStep
+-        foot.visibility = if (footStep > 0f) VISIBLE else INVISIBLE
+-        foot.translationY = 8 * density * (1f - footStep) - if (road.visibility == VISIBLE) 0f else roadSpace
+-        requestLayout()
+-        parentHeader?.onHeightUpdated()
+-    }
+-
+-    private fun cardHeight(): Int {
+-        val full = closedHeight + (openHeight - closedHeight) * openness - if (road.visibility == VISIBLE) 0f else roadSpace
+-        return (full * presence).toInt()
++    /** La llegada en la ficha. En una píldora acostada corta va solo la hora, sin «p. m.». */
++    private fun showChip() {
++        val arrival = info?.arrival.orEmpty()
++        chipText.text = if (shortChip) arrival.takeWhile { it.isDigit() || it == ':' } else arrival
++        parts.setPresent(chip, arrival.isNotEmpty())
++        chip.background?.alpha = if (lying) 0 else 255
+     }
+ 
+     // ── Acciones ─────────────────────────────────────────────────────────
+@@ -436,39 +402,46 @@ class NavCardRow @JvmOverloads constructor(
+         return runCatching { intent.send(context, 0, null, null, null, null, options) }.isSuccess
+     }
+ 
+-    // ── FloatingHeaderRow ────────────────────────────────────────────────
+-
+-    override fun setup(parent: FloatingHeaderView, allRows: Array<FloatingHeaderRow>, tabsHidden: Boolean) {
+-        parentHeader = parent
+-        val music = allRows.any { it is MediaCardRow && it.hasVisibleContent() }
+-        if (music == withMusic) return
+-        withMusic = music
+-        // Al empezar o terminar la música vuelve a su tamaño de siempre.
+-        chosenOpen = null
+-        if (navigating) post { resize(animated = true) } else openTarget = if (music) 0f else 1f
+-    }
+-
+-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(cardHeight(), MeasureSpec.EXACTLY))
+-    }
++    // ── En la fila ───────────────────────────────────────────────────────
+ 
+-    override fun getExpectedHeight(): Int = if (visibility == GONE) 0 else cardHeight() + marginTop
++    /** 1 si está abierta y 0 si la contrajo. Solo cuenta cuando está sola. */
++    val openness get() = if (opened) 1f else 0f
+ 
+-    override fun shouldDraw(): Boolean = visibility != GONE
++    var open: Float
++        get() = parts.open
++        set(value) {
++            if (value == parts.open) return
++            parts.open = value
++            card.forceLayout()
++        }
+ 
+-    override fun hasVisibleContent(): Boolean = navigating
++    fun fullHeight(open: Float): Float =
++        NowRow.lerp(closedHeight, openHeight, open) - if (hasRoad) 0f else roadSpace
+ 
+-    override fun isVisible(): Boolean = visibility == VISIBLE
++    fun pillWidth(low: Boolean, row: Int) = NavParts.pillWidth(density, low, row)
+ 
+-    override fun setVerticalScroll(scroll: Int, isScrolledOut: Boolean) {
+-        if (!isScrolledOut) translationY = scroll.toFloat()
+-        alpha = if (isScrolledOut) 0f else 1f
+-        if (visibility != GONE) AlphaUpdateListener.updateVisibility(this)
++    override fun setSpace(pill: Float, small: Int, big: Int, low: Boolean, radius: Float) {
++        if (parts.setSpace(pill, small, big, low)) card.forceLayout()
++        if (radius == this.radius) return
++        this.radius = radius
++        card.invalidateOutline()
+     }
+ 
+-    override fun getTypeClass(): Class<out FloatingHeaderRow> = NavCardRow::class.java
++    /** Giró el celular: la distancia y la ficha de la llegada van en otro tamaño. */
++    fun setLow(low: Boolean, pillWidth: Int) {
++        lying = low
++        shortChip = low && pillWidth < 300 * density
++        if (info == null) return
++        sizeHeadline()
++        showChip()
++    }
+ 
+-    override fun getFocusedChild(): View? = super.getFocusedChild()
++    /** Ya no se ve: olvida el viaje para que el siguiente empiece limpio. */
++    fun clear() {
++        info = null
++        shownHeadline = ""
++        shownInstruction = ""
++    }
+ 
+     companion object {
+         private const val TAG = "NavCardRow"
+diff --git a/lawnchair/src/app/lawnchair/nova/NavParts.kt b/lawnchair/src/app/lawnchair/nova/NavParts.kt
+new file mode 100644
+index 0000000..980890a
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/NavParts.kt
+@@ -0,0 +1,131 @@
++package app.lawnchair.nova
++
++import android.content.Context
++import android.util.AttributeSet
++import android.view.Gravity
++import android.view.View
++import android.widget.TextView
++import com.android.launcher3.R
++import kotlin.math.max
++import kotlin.math.min
++import kotlin.math.roundToInt
++
++/**
++ * Dónde va cada parte de la tarjeta de Maps (launcher_xiaomi). Grande: la figura, la
++ * distancia, la calle, el camino y abajo la llegada con Salir. En píldora quedan la figura y
++ * lo que dibuja [NavPillView]. Con el celular acostado todo va en una fila baja y la marea
++ * hace de camino.
++ */
++class NavParts @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : CardParts(context, attrs) {
++
++    private val roadSpace = resources.getDimension(R.dimen.nova_nav_road_space)
++    private val figure = dp(80f).roundToInt()
++
++    private lateinit var tide: NavPillView
++    private lateinit var maneuver: View
++    private lateinit var distance: View
++    private lateinit var streetBox: View
++    private lateinit var street: TextView
++    private lateinit var chip: View
++    private lateinit var road: View
++    private lateinit var foot: View
++
++    /** 0 contraída y 1 abierta. Solo cuenta cuando Maps está sola. */
++    var open = 1f
++        set(value) {
++            if (field == value) return
++            field = value
++            forceLayout()
++        }
++
++    /** Falso si el título no trae distancia: ahí la indicación usa ese lugar, en dos líneas. */
++    var hasDistance = true
++        set(value) {
++            if (field == value) return
++            field = value
++            requestLayout()
++        }
++
++    override fun onFinishInflate() {
++        super.onFinishInflate()
++        tide = findViewById(R.id.nova_nav_tide)
++        maneuver = findViewById(R.id.nova_nav_maneuver)
++        distance = findViewById(R.id.nova_nav_distance)
++        streetBox = findViewById(R.id.nova_nav_street_box)
++        street = findViewById(R.id.nova_nav_instruction)
++        chip = findViewById(R.id.nova_nav_chip)
++        road = findViewById(R.id.nova_nav_road)
++        foot = findViewById(R.id.nova_nav_foot)
++    }
++
++    override fun arrange(width: Int, height: Int) = if (low) inOneLine(width, height) else asCard(width, height)
++
++    private fun asCard(width: Int, height: Int) {
++        // Al angostarse no se aprieta: conserva el ancho que tiene al lado de la música.
++        val w = max(width, big)
++        val move = ManeuverView.smooth(pill)
++        val fade = (1f - pill / 0.45f).coerceIn(0f, 1f)
++
++        tide.pillWidth = small
++        tide.lying = false
++        put(tide, 0f, 0f, width, height, ManeuverView.smooth((pill - 0.45f) / 0.45f))
++        put(
++            maneuver, NowRow.lerp(dp(10f), (small - figure) / 2f, move),
++            NowRow.lerp(dp(8f), min(dp(5f), height * 0.03f), move), figure, figure,
++        )
++
++        // Contraída, a la derecha va la llegada.
++        val end = if (open < 0.5f) dp(118f) else dp(16f)
++        put(chip, w - dp(16f), dp(18f), -w, dp(26f).roundToInt(), fade * (1f - ManeuverView.smooth(open * 2)), Gravity.RIGHT)
++
++        put(streetBox, dp(98f), 0f, (w - dp(114f)).toInt(), -height, if (street.text.isEmpty()) 0f else fade)
++        val lines = if (street.text.isEmpty()) 0 else street.lineCount
++        val two = lines > 1 && hasDistance
++        move(streetBox, if (two) dp(47f) else dp(53f))
++        val space = (w - dp(97f) - end).toInt()
++        when {
++            hasDistance -> put(distance, dp(97f), if (two) dp(5f) else dp(10f), space, dp(44f).roundToInt(), fade)
++            lines == 0 -> put(distance, dp(97f), dp(10f), space, dp(76f).roundToInt(), fade)
++            else -> put(distance, dp(97f), dp(2f), space, dp(50f).roundToInt(), fade)
++        }
++
++        put(road, dp(11f), if (two) dp(84f) else dp(80f), (w - dp(24f)).toInt(), dp(48f).roundToInt(), fade)
++        val step = ManeuverView.smooth((open - 0.3f) / 0.7f)
++        val lift = if (present(road)) 0f else roadSpace
++        put(foot, 0f, dp(127f) + dp(8f) * (1f - step) - lift, w, dp(54f).roundToInt(), step * fade)
++    }
++
++    /** Acostado: chica lleva la llegada en la ficha; grande, abajo a la derecha con Salir. */
++    private fun inOneLine(width: Int, height: Int) {
++        val w = max(width, small)
++        val wide = (1f - pill / 0.6f).coerceIn(0f, 1f)
++        val line = height / 2f
++
++        tide.lying = true
++        put(tide, 0f, 0f, width, height)
++        put(maneuver, line, line, figure, figure, gravity = Gravity.CENTER)
++
++        val smallSpace = small - dp(99f) - dp(24f)
++        val space = NowRow.lerp((big - dp(99f) - dp(290f)).coerceIn(smallSpace, dp(330f)), smallSpace, if (pill > 0.5f) 1f else 0f)
++        put(streetBox, dp(100f), 0f, space.toInt(), -height, if (street.text.isEmpty()) 0f else 1f)
++        val lines = if (street.text.isEmpty()) 0 else street.lineCount
++        move(streetBox, if (lines > 1) dp(50f) else dp(57f))
++        when {
++            lines == 0 -> put(distance, dp(99f), dp(14f), space.toInt(), dp(76f).roundToInt())
++            else -> put(distance, dp(99f), if (lines > 1) dp(9f) else dp(15f), space.toInt(), dp(40f).roundToInt())
++        }
++        put(chip, small - dp(12f), if (lines > 1) dp(17f) else dp(23f), -small, dp(26f).roundToInt(), if (hasDistance) 1f - wide else 0f, Gravity.RIGHT)
++        put(road, 0f, 0f, w, dp(48f).roundToInt(), 0f)
++        val from = dp(99f) + space
++        put(foot, from, line - dp(24f), (max(width, big) - from - dp(6f)).toInt(), dp(54f).roundToInt(), wide)
++    }
++
++    companion object {
++        /** El ancho de la píldora de Maps; acostada es más larga y lleva también la calle. */
++        fun pillWidth(density: Float, low: Boolean, row: Int): Int =
++            if (low) (row * 0.38f).coerceIn(250 * density, 316 * density).roundToInt() else min(89 * density, row * 0.26f).roundToInt()
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/NavPillView.kt b/lawnchair/src/app/lawnchair/nova/NavPillView.kt
+new file mode 100644
+index 0000000..f0a8fe9
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/NavPillView.kt
+@@ -0,0 +1,237 @@
++package app.lawnchair.nova
++
++import android.animation.ValueAnimator
++import android.content.Context
++import android.graphics.Canvas
++import android.graphics.Paint
++import android.graphics.Path
++import android.graphics.drawable.Drawable
++import android.os.SystemClock
++import android.util.AttributeSet
++import android.view.View
++import android.view.animation.PathInterpolator
++import android.widget.TextView
++import com.android.launcher3.R
++import kotlin.math.PI
++import kotlin.math.exp
++import kotlin.math.sin
++
++/**
++ * La píldora de Maps (launcher_xiaomi): se llena como una marea mientras avanza el viaje.
++ * De pie sube, con la distancia y la llegada encima. Acostada ([lying]) avanza de izquierda
++ * a derecha y solo dibuja la marea. Se mueve a unos 30 cuadros por segundo, y con el cajón
++ * cerrado no se mueve.
++ */
++class NavPillView @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : View(context, attrs) {
++
++    private val density = resources.displayMetrics.density
++    private val scaled = resources.displayMetrics.scaledDensity
++    private val tidePaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val backPaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
++        style = Paint.Style.STROKE
++        strokeWidth = 1.8f * density
++    }
++    private val goalPaint = Paint(Paint.ANTI_ALIAS_FLAG)
++    private val bigText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
++    private val timeText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
++    private val smallText = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
++    private val path = Path()
++    private val flag: Drawable? = context.getDrawable(R.drawable.nova_nav_flag)?.mutate()
++    private val smooth = PathInterpolator(0.2f, 0f, 0f, 1f)
++
++    var pillWidth = 0
++    var lying = false
++
++    private var progress: Float? = null
++    private var shown = 0f
++    private var animator: ValueAnimator? = null
++    private var phase = 0f
++    private var lastFrame = 0L
++    private var movedAt = 0L
++
++    private var boldSource: TextView? = null
++    private var regularSource: TextView? = null
++    private var distance = ""
++    private var oldDistance = ""
++    private var changedAt = 0L
++    private var time = ""
++    private var half = ""
++
++    private val nextFrame = Runnable { invalidate() }
++
++    fun setColors(tide: Int, back: Int, edge: Int, text: Int, muted: Int, goal: Int, onGoal: Int) {
++        tidePaint.color = tide
++        backPaint.color = back
++        edgePaint.color = edge
++        bigText.color = text
++        timeText.color = text
++        smallText.color = muted
++        goalPaint.color = goal
++        flag?.setTint(onGoal)
++        invalidate()
++    }
++
++    /** Escribe con la misma letra que estos textos, que puede cargarse después. */
++    fun setTypefaces(bold: TextView, regular: TextView) {
++        boldSource = bold
++        regularSource = regular
++    }
++
++    /** [arrival] como la escribe Maps, por ejemplo «6:20 p. m.»: la hora va arriba y el resto abajo. */
++    fun setTexts(newDistance: String, arrival: String?, animated: Boolean) {
++        if (newDistance != distance) {
++            oldDistance = distance
++            distance = newDistance
++            changedAt = if (animated && isShown) SystemClock.uptimeMillis() else 0L
++        }
++        val digits = arrival.orEmpty().takeWhile { it.isDigit() || it == ':' || it == '.' }
++        time = digits.ifEmpty { arrival.orEmpty() }
++        half = arrival.orEmpty().removePrefix(time).trim()
++        invalidate()
++    }
++
++    /** Null si no se sabe el avance: queda sin marea. */
++    fun setProgress(value: Float?, animated: Boolean) {
++        if (value == progress) return
++        val before = progress
++        progress = value
++        animator?.cancel()
++        if (value == null || before == null || !animated || !isShown) {
++            shown = value ?: 0f
++            invalidate()
++            return
++        }
++        movedAt = SystemClock.uptimeMillis()
++        animator = ValueAnimator.ofFloat(shown, value).apply {
++            duration = 850
++            interpolator = smooth
++            addUpdateListener { shown = it.animatedValue as Float }
++            start()
++        }
++        invalidate()
++    }
++
++    override fun onVisibilityAggregated(isVisible: Boolean) {
++        super.onVisibilityAggregated(isVisible)
++        lastFrame = 0L
++        if (isVisible) invalidate()
++    }
++
++    override fun onDetachedFromWindow() {
++        removeCallbacks(nextFrame)
++        animator?.end()
++        super.onDetachedFromWindow()
++    }
++
++    override fun onDraw(canvas: Canvas) {
++        super.onDraw(canvas)
++        val now = SystemClock.uptimeMillis()
++        val elapsed = if (lastFrame == 0L) 0L else (now - lastFrame).coerceAtMost(64)
++        lastFrame = now
++        phase = (phase + elapsed * 0.0024f) % (20 * PI).toFloat()
++
++        if (progress != null) drawTide(canvas, now)
++        val rolling = if (lying) false else drawTexts(canvas, now)
++
++        removeCallbacks(nextFrame)
++        if (!isShown) return
++        when {
++            rolling || animator?.isRunning == true -> postInvalidateOnAnimation()
++            progress != null -> postSlowFrame(nextFrame)
++        }
++    }
++
++    private fun drawTide(canvas: Canvas, now: Long) {
++        // Cada avance deja la marea movida un rato.
++        val rough = if (movedAt == 0L) 1f else 1f + 1.4f * exp(-(now - movedAt) / 450f)
++        val length = if (lying) width.toFloat() else height.toFloat()
++        val level = NowRow.lerp(8 * density, length - 4 * density, shown.coerceIn(0f, 1f))
++        val swell = if (lying) 4f * density else 3.4f * density
++        edge(level + 7.5f * density, swell * 1.1f * rough, 68 * density, phase * 0.8f + 1.4f, closed = true)
++        canvas.drawPath(path, backPaint)
++        edge(level, swell * rough, 55 * density, -phase, closed = true)
++        canvas.drawPath(path, tidePaint)
++        edge(level, swell * rough, 55 * density, -phase, closed = false)
++        canvas.drawPath(path, edgePaint)
++    }
++
++    /** El borde de la marea a [level] del inicio: abajo de pie, a la izquierda acostada. */
++    private fun edge(level: Float, swell: Float, length: Float, shift: Float, closed: Boolean) {
++        val across = if (lying) height.toFloat() else width.toFloat()
++        val out = 8 * density
++        path.reset()
++        var at = -out
++        while (at <= across + out) {
++            val reach = level + swell * sin(at / length * 2 * PI.toFloat() + shift)
++            val x = if (lying) reach else at
++            val y = if (lying) at else height - reach
++            if (at == -out) path.moveTo(x, y) else path.lineTo(x, y)
++            at += 2 * density
++        }
++        if (!closed) return
++        if (lying) {
++            path.lineTo(-out, across + out)
++            path.lineTo(-out, -out)
++        } else {
++            path.lineTo(across + out, height + out)
++            path.lineTo(-out, height + out)
++        }
++        path.close()
++    }
++
++    /** Distancia, bandera y llegada. Devuelve si la distancia todavía rueda. */
++    private fun drawTexts(canvas: Canvas, now: Long): Boolean {
++        bigText.typeface = boldSource?.typeface
++        timeText.typeface = boldSource?.typeface
++        smallText.typeface = regularSource?.typeface
++        val center = pillWidth / 2f
++        // Con la música contraída la tarjeta es más baja: ahí no caben la bandera ni «p. m.».
++        val tall = height > 160 * density
++        val roll = if (changedAt == 0L) 1f else ((now - changedAt) / 380f).coerceAtMost(1f)
++        val line = if (tall) 101 * density else 97 * density
++        if (distance.isNotEmpty() || roll < 1f) {
++            val step = smooth.getInterpolation(roll)
++            val travel = 26 * density
++            if (roll < 1f) {
++                canvas.save()
++                canvas.clipRect(0f, line - 16 * density, pillWidth.toFloat(), line + 16 * density)
++                word(canvas, bigText, oldDistance, center, line - travel * step, 24f, 1f - step)
++                word(canvas, bigText, distance, center, line + travel * (1f - step), 24f, step)
++                canvas.restore()
++            } else {
++                word(canvas, bigText, distance, center, line, 24f, 1f)
++            }
++        }
++        if (time.isEmpty()) return roll < 1f
++        val lift = if (distance.isEmpty()) 14 * density else 0f
++        if (tall) {
++            canvas.drawCircle(center, 127.5f * density - lift, 8 * density, goalPaint)
++            flag?.run {
++                val reach = 5 * density
++                val y = 127.5f * density - lift
++                setBounds((center - reach).toInt(), (y - reach).toInt(), (center + reach).toInt(), (y + reach).toInt())
++                draw(canvas)
++            }
++            word(canvas, timeText, time, center, 146.5f * density - lift, 16.5f, 1f)
++            word(canvas, smallText, half, center, 161.5f * density - lift, 11f, 1f)
++        } else {
++            word(canvas, timeText, time, center, 119 * density - lift, 15f, 1f)
++        }
++        return roll < 1f
++    }
++
++    /** Escribe centrado, y más chico si no cabe. */
++    private fun word(canvas: Canvas, paint: Paint, text: String, x: Float, y: Float, size: Float, alpha: Float) {
++        if (text.isEmpty()) return
++        paint.textSize = size * scaled
++        val space = pillWidth - 14 * density
++        val wide = paint.measureText(text)
++        if (wide > space) paint.textSize *= space / wide
++        paint.alpha = (alpha.coerceIn(0f, 1f) * 255).toInt()
++        canvas.drawText(text, x, y - (paint.ascent() + paint.descent()) / 2, paint)
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/NowRow.kt b/lawnchair/src/app/lawnchair/nova/NowRow.kt
+new file mode 100644
+index 0000000..1303847
+--- /dev/null
++++ b/lawnchair/src/app/lawnchair/nova/NowRow.kt
+@@ -0,0 +1,309 @@
++package app.lawnchair.nova
++
++import android.animation.Animator
++import android.animation.AnimatorListenerAdapter
++import android.animation.TimeInterpolator
++import android.animation.ValueAnimator
++import android.content.Context
++import android.util.AttributeSet
++import android.view.View
++import android.view.ViewGroup
++import android.view.animation.PathInterpolator
++import com.android.launcher3.R
++import com.android.launcher3.allapps.FloatingHeaderRow
++import com.android.launcher3.allapps.FloatingHeaderView
++import com.android.launcher3.anim.AlphaUpdateListener
++import com.android.launcher3.views.ActivityContext
++
++/** Una tarjeta de la fila: el cuadro multimedia o Maps. */
++interface NowCard {
++    /**
++     * Cómo le toca ir. [pill] va de 0 (grande) a 1 (píldora); [small] y [big] son los anchos
++     * de esos dos extremos; [low] es la fila baja del celular acostado.
++     */
++    fun setSpace(pill: Float, small: Int, big: Int, low: Boolean, radius: Float)
++}
++
++/**
++ * La música y Maps en una sola fila del cajón (launcher_xiaomi). Sola, cada una ocupa todo
++ * el ancho. Las dos a la vez van lado a lado: la música a la izquierda y Maps a la derecha
++ * en una píldora. Tocar la píldora corre la frontera entre las dos: crece la que se tocó y
++ * la otra queda en píldora. Con el celular acostado la fila es más baja.
++ */
++class NowRow @JvmOverloads constructor(
++    context: Context,
++    attrs: AttributeSet? = null,
++) : ViewGroup(context, attrs), FloatingHeaderRow {
++
++    private lateinit var media: MediaCardRow
++    private lateinit var nav: NavCardRow
++
++    private val density = resources.displayMetrics.density
++    private val marginTop = resources.getDimensionPixelSize(R.dimen.nova_media_card_margin_top)
++    private val gap = 6 * density
++    private val lowHeight = resources.getDimension(R.dimen.nova_now_low_height)
++    private val smooth = PathInterpolator(0.2f, 0f, 0f, 1f)
++    private val spring = TimeInterpolator { ManeuverView.spring(it * 0.6f, 0.84f, 11f) }
++
++    private var parentHeader: FloatingHeaderView? = null
++
++    // Las dos a la vez, y tocó Maps: Maps grande y la música en píldora.
++    private var navBig = false
++
++    private var hadMusic = false
++    private var hadNav = false
++    private var rowWidth = 0
++
++    /** El celular está acostado: la fila es más baja. */
++    var low = false
++        private set
++
++    // Lo que se mueve: el borde derecho de la música, el alto, lo abierta que va Maps cuando
++    // está sola y cuánto se ve la fila.
++    private data class Shape(val edge: Float, val height: Float, val open: Float, val presence: Float)
++
++    private var shape = Shape(0f, 0f, 1f, 0f)
++    private var animator: ValueAnimator? = null
++
++    private val both get() = media.hasContent && nav.hasContent
++
++    override fun onFinishInflate() {
++        super.onFinishInflate()
++        media = findViewById(R.id.nova_media_row)
++        nav = findViewById(R.id.nova_nav_row)
++        media.host = this
++        nav.host = this
++        media.visibility = GONE
++        nav.visibility = GONE
++        visibility = GONE
++    }
++
++    // ── Lo que piden las tarjetas ────────────────────────────────────────
++
++    /** Tocaron una tarjeta. Devuelve si era una píldora y ahora crece. */
++    fun grow(card: View): Boolean {
++        if (!both || (card === nav) == navBig) return false
++        navBig = !navBig
++        refresh(animated = true)
++        return true
++    }
++
++    /** Mantuvieron presionada una tarjeta. Devuelve si había dos y cambiaron de tamaño. */
++    fun swap(): Boolean {
++        if (!both) return false
++        navBig = !navBig
++        refresh(animated = true)
++        return true
++    }
++
++    /** Empezó o terminó algo, o una tarjeta cambió de alto. */
++    fun refresh(animated: Boolean) {
++        val music = media.hasContent
++        val navigating = nav.hasContent
++        val hadAny = hadMusic || hadNav
++        val hasAny = music || navigating
++        val onlyMusic = !hadNav && !navigating && music != hadMusic
++        hadMusic = music
++        hadNav = navigating
++        if (!music || !navigating) navBig = false
++
++        animator?.cancel()
++        animator = null
++        if (hasAny && visibility == GONE) visibility = VISIBLE
++        if (music) media.visibility = VISIBLE
++        if (navigating) nav.visibility = VISIBLE
++
++        val to = target()
++        if (to == shape && hadAny == hasAny && hasAny && rowWidth > 0) {
++            settle()
++            return
++        }
++        // La música sola entra y sale sin moverse, como siempre.
++        if (!animated || onlyMusic || rowWidth == 0 || !isAttachedToWindow || !isShown) {
++            shape = to
++            settle()
++            return
++        }
++        if (!hadAny) shape = Shape(to.edge, 0f, to.open, 0f)
++        val from = shape
++        val sliding = from.edge != to.edge
++        animator = ValueAnimator.ofFloat(0f, 1f).apply {
++            duration = if (sliding) 560 else 340
++            interpolator = if (sliding) spring else smooth
++            addUpdateListener {
++                val step = it.animatedValue as Float
++                val even = step.coerceIn(0f, 1f)
++                shape = Shape(
++                    edge = lerp(from.edge, to.edge, step),
++                    height = lerp(from.height, to.height, even),
++                    open = lerp(from.open, to.open, even),
++                    presence = lerp(from.presence, to.presence, even),
++                )
++                show()
++            }
++            addListener(object : AnimatorListenerAdapter() {
++                private var cancelled = false
++                override fun onAnimationCancel(animation: Animator) {
++                    cancelled = true
++                }
++                override fun onAnimationEnd(animation: Animator) {
++                    if (cancelled) return
++                    shape = to
++                    settle()
++                }
++            })
++            start()
++        }
++    }
++
++    private fun target(): Shape {
++        val music = media.hasContent
++        val navigating = nav.hasContent
++        val open = if (navigating && !music) nav.openness else shape.open
++        val height = when {
++            !music && !navigating -> 0f
++            low -> lowHeight
++            !music -> nav.fullHeight(open)
++            navigating && navBig -> maxOf(media.fullHeight, nav.fullHeight(1f))
++            else -> media.fullHeight
++        }
++        val edge = when {
++            music && navigating -> if (navBig) media.pillWidth(low, rowWidth).toFloat() else rowWidth - gap - nav.pillWidth(low, rowWidth)
++            music -> rowWidth.toFloat()
++            navigating -> -gap
++            // Se va lo que quedaba: cada una donde está.
++            else -> shape.edge
++        }
++        return Shape(edge, height, if (music) 1f else open, if (music || navigating) 1f else 0f)
++    }
++
++    /** Quedó quieta: lo que ya no tiene nada que mostrar se va. */
++    private fun settle() {
++        if (!media.hasContent) media.visibility = GONE
++        if (!nav.hasContent) {
++            nav.visibility = GONE
++            nav.clear()
++        }
++        if (!media.hasContent && !nav.hasContent) visibility = GONE
++        requestLayout()
++        show()
++        parentHeader?.onHeightUpdated()
++    }
++
++    private fun show() {
++        if (rowHeight() != height) {
++            requestLayout()
++            parentHeader?.onHeightUpdated()
++        } else if (rowWidth > 0 && !isLayoutRequested) {
++            // Mismo alto: se acomodan las dos sin mover el resto del cajón.
++            measureCards()
++            layoutCards()
++        }
++    }
++
++    // ── Medidas ──────────────────────────────────────────────────────────
++
++    private fun rowHeight() = shape.height.toInt()
++
++    /** Si giró el celular o cambió el ancho, cada una va directo a su lugar nuevo. */
++    private fun fit(width: Int) {
++        val nowLow = isLow()
++        if (width == rowWidth && nowLow == low) return
++        rowWidth = width
++        low = nowLow
++        animator?.cancel()
++        animator = null
++        nav.setLow(low, nav.pillWidth(low, width))
++        shape = target()
++    }
++
++    private fun isLow(): Boolean = runCatching {
++        ActivityContext.lookupContext<ActivityContext>(context).deviceProfile.isLandscapeDock
++    }.getOrDefault(false)
++
++    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
++        val width = MeasureSpec.getSize(widthMeasureSpec)
++        val before = rowHeight()
++        fit(width)
++        if (before != rowHeight()) post { parentHeader?.onHeightUpdated() }
++        setMeasuredDimension(width, rowHeight())
++        measureCards()
++    }
++
++    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) = layoutCards()
++
++    private fun musicWidth() = shape.edge.coerceIn(0f, rowWidth.toFloat()).toInt()
++
++    private fun navWidth() = (rowWidth - gap - shape.edge).coerceIn(0f, rowWidth.toFloat()).toInt()
++
++    private fun measureCards() {
++        val height = rowHeight()
++        val mediaPill = media.pillWidth(low, rowWidth)
++        val navPill = nav.pillWidth(low, rowWidth)
++        val space = (rowWidth - gap).toInt()
++        nav.open = shape.open
++        place(media, musicWidth(), mediaPill, space - navPill, height)
++        place(nav, navWidth(), navPill, space - mediaPill, height)
++    }
++
++    private fun <T> place(card: T, width: Int, small: Int, big: Int, height: Int) where T : View, T : NowCard {
++        if (card.visibility == GONE) return
++        val pill = if (big > small) 1f - ((width - small) / (big - small).toFloat()).coerceIn(0f, 1f) else 0f
++        val radius = when {
++            low -> height / 2f
++            else -> lerp(28 * density, minOf(small, height) / 2f, ManeuverView.smooth(pill))
++        }
++        card.setSpace(pill, small, big, low, radius)
++        // Al angostarse del todo se desvanece, para no dejar una rayita.
++        card.alpha = shape.presence * ManeuverView.smooth(width / (small * 0.6f))
++        card.forceLayout()
++        card.measure(
++            MeasureSpec.makeMeasureSpec(width, MeasureSpec.EXACTLY),
++            MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY),
++        )
++    }
++
++    private fun layoutCards() {
++        if (media.visibility != GONE) media.layout(0, 0, media.measuredWidth, media.measuredHeight)
++        if (nav.visibility != GONE) nav.layout(rowWidth - nav.measuredWidth, 0, rowWidth, nav.measuredHeight)
++    }
++
++    override fun onDetachedFromWindow() {
++        animator?.cancel()
++        animator = null
++        super.onDetachedFromWindow()
++        shape = target()
++    }
++
++    // ── FloatingHeaderRow ────────────────────────────────────────────────
++
++    override fun setup(parent: FloatingHeaderView, allRows: Array<FloatingHeaderRow>, tabsHidden: Boolean) {
++        parentHeader = parent
++    }
++
++    override fun getExpectedHeight(): Int {
++        if (visibility == GONE) return 0
++        if (rowWidth > 0 && isLow() != low) fit(rowWidth)
++        return rowHeight() + marginTop
++    }
++
++    override fun shouldDraw(): Boolean = visibility != GONE
++
++    override fun hasVisibleContent(): Boolean = media.hasContent || nav.hasContent
++
++    override fun isVisible(): Boolean = visibility == VISIBLE
++
++    override fun setVerticalScroll(scroll: Int, isScrolledOut: Boolean) {
++        if (!isScrolledOut) translationY = scroll.toFloat()
++        alpha = if (isScrolledOut) 0f else 1f
++        if (visibility != GONE) AlphaUpdateListener.updateVisibility(this)
++    }
++
++    override fun getTypeClass(): Class<out FloatingHeaderRow> = NowRow::class.java
++
++    override fun getFocusedChild(): View? = super.getFocusedChild()
++
++    companion object {
++        internal fun lerp(a: Float, b: Float, t: Float) = a + (b - a) * t
++    }
++}
+diff --git a/lawnchair/src/app/lawnchair/nova/RoadView.kt b/lawnchair/src/app/lawnchair/nova/RoadView.kt
+index f182e83..4948a29 100644
+--- a/lawnchair/src/app/lawnchair/nova/RoadView.kt
++++ b/lawnchair/src/app/lawnchair/nova/RoadView.kt
+@@ -32,7 +32,7 @@ class RoadView @JvmOverloads constructor(
+         style = Paint.Style.STROKE
+         strokeCap = Paint.Cap.ROUND
+         strokeJoin = Paint.Join.ROUND
+-        strokeWidth = 6.5f * density
++        strokeWidth = ROAD * density
+     }
+     private val dotPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+     private val markPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+@@ -112,7 +112,10 @@ class RoadView @JvmOverloads constructor(
+         if (end - start < 60 * density) return
+         val x = start + 9f * density + (end - start - 29f * density) * shown.coerceIn(0f, 1f)
+ 
+-        // Lo recorrido: una onda que se calma cerca de la marca.
++        // Lo recorrido: una onda que se calma cerca de la marca. Al empezar sale delgada de
++        // debajo de la marca; si no, asomaría una rayita a su izquierda.
++        val passed = ((x - start - 9f * density) / (12f * density)).coerceIn(0f, 1f)
++        roadPaint.strokeWidth = ROAD * density * passed
+         path.reset()
+         var px = start
+         path.moveTo(px, y + wave(px, start, x))
+@@ -120,13 +123,14 @@ class RoadView @JvmOverloads constructor(
+             px = min(x, px + 1.5f * density)
+             path.lineTo(px, y + wave(px, start, x))
+         }
+-        canvas.drawPath(path, roadPaint)
++        if (passed > 0f) canvas.drawPath(path, roadPaint)
+ 
+         // Lo que falta: puntitos hasta la bandera.
+         var dot = end - 16f * density
+         val clear = x + 13f * density
+         while (dot > clear) {
+-            canvas.drawCircle(dot, y, 2.4f * density * ((dot - clear) / (10f * density)).coerceAtMost(1f), dotPaint)
++            val size = ((dot - clear) / (10f * density)).coerceAtMost(1f)
++            if (size > 0.3f) canvas.drawCircle(dot, y, 2.4f * density * size, dotPaint)
+             dot -= 13.6f * density
+         }
+         canvas.drawCircle(end, y, 10f * density, goalPaint)
+@@ -171,4 +175,9 @@ class RoadView @JvmOverloads constructor(
+         setBounds((cx - half).toInt(), (cy - half).toInt(), (cx + half).toInt(), (cy + half).toInt())
+         draw(canvas)
+     }
++
++    companion object {
++        // Lo grueso del camino, en dp.
++        private const val ROAD = 6.5f
++    }
+ }
+diff --git a/quickstep/res/layout/floating_header_content.xml b/quickstep/res/layout/floating_header_content.xml
+index c007753..5c3d6c2 100644
+--- a/quickstep/res/layout/floating_header_content.xml
++++ b/quickstep/res/layout/floating_header_content.xml
+@@ -8,17 +8,22 @@
+         android:layout_height="wrap_content" />
+ 
+     <!-- Navegación de Maps, cuadro multimedia y pestañas del cajón (launcher_xiaomi) -->
+-    <app.lawnchair.nova.NavCardRow
+-        android:id="@+id/nova_nav_row"
++    <app.lawnchair.nova.NowRow
++        android:id="@+id/nova_now_row"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:layout_marginTop="@dimen/nova_media_card_margin_top" />
++        android:layout_marginTop="@dimen/nova_media_card_margin_top">
+ 
+-    <app.lawnchair.nova.MediaCardRow
+-        android:id="@+id/nova_media_row"
+-        android:layout_width="match_parent"
+-        android:layout_height="wrap_content"
+-        android:layout_marginTop="@dimen/nova_media_card_margin_top" />
++        <app.lawnchair.nova.MediaCardRow
++            android:id="@+id/nova_media_row"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent" />
++
++        <app.lawnchair.nova.NavCardRow
++            android:id="@+id/nova_nav_row"
++            android:layout_width="match_parent"
++            android:layout_height="match_parent" />
++    </app.lawnchair.nova.NowRow>
+ 
+     <app.lawnchair.nova.DrawerTabsRow
+         android:id="@+id/nova_drawer_tabs_row"

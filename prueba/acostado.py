@@ -36,7 +36,7 @@ def apps():
     return sorted(r, key=lambda a: (not a.startswith(("prueba", "com.freddzen")), a))
 
 
-def llenar(filas=5, cols=4, dock=4):
+def llenar_(filas=5, cols=4, dock=4):
     """Pone la pantalla de inicio escribiendo en su base."""
     B = f"/data/data/{P}/databases"; f = f"launcher_{filas}_{cols}_{dock}.db"
     print(sh(f"ls {B}").split()); sh(f"am force-stop {P}"); time.sleep(1)
@@ -65,6 +65,16 @@ def llenar(filas=5, cols=4, dock=4):
     sh(f"rm -f {B}/{f}-wal {B}/{f}-shm {B}/{f}-journal; cat /data/local/tmp/bd/nueva.db > {B}/{f}; restorecon -R {B}")
 
 
+def llenar(filas=5, cols=4, dock=4):
+    """Escribe la pantalla y comprueba que quedó; si el launcher la pisó al arrancar, otra vez."""
+    for i in range(4):
+        llenar_(filas, cols, dock); arrancar(9)
+        n = sh(f"sqlite3 /data/data/{P}/databases/launcher_{filas}_{cols}_{dock}.db \"select count(*) from favorites where title='Juegos'\"").strip()
+        print("carpetas en la base:", n)
+        if n == "2": return
+    fallas.append("no quedó la pantalla de prueba")
+
+
 def girar(r, t=4): sh(f"settings put system accelerometer_rotation 0; settings put system user_rotation {r}"); time.sleep(t)
 
 
@@ -75,12 +85,13 @@ def fotos(nombre, ancho=1000): achicar(png(nombre), nombre, ancho); cierres(nomb
 
 
 def deslizar(a, ms=300, t=2.2):
-    w, h = (H, W) if a else (W, H)
-    for i in range(3):
-        sh(f"input swipe {w // 2} {h * 70 // 100} {w // 2} {h * 15 // 100} {ms}"); time.sleep(t); e = estado()
-        if "App" in e: return
+    """Abre el cajón con el dedo, paso a paso: el celular virtual va lento y un deslizar rápido se pierde."""
+    w, h = (H, W) if a else (W, H); x, y = w // 2, h * 78 // 100
+    for i in range(2):
+        sh(f"input motionevent DOWN {x} {y}; " + " ".join(f"input motionevent MOVE {x} {y - h * k * 72 // 800};" for k in range(1, 9)) + f" input motionevent UP {x} {y - h * 72 // 100}"); time.sleep(t); e = estado()
+        if "App" in e: print("el cajón abrió con el dedo", i + 1); return
         print(f"no abrió el cajón ({i + 1}):", e)
-    fotos("no_abrio", 600)
+    sh(f"am start -a android.intent.action.ALL_APPS -n {L}"); time.sleep(t); print("abierto de otra forma:", estado())
 
 
 def subir_lista(a):

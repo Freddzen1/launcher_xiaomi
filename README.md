@@ -89,5 +89,13 @@ sigue igual.
   se esconden mientras esté acostado.
 - El cajón tiene el doble de columnas, con la barra y las filas más bajas, y en Trabajo el botón de pausar
   queda solo con su ícono.
+- La música y Maps van en una fila más baja, y la píldora de Maps se acuesta.
+
+## Música y Maps en el cajón
+
+Comparten una sola fila (`NowRow`, parche 43). Solas ocupan todo el ancho. A la vez, Maps queda a la derecha
+en una píldora que se llena como una marea mientras avanza el viaje. Tocar la píldora la hace crecer, con el
+camino y «Salir», y la música pasa a ser la píldora, con la pausa y siguiente. `MediaParts` y `NavParts` dicen
+dónde va cada parte en cada tamaño.
 
 Basado en [Lawnchair](https://github.com/LawnchairLauncher/lawnchair) (GPL-3.0).

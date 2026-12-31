@@ -1036,7 +1036,7 @@ index 0000000..fcfbc11
 +    }
 +}
 diff --git a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
-index 6f9865e..85bf85c 100644
+index 6f9865e..362fe71 100644
 --- a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
 +++ b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
 @@ -1,8 +1,5 @@
@@ -1352,7 +1352,7 @@ index 6f9865e..85bf85c 100644
 -                applySize()
 +    private fun sizeHeadline() {
 +        val whole = info?.hasDistance != false
-+        val size = if (!whole) 19f else if (lying) 28f else 33f
++        val size = if (lying) (if (whole) 28f else 17f) else if (whole) 33f else 19f
 +        for (i in 0 until distance.childCount) {
 +            (distance.getChildAt(i) as? TextView)?.run {
 +                setTextSize(TypedValue.COMPLEX_UNIT_SP, size)
@@ -1479,10 +1479,10 @@ index 6f9865e..85bf85c 100644
          private const val TAG = "NavCardRow"
 diff --git a/lawnchair/src/app/lawnchair/nova/NavParts.kt b/lawnchair/src/app/lawnchair/nova/NavParts.kt
 new file mode 100644
-index 0000000..b309026
+index 0000000..243ea24
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/NavParts.kt
-@@ -0,0 +1,141 @@
+@@ -0,0 +1,143 @@
 +package app.lawnchair.nova
 +
 +import android.content.Context
@@ -1607,8 +1607,10 @@ index 0000000..b309026
 +        val bare = (onlyTrip && pill <= 0.5f) || street.text.isEmpty()
 +        put(streetBox, dp(100f), 0f, space.toInt(), -height, if (bare) 0f else if (onlyTrip) ManeuverView.smooth((pill - 0.5f) / 0.3f) else 1f)
 +        val lines = if (bare) 0 else street.lineCount
-+        move(streetBox, if (lines > 1) dp(50f) else dp(57f))
++        move(streetBox, if (!hasDistance) dp(67f) else if (lines > 1) dp(50f) else dp(57f))
 +        when {
++            // Sin distancia, la indicación va en dos líneas y la llegada queda debajo.
++            lines > 0 && !hasDistance -> put(distance, dp(99f), dp(13f), space.toInt(), dp(54f).roundToInt())
 +            lines == 0 -> put(distance, dp(99f), dp(14f), space.toInt(), dp(76f).roundToInt())
 +            else -> put(distance, dp(99f), if (lines > 1) dp(9f) else dp(15f), space.toInt(), dp(40f).roundToInt())
 +        }

@@ -6,6 +6,7 @@ name: Lawnchair POCO
 on:
   push:
     branches: [main, 'claude/**']
+    paths-ignore: ['prueba/**', '.github/workflows/prueba.yml']
   workflow_dispatch:
 
 concurrency:

@@ -12,14 +12,14 @@ index 5e94ef4..62ce2ad 100644
      <dimen name="nova_search_side_drawer">16dp</dimen>
      <!-- Caja del ícono en las tarjetas; de ahí se achica o se agranda. -->
 diff --git a/lawnchair/src/app/lawnchair/DeviceProfileOverrides.kt b/lawnchair/src/app/lawnchair/DeviceProfileOverrides.kt
-index 01b9ad6..0968965 100644
+index 01b9ad6..d523d3b 100644
 --- a/lawnchair/src/app/lawnchair/DeviceProfileOverrides.kt
 +++ b/lawnchair/src/app/lawnchair/DeviceProfileOverrides.kt
 @@ -160,6 +160,11 @@ class DeviceProfileOverrides @Inject constructor(
              // apply grid size
              idp.numAllAppsColumns = numAllAppsColumns
              idp.numDatabaseAllAppsColumns = numAllAppsColumns
-+            if (idp.deviceType == InvariantDeviceProfile.TYPE_PHONE) {
++            if (InvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_PHONE) {
 +                // Las sugerencias del cajón alcanzan para la fila acostada, que tiene el doble de
 +                // columnas; de pie se ven las primeras, como siempre (launcher_xiaomi).
 +                idp.numDatabaseAllAppsColumns = numAllAppsColumns * 2
@@ -102,24 +102,28 @@ index 69e6645..e41252d 100644
          setMeasuredDimension(width, height)
  
 diff --git a/lawnchair/src/app/lawnchair/search/algorithms/LawnchairASISearchAlgorithm.kt b/lawnchair/src/app/lawnchair/search/algorithms/LawnchairASISearchAlgorithm.kt
-index bd9be57..6e1b70a 100644
+index bd9be57..3c8de24 100644
 --- a/lawnchair/src/app/lawnchair/search/algorithms/LawnchairASISearchAlgorithm.kt
 +++ b/lawnchair/src/app/lawnchair/search/algorithms/LawnchairASISearchAlgorithm.kt
 @@ -14,6 +14,7 @@ import app.lawnchair.preferences.PreferenceChangeListener
  import app.lawnchair.preferences.PreferenceManager
  import app.lawnchair.search.adapter.SearchTargetCompat
  import app.lawnchair.util.requireSystemService
-+import com.android.launcher3.InvariantDeviceProfile.TYPE_PHONE
++import com.android.launcher3.InvariantDeviceProfile
  import com.android.launcher3.LauncherAppState
  import com.android.launcher3.allapps.BaseAllAppsAdapter
  import com.android.launcher3.search.SearchCallback
-@@ -73,7 +74,8 @@ class LawnchairASISearchAlgorithm(context: Context) :
+@@ -73,7 +74,12 @@ class LawnchairASISearchAlgorithm(context: Context) :
              searchSession?.destroy()
              val idp = LauncherAppState.getIDP(context)
              val extras = bundleOf(
 -                "launcher.gridSize" to idp.numDatabaseAllAppsColumns,
-+                "launcher.gridSize" to
-+                    if (idp.deviceType == TYPE_PHONE) idp.numAllAppsColumns else idp.numDatabaseAllAppsColumns,
++                // En celulares ese otro número cuenta también la fila acostada (launcher_xiaomi).
++                "launcher.gridSize" to if (InvariantDeviceProfile.deviceType == InvariantDeviceProfile.TYPE_PHONE) {
++                    idp.numAllAppsColumns
++                } else {
++                    idp.numDatabaseAllAppsColumns
++                },
                  "allowlist_enabled" to false,
                  "launcher.maxInlineIcons" to 3,
              )

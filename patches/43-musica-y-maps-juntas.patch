@@ -1036,7 +1036,7 @@ index 0000000..fcfbc11
 +    }
 +}
 diff --git a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
-index 6f9865e..362fe71 100644
+index 6f9865e..ef34eef 100644
 --- a/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
 +++ b/lawnchair/src/app/lawnchair/nova/NavCardRow.kt
 @@ -1,8 +1,5 @@
@@ -1278,7 +1278,7 @@ index 6f9865e..362fe71 100644
      }
  
      private fun bind(animated: Boolean) {
-@@ -308,10 +326,7 @@ class NavCardRow @JvmOverloads constructor(
+@@ -308,18 +326,18 @@ class NavCardRow @JvmOverloads constructor(
  
          if (now.headline != shownHeadline) {
              shownHeadline = now.headline
@@ -1288,9 +1288,10 @@ index 6f9865e..362fe71 100644
 -            }
 +            sizeHeadline()
              if (animated) distance.setText(now.headline) else distance.setCurrentText(now.headline)
++            parts.requestLayout()
          }
          if (now.instruction != shownInstruction || !animated) {
-@@ -319,7 +334,9 @@ class NavCardRow @JvmOverloads constructor(
+             shownInstruction = now.instruction
              instruction.slideTo(animated, 0L) { shownInstruction }
          }
  
@@ -1301,7 +1302,7 @@ index 6f9865e..362fe71 100644
          arrival.text = now.arrival ?: context.getString(R.string.nova_nav_on_the_way)
          val estimated = now.progress == null && progress != null
          val notes = listOfNotNull(
-@@ -333,84 +350,34 @@ class NavCardRow @JvmOverloads constructor(
+@@ -333,84 +351,34 @@ class NavCardRow @JvmOverloads constructor(
          }
          exit.visibility = if (now.exit != null) VISIBLE else GONE
  
@@ -1405,7 +1406,7 @@ index 6f9865e..362fe71 100644
      }
  
      // ── Acciones ─────────────────────────────────────────────────────────
-@@ -436,39 +403,46 @@ class NavCardRow @JvmOverloads constructor(
+@@ -436,39 +404,46 @@ class NavCardRow @JvmOverloads constructor(
          return runCatching { intent.send(context, 0, null, null, null, null, options) }.isSuccess
      }
  
@@ -1479,10 +1480,10 @@ index 6f9865e..362fe71 100644
          private const val TAG = "NavCardRow"
 diff --git a/lawnchair/src/app/lawnchair/nova/NavParts.kt b/lawnchair/src/app/lawnchair/nova/NavParts.kt
 new file mode 100644
-index 0000000..243ea24
+index 0000000..c3bcbfd
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/NavParts.kt
-@@ -0,0 +1,143 @@
+@@ -0,0 +1,160 @@
 +package app.lawnchair.nova
 +
 +import android.content.Context
@@ -1490,6 +1491,7 @@ index 0000000..243ea24
 +import android.view.Gravity
 +import android.view.View
 +import android.widget.TextView
++import android.widget.ViewAnimator
 +import com.android.launcher3.R
 +import kotlin.math.max
 +import kotlin.math.min
@@ -1554,7 +1556,23 @@ index 0000000..243ea24
 +        foot = findViewById(R.id.nova_nav_foot)
 +    }
 +
-+    override fun arrange(width: Int, height: Int) = if (low) inOneLine(width, height) else asCard(width, height)
++    override fun arrange(width: Int, height: Int) {
++        if (low) inOneLine(width, height) else asCard(width, height)
++        // En la píldora acostada, una distancia larga se achica para no pisar la llegada.
++        val fit = if (low && hasDistance && present(chip)) {
++            val text = (distance as? ViewAnimator)?.currentView as? TextView
++            val wide = text?.run { paint.measureText(getText().toString()) } ?: 0f
++            val room = small - dp(12f) - chip.measuredWidth - dp(99f) - dp(4f)
++            if (wide > room) max(room / wide, 0.5f) else 1f
++        } else {
++            1f
++        }
++        val scale = NowRow.lerp(1f, fit, ManeuverView.smooth((pill - 0.4f) / 0.5f))
++        distance.pivotX = 0f
++        distance.pivotY = distance.measuredHeight / 2f
++        distance.scaleX = scale
++        distance.scaleY = scale
++    }
 +
 +    private fun asCard(width: Int, height: Int) {
 +        // Al angostarse no se aprieta: conserva el ancho que tiene al lado de la música.

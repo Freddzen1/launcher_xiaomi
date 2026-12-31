@@ -145,7 +145,7 @@ paso("acostado")
 girar(1); time.sleep(1.5); inicio(1.5); deslizar(True); time.sleep(1.5); v = ver("acostado_las_dos", 1100); total = v["nova_now_row"][2] - v["nova_now_row"][0]
 comprobar("la fila acostada es baja", abs((v["nova_now_row"][3] - v["nova_now_row"][1]) - dp(104)) <= 2, str(v["nova_now_row"])); lugar(v, "nova_media_progress", "nova_media_title", "nova_media_play_pause", "nova_nav_chip", "nova_nav_distance", "nova_nav_instruction")
 tocar(v, "nova_nav_row"); time.sleep(1.5); v = ver("acostado_maps", 1100); lugar(v, "nova_nav_exit", "nova_nav_arrival", "nova_nav_foot"); comprobar("acostado, Maps crece con Salir", ancho(v, "nova_nav_row") > ancho(v, "nova_media_row") and v["nova_nav_exit"][4])
-nada(MUS, 2); v = ver("acostado_solo_maps", 1000); nada(MAPS, 1.5); musica(1, 2); v = ver("acostado_solo_musica", 1000)
+tocar(vistas(), "nova_media_row", .12, .5); time.sleep(1.2); ruta(46, 2, t="12.5 km · Sigue recto por Calle Vivian", a=1); fotos("acostado_lejos", 900); ruta(46, 1); nada(MUS, 2); v = ver("acostado_solo_maps", 1000); nada(MAPS, 1.5); musica(1, 2); v = ver("acostado_solo_musica", 1000)
 ruta(46, 1); girar(0); time.sleep(2); inicio(1.5); deslizar(False); time.sleep(1.5); v = ver("de_pie_otra_vez", 360); comprobar("de pie vuelve a su alto", abs((v["nova_now_row"][3] - v["nova_now_row"][1]) - dp(182)) <= 2, str(v["nova_now_row"]))
 
 paso("deslizar la lista y cambiar de pestaña")
@@ -159,4 +159,4 @@ achicar(png("raro"), "raro", 360, RECORTE); nada(MAPS); nada(MUS); inicio(2); sh
 
 paso("letra grande")
 inicio(1); sh("settings put system font_scale 1.3"); time.sleep(4); arrancar(6); musica(1); ruta(46); deslizar(False); time.sleep(2); achicar(png("letra"), "letra_grande", 540, RECORTE); v = vistas(); tocar(v, "nova_nav_row"); time.sleep(1.5); achicar(png("letra2"), "letra_grande_maps", 540, RECORTE)
-girar(1); time.sleep(1); inicio(1.5); deslizar(True); time.sleep(1.5); fotos("letra_grande_acostado", 900); cierres("letra grande")
+girar(1); time.sleep(1); inicio(1.5); deslizar(True); time.sleep(1.5); tocar(vistas(), "nova_media_row", .12, .5); time.sleep(1.2); fotos("letra_grande_acostado", 900); cierres("letra grande")

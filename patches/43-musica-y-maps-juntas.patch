@@ -1856,10 +1856,10 @@ index 0000000..f0a8fe9
 +}
 diff --git a/lawnchair/src/app/lawnchair/nova/NowRow.kt b/lawnchair/src/app/lawnchair/nova/NowRow.kt
 new file mode 100644
-index 0000000..39022f0
+index 0000000..944c1cc
 --- /dev/null
 +++ b/lawnchair/src/app/lawnchair/nova/NowRow.kt
-@@ -0,0 +1,316 @@
+@@ -0,0 +1,317 @@
 +package app.lawnchair.nova
 +
 +import android.animation.Animator
@@ -1871,6 +1871,7 @@ index 0000000..39022f0
 +import android.view.View
 +import android.view.ViewGroup
 +import android.view.animation.PathInterpolator
++import com.android.launcher3.BaseActivity
 +import com.android.launcher3.R
 +import com.android.launcher3.allapps.FloatingHeaderRow
 +import com.android.launcher3.allapps.FloatingHeaderView
@@ -2079,7 +2080,7 @@ index 0000000..39022f0
 +    }
 +
 +    private fun isLow(): Boolean = runCatching {
-+        ActivityContext.lookupContext<ActivityContext>(context).deviceProfile.isLandscapeDock
++        ActivityContext.lookupContext<BaseActivity>(context).deviceProfile.isLandscapeDock
 +    }.getOrDefault(false)
 +
 +    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
